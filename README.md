@@ -23,6 +23,7 @@ The repository holds no game files. You need your own copy.
 | Map zoom with the mouse wheel (100% to 600%) | works |
 | ReSettlered page: game speed, smooth camera, display and music settings | works |
 | Harbours and ships in free games | can be switched on; the harbour is offered, ships and expeditions are not tested in play yet |
+| ReSettlered maps in the map chooser | works; `maps/` holds them, the chooser lists them under "ReSettlered" |
 | Mods (C code that replaces or wraps game functions) | works, see [mods/README.md](mods/README.md) |
 | Map editor (S2EDIT.EXE) | not supported |
 | Linux | tested |
@@ -212,6 +213,15 @@ neighbours are land, with open sea two steps away, at least 10 nodes
 apart and at most 32. Maps without such coast (Afrika, Grönland, several
 of the Mission CD maps) get none.
 
+### ReSettlered maps
+
+Maps that come with ReSettlered live in `maps/` (see
+[maps/README.md](maps/README.md)); `make` copies them next to the
+program. The free game's map chooser has a fourth button, "ReSettlered",
+next to the game's "Eigene", "Alte" and "Neue" (`patches/s2/maps.c`).
+The first map there is Korobo, 196×220 with 7 players and its own
+harbour sites.
+
 ### Mods
 
 A mod is C code in `mods/<name>/` that `make` links into the game. It can
@@ -243,7 +253,7 @@ services the game calls:
 
 | File | Replaces |
 |---|---|
-| `dos.c` | DOS (`int 21h`): files map case-insensitively to the game directory |
+| `dos.c` | DOS (`int 21h`): files map case-insensitively to the game directory, plus directories that come with ReSettlered (`maps/`) |
 | `dpmi.c` | DOS/4GW and DPMI (`int 31h`): selectors, memory, interrupt vectors |
 | `video.c` | VGA and VESA BIOS (`int 10h`), palette ports, retrace |
 | `input.c` | keyboard controller and mouse driver (`int 33h`) |

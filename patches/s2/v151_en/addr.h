@@ -42,6 +42,13 @@
 #define FN_BUILDING_WINDOW  0045633b    /* builds a building's window */
 #define FN_ARCHIVE_LOAD     004815bb    /* loads a picture archive, file name in EAX */
 
+/* The map chooser (maps.c) */
+#define FN_MAP_CHOOSER       004521e4    /* builds the map chooser window of the free game */
+#define FN_MAP_CHOOSER_EVENT 00452bbc    /* its events: BX the item, one stack argument */
+#define FN_MAP_LIST          004525bc    /* fills its list: EAX window, DL 0 own (worlds), 1 old, 2 new maps */
+#define FN_WINDOW_BUTTON     0044e1d4    /* button for a window: EAX memory, EDX rectangle, EBX text, stack item and help text */
+#define FN_WINDOW_ADD        00485a88    /* adds widget EDX to window EAX */
+
 /* Return addresses that tell callers apart */
 #define RET_STARTUP_MAX     0x41042fu   /* FN_RES_MAX after reading RES.DAT */
 #define RET_MENU_MAX        0x460cd6u   /* FN_RES_MAX building the resolution menu */
@@ -73,5 +80,8 @@
 #define PICTURE_SET_Y       0x601270u   /* word: nonzero picks the Y set of pictures (BOOT_Y, MAP_n_Y) */
 #define SHIP_FILE_Y         0x5705c7u   /* "DATA\BOOT_Y.LST" */
 #define SHIP_FILE_Z         0x5705d7u   /* "DATA\BOOT_Z.LST" */
+
+/* The map chooser (maps.c) */
+#define OWN_MAPS_DIR        0x570cefu   /* "worlds", the directory of the own maps */
 
 #endif

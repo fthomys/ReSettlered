@@ -78,8 +78,16 @@ PATCH_OBJS := $(PATCH_SRCS:%.c=$(BUILD)/%.o)
 SOUNDFONT_DIR ?= $(HOME)/.local/share/soundfonts
 SOUNDFONT_URL := https://github.com/mrbumpy409/GeneralUser-GS/raw/main/GeneralUser-GS.sf2
 
+# Maps that come with ReSettlered go next to the program (patches/s2/maps.c)
+MAP_SRCS := $(wildcard maps/*.SWD)
+MAP_OUT := $(MAP_SRCS:maps/%=$(BUILD)/maps/%)
+
 .PHONY: all run clean distclean setup soundfont FORCE
-all: $(BIN)
+all: $(BIN) $(MAP_OUT)
+
+$(BUILD)/maps/%: maps/%
+	@mkdir -p $(dir $@)
+	cp $< $@
 
 setup: $(VENV_STAMP)
 
@@ -144,7 +152,7 @@ soundfont:
 	mkdir -p $(SOUNDFONT_DIR)
 	curl -L -o $(SOUNDFONT_DIR)/GeneralUser-GS.sf2 $(SOUNDFONT_URL)
 
-run: $(BIN)
+run: all
 	./$(BIN) -g $(GAME)
 
 clean:

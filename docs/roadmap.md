@@ -42,6 +42,9 @@ What is open, roughly in the order the owner asked for it.
   generated harbour sites. Tested headless: sites appear and the harbour
   is offered at one. Not yet tested in play: building a harbour and ships,
   ships sailing between harbours, expeditions; the owner plays that.
+- **ReSettlered maps**: done. `maps/` holds maps that come with
+  ReSettlered (Korobo by the owner, 7 players, with harbour sites), and
+  the map chooser lists them under a "ReSettlered" button (`maps.c`).
 - **Saves and settings outside the game folder** (asked for; after the
   ships). The game writes its saved games, `RES.DAT` and `S2R_RES.TXT`
   into `SAVE\` of the game directory. They should go to the player's data

@@ -280,6 +280,32 @@ when the game ends. The free game's own map list reads headers
 with 0x415660; the game loads a map as an archive of blocks with
 0x41463d (`[0x601230]`).
 
+## The map chooser
+
+The free game's "Szenario" button opens a window (0x4521e4, built by the
+page builder at 0x460980; it is `this` in EAX and the function returns
+no window) with three buttons that fill its list through 0x4525bc
+(EAX window, DL section):
+
+| Button | Item | Text | Section | Pattern and directory |
+|---|---|---|---|---|
+| Eigene | 0x320a | 0x23f | 0 | `*.swd` in `worlds` (0x570ce9, 0x570cef) |
+| Alte | 0x320b | 0x240 | 1 | `*.wld` in `data\maps3` |
+| Neue | 0x320c | 0x241 | 2 | `*.wld` in `data\maps4` (the default) |
+
+Ok is 0x3206 (text 0x17e), Zurück 0x3207 (0x17f). 0x4525bc copies the
+pattern to window +0x77 and the directory to +0x187, which the window
+keeps to build the map's path. Buttons sit at x 0x72, from y 0x19 in
+steps of 0x16, 0x53 by 0x14; they are made with 0x44e1d4 (EAX memory of
+0x23 bytes, EDX rectangle, EBX text, ECX 0, stack item and help text,
+`ret 8`) and added with 0x485ab8 (EAX window, EDX widget). The events go
+to 0x452bbc (vtable 0x5cbcd0, BX item, `ret 4`), which hands items it does
+not know to its base class. `.swd` and `.wld` are the same format.
+
+`patches/s2/maps.c` adds a fourth button at y 0x19 + 3 × 0x16 that runs
+section 0 with "worlds" replaced by "RSMAPS" for the call; the runtime
+mounts `maps/` next to the program as `RSMAPS` (`dos_mount`).
+
 ## The English build
 
 `S2.EXE` English (UK) 1.51, sha256 `38ad44d1...`, is built from the same

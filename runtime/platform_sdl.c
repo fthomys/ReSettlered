@@ -77,6 +77,12 @@ void platform_set_fullscreen(bool on)
     SDL_UnlockMutex(frame_lock);
 }
 
+const char *platform_base_dir(void)
+{
+    const char *base = SDL_GetBasePath();
+    return base ? base : "./";
+}
+
 void platform_set_smooth(bool on)
 {
     settings_set("smooth", on);

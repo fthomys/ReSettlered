@@ -31,6 +31,8 @@ The files linked there are the project memory carried between machines
   `tools/addrmap.py`), and patch changes are tested on every version.
   Addresses in docs and comments are the German 1.51's. New findings
   about the game go into `docs/game-notes.md`.
+- `maps/` takes only maps that are free to share (made for the project or
+  licensed for it), never the game's own; see `maps/README.md`.
 - Text the player sees goes into `patches/s2/lang_en.c` and `lang_de.c`
   (UTF-8, through `lang()`), never as a literal in the patch code.
 - Keep `docs/`, `README.md`, this file and `.claude/` up to date with

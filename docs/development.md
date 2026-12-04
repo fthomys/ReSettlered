@@ -40,6 +40,7 @@ build/en/resettlered -g orig-en
 | `config/` | One JSON file per supported executable |
 | `patches/s2/` | Fixes and features for `S2.EXE`, written against `runtime/mod.h`; `<version>/addr.h` has the addresses for each version |
 | `mods/` | The player's mods; `mods/README.md` is the guide |
+| `maps/` | Maps that come with ReSettlered, copied next to the program; `maps/README.md` |
 | `examples/mods/` | Example mods |
 | `tests/scripts/` | Input scripts for headless test runs |
 | `third_party/` | SDL3 headers, TinySoundFont, Nuked OPL3 |
@@ -109,7 +110,9 @@ pixels (the menus are 640x480):
 `tests/scripts/observation-window.txt` (with `--res 1360x768`, its clicks
 need that size) zooms the map and checks that an observation window keeps
 the game's own scale; `tests/scripts/seafaring.txt` (also 1360x768, with
-`-v`) switches seafaring on and starts a free game. Lines starting with `#` are comments.
+`-v`) switches seafaring on and starts a free game;
+`tests/scripts/resettlered-maps.txt` (1360x768) starts a free game on the
+first map of the "ReSettlered" section. Lines starting with `#` are comments.
 
 ```
 build/resettlered -g $GAME --headless --nosound --shots /tmp/shots \

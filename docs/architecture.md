@@ -120,7 +120,7 @@ original file embedded, registered in `gen/drivers.c`. Helpers are in
 |---|---|
 | `main.c` | Options, guest memory, loading the image, the guest thread, `fatal` |
 | `dispatch.c` | Indirect calls, return mismatches, software interrupts, port routing, real-mode calls (`rt_int_rm`, `rm_driver_call`) |
-| `dos.c` | DOS `int 21h` and `int 2Fh`; DOS paths map case-insensitively into the game directory |
+| `dos.c` | DOS `int 21h` and `int 2Fh`; DOS paths map case-insensitively into the game directory; `dos_mount` shows directories that come with ReSettlered in its root (`maps/` as `RSMAPS`) |
 | `dpmi.c` | DOS/4GW and DPMI `int 31h`: descriptors, DOS memory, extended memory, interrupt vectors, real-mode interrupt calls (0300h) |
 | `video.c` | VGA and VESA BIOS `int 10h`, banked window and linear framebuffer, palette ports, retrace |
 | `input.c` | Keyboard controller and the mouse driver `int 33h`; which keys and buttons are held, for patches |
@@ -249,6 +249,7 @@ The patches:
 | `camera.c`, `keys.c` | Keyboard scrolling and middle-button dragging; `keys.c` owns the game window's key handler |
 | `speed.c` | Game speed |
 | `seafaring.c` | Harbours and ships in free games: ship pictures always, the shipyard's button on maps with harbour sites, generated harbour sites when switched on |
+| `maps.c` | The "ReSettlered" section of the map chooser, listing `maps/` |
 | `features.h` | What these files call in each other |
 
 ## Configuration (config/*.json)

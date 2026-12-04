@@ -132,6 +132,9 @@ void dos_int21(Regs *r);
 /* Host path of a DOS path in the game directory, matched case-insensitively.
  * With must_exist false only the directories have to exist. */
 bool dos_to_host(const char *dos, char *host, size_t hostsz, bool must_exist);
+/* Show the host directory `host` as the DOS directory `name` in the game
+ * directory's root (one path component, at most 15 characters) */
+void dos_mount(const char *name, const char *host);
 void dos_int2f(Regs *r);
 
 /* video.c */
@@ -191,6 +194,9 @@ void platform_submit_frame(const uint8_t *indexed, int w, int h, int pitch, cons
 void platform_set_title(const char *t);
 void platform_set_fullscreen(bool on);  /* any thread; remembered in settings.ini */
 void platform_set_smooth(bool on);      /* same, linear instead of pixel art scaling */
+/* Directory of the ReSettlered program, ending in a slash; data that comes
+ * with it (maps/) lives there */
+const char *platform_base_dir(void);
 
 /* input events produced by the platform thread for the guest thread */
 void input_push_key(int scancode, bool down);

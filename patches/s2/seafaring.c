@@ -16,7 +16,7 @@
  * hold ships whatever the setting is now, and the shipyard's button shows
  * whenever the map has harbour sites. With "seafaring" on in settings.ini
  * (the ReSettlered page), a new free game on a map without harbour sites
- * gets them where the campaign maps have theirs: castle sites whose six
+ * (.wld or .swd) gets them where the campaign maps have theirs: castle sites whose six
  * neighbours are land, with open sea two steps away. The rule finds 33 of
  * the 36 sites of the campaign maps. The game itself checks only for the
  * mark and a castle site, so a mark inland would offer a harbour that no
@@ -153,11 +153,14 @@ static void add_sites(void)
     INFO("seafaring: %d harbour sites on %s", n, (const char *)MEM + MAP_FILE);
 }
 
+/* A free game started from a map file (.wld, or .swd for own maps), not
+ * from a saved game */
 static bool new_free_map(void)
 {
     const char *name = (const char *)MEM + MAP_FILE;
     size_t len = strlen(name);
-    return RW(GAME_TYPE) == 0 && len > 4 && !strcasecmp(name + len - 4, ".wld");
+    return RW(GAME_TYPE) == 0 && len > 4
+           && (!strcasecmp(name + len - 4, ".wld") || !strcasecmp(name + len - 4, ".swd"));
 }
 
 /* A new game's map has been loaded and its layers are in place */
