@@ -2,6 +2,7 @@
 #include <SDL3/SDL.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "host.h"
 #include "rt.h"
@@ -20,6 +21,8 @@ static int frame_w, frame_h;
 static bool frame_new;
 static char pending_title[96];
 static bool title_new;
+static int pending_fullscreen = -1;
+static int pending_smooth = -1;
 
 static int mouse_buttons;
 static bool captured;            /* relative mode while right-dragging */
@@ -64,6 +67,32 @@ void platform_set_title(const char *t)
     snprintf(pending_title, sizeof pending_title, "%s", t);
     title_new = true;
     SDL_UnlockMutex(frame_lock);
+}
+
+void platform_set_fullscreen(bool on)
+{
+    settings_set("fullscreen", on);
+    SDL_LockMutex(frame_lock);
+    pending_fullscreen = on;
+    SDL_UnlockMutex(frame_lock);
+}
+
+void platform_set_smooth(bool on)
+{
+    settings_set("smooth", on);
+    SDL_LockMutex(frame_lock);
+    pending_smooth = on;
+    SDL_UnlockMutex(frame_lock);
+}
+
+/* Pixel art scaling keeps pixels even at factors like 1.5; it is new in
+ * SDL 3.4, older versions get nearest. Smooth is plain linear filtering. */
+static void set_scale_mode(void)
+{
+    if (settings_get("smooth", 0))
+        SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_LINEAR);
+    else if (!SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_PIXELART))
+        SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
 }
 
 void platform_submit_frame(const uint8_t *indexed, int w, int h, int pitch, const uint32_t *pal)
@@ -164,16 +193,20 @@ static void present(void)
         SDL_SetWindowTitle(window, pending_title);
         title_new = false;
     }
+    if (pending_fullscreen >= 0) {
+        SDL_SetWindowFullscreen(window, pending_fullscreen);
+        pending_fullscreen = -1;
+    }
+    if (pending_smooth >= 0 && texture)
+        set_scale_mode();
+    pending_smooth = -1;
     if (frame_new) {
         if (!texture || tex_w != frame_w || tex_h != frame_h) {
             if (texture)
                 SDL_DestroyTexture(texture);
             texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888,
                                         SDL_TEXTUREACCESS_STREAMING, frame_w, frame_h);
-            /* Pixel art scaling keeps pixels even at factors like 1.5;
-             * it is new in SDL 3.4, older versions get nearest. */
-            if (!SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_PIXELART))
-                SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
+            set_scale_mode();
             SDL_SetRenderLogicalPresentation(renderer, frame_w, frame_h,
                                              SDL_LOGICAL_PRESENTATION_LETTERBOX);
             tex_w = frame_w;
@@ -190,22 +223,56 @@ static void present(void)
     SDL_RenderPresent(renderer);
 }
 
-static void save_shot(const char *name)
+static void write_shot(const char *path)
 {
-    char path[512];
-    snprintf(path, sizeof path, "%s/%s.png", opt_shot_dir ? opt_shot_dir : ".", name);
     SDL_LockMutex(frame_lock);
     if (frame_pixels && png_write(path, frame_pixels, frame_w, frame_h))
         INFO("screenshot %s", path);
     SDL_UnlockMutex(frame_lock);
 }
 
+static void save_shot(const char *name)
+{
+    char path[1024];
+    snprintf(path, sizeof path, "%s/%s.png", opt_shot_dir ? opt_shot_dir : ".", name);
+    write_shot(path);
+}
+
+/* PrintScreen: into --shots if given, else Pictures/ReSettlered (or the
+ * preferences folder), named after the time */
+static void player_shot(void)
+{
+    char stamp[64], name[96], path[1024];
+    time_t now = time(NULL);
+    strftime(stamp, sizeof stamp, "%Y-%m-%d %H-%M-%S", localtime(&now));
+    snprintf(name, sizeof name, "ReSettlered %s", stamp);
+    if (opt_shot_dir) {
+        save_shot(name);
+        return;
+    }
+    /* both folders end with a path separator */
+    char *pref = NULL;
+    const char *base = SDL_GetUserFolder(SDL_FOLDER_PICTURES);
+    if (!base)
+        base = pref = SDL_GetPrefPath("", "ReSettlered");
+    if (!base)
+        return;
+    snprintf(path, sizeof path, "%sReSettlered", base);
+    SDL_CreateDirectory(path);
+    snprintf(path, sizeof path, "%sReSettlered/%s.png", base, name);
+    SDL_free(pref);
+    write_shot(path);
+}
+
 /* Test script: one action per line, "<seconds> <action> [args]".
  *   2.5 mouse 320 240      move the pointer (game pixels)
  *   3.0 click 320 240 [r]  press and release the left (or right) button
- *   3.5 down 320 240 [r]   press (and hold) the left (or right) button
- *   3.9 up 340 240 [r]     release it
- *   4.0 key 1c             press and release a set-1 scancode (hex)
+ *   3.5 down 320 240 [r|m] press (and hold) the left (right, middle) button
+ *   3.9 up 340 240 [r|m]   release it
+ *   4.0 key 1c             press and release a set-1 scancode (hex; 1xx
+ *                          for the E0 keys, 14b is the left arrow)
+ *   4.2 keydown 11         hold a key ...
+ *   4.8 keyup 11           ... and let go
  *   4.5 wheel 2            turn the mouse wheel two steps away from the player
  *   5.0 shot menu          save <shot dir>/menu.png
  *   9.0 quit */
@@ -233,7 +300,7 @@ static void load_script(const char *path)
             while (*rest == ' ' || *rest == '\t') rest++;
             while (*rest && *rest != ' ' && *rest != '\t' && *rest != '\n') rest++;
         }
-        if (!strcmp(st.action, "key"))
+        if (!strncmp(st.action, "key", 3))
             st.a = (int)strtol(rest, NULL, 16);
         else if (!strcmp(st.action, "shot"))
             sscanf(rest, "%63s", st.arg);
@@ -251,12 +318,12 @@ static bool run_script(double t)
         if (!strcmp(st->action, "mouse")) {
             input_push_mouse(st->a, st->b, mouse_buttons);
         } else if (!strcmp(st->action, "click")) {
-            int bit = st->arg[0] == 'r' ? 2 : 1;
+            int bit = st->arg[0] == 'r' ? 2 : st->arg[0] == 'm' ? 4 : 1;
             input_push_mouse(st->a, st->b, mouse_buttons);
             input_push_mouse(st->a, st->b, mouse_buttons | bit);
             input_push_mouse(st->a, st->b, mouse_buttons);
         } else if (!strcmp(st->action, "down") || !strcmp(st->action, "up")) {
-            int bit = st->arg[0] == 'r' ? 2 : 1;
+            int bit = st->arg[0] == 'r' ? 2 : st->arg[0] == 'm' ? 4 : 1;
             if (st->action[0] == 'd')
                 mouse_buttons |= bit;
             else
@@ -265,6 +332,8 @@ static bool run_script(double t)
         } else if (!strcmp(st->action, "key")) {
             input_push_key(st->a, true);
             input_push_key(st->a, false);
+        } else if (!strcmp(st->action, "keydown") || !strcmp(st->action, "keyup")) {
+            input_push_key(st->a, st->action[3] == 'd');
         } else if (!strcmp(st->action, "wheel")) {
             input_push_wheel(st->a);
         } else if (!strcmp(st->action, "shot")) {
@@ -327,9 +396,7 @@ void platform_run(void)
                     break;
                 }
                 if (ev.key.scancode == SDL_SCANCODE_PRINTSCREEN && ev.type == SDL_EVENT_KEY_DOWN) {
-                    char name[32];
-                    snprintf(name, sizeof name, "s2_%llu", (unsigned long long)host_time_us());
-                    save_shot(name);
+                    player_shot();
                     break;
                 }
                 int sc = pc_scancode(ev.key.scancode);

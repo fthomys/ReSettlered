@@ -18,9 +18,12 @@ static struct {
 } items[MAX_KEYS];
 static int nitems;
 static char path[1024];
+/* the game thread and the window thread both change settings */
+static SDL_Mutex *lock;
 
 void settings_load(void)
 {
+    lock = SDL_CreateMutex();
     if (opt_headless)
         return;
     char *dir = SDL_GetPrefPath("", "ReSettlered");
@@ -48,31 +51,33 @@ void settings_load(void)
 
 int settings_get(const char *key, int fallback)
 {
+    int value = fallback;
+    SDL_LockMutex(lock);
     for (int i = 0; i < nitems; i++)
         if (!strcmp(items[i].key, key))
-            return items[i].value;
-    return fallback;
+            value = items[i].value;
+    SDL_UnlockMutex(lock);
+    return value;
 }
 
+/* Headless runs keep the value for the run but write nothing */
 void settings_set(const char *key, int value)
 {
-    if (!path[0])
-        return;
+    SDL_LockMutex(lock);
     int i = 0;
     while (i < nitems && strcmp(items[i].key, key))
         i++;
-    if (i == nitems) {
-        if (nitems == MAX_KEYS)
-            return;
+    if (i == nitems && nitems < MAX_KEYS)
         snprintf(items[nitems++].key, sizeof items[0].key, "%s", key);
-    }
-    items[i].value = value;
-    FILE *f = fopen(path, "w");
-    if (!f) {
+    if (i < nitems)
+        items[i].value = value;
+    FILE *f = path[0] ? fopen(path, "w") : NULL;
+    if (f) {
+        for (int k = 0; k < nitems; k++)
+            fprintf(f, "%s=%d\n", items[k].key, items[k].value);
+        fclose(f);
+    } else if (path[0]) {
         WARN("cannot write %s", path);
-        return;
     }
-    for (int k = 0; k < nitems; k++)
-        fprintf(f, "%s=%d\n", items[k].key, items[k].value);
-    fclose(f);
+    SDL_UnlockMutex(lock);
 }

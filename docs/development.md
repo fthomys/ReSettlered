@@ -84,10 +84,12 @@ pixels (the menus are 640x480):
 ```
 3.0 mouse 320 240        move the pointer
 3.5 click 320 240        left click; "click 320 240 r" for the right button
-4.0 down 500 400 r       press and hold
+4.0 down 500 400 r       press and hold (r right, m middle, else left)
 4.5 up 560 400 r         release
-5.0 key 1c               press and release a set-1 scancode (hex)
+5.0 key 1c               press and release a set-1 scancode (hex, 14b = left arrow)
 5.5 wheel 2              mouse wheel, two steps away from the player
+5.6 keydown 11           hold a key (W) ...
+5.9 keyup 11             ... and let it go
 6.0 shot menu            save <shots>/menu.png
 9.0 quit
 ```

@@ -9,18 +9,50 @@ What is open, roughly in the order the owner asked for it.
   `--fullscreen`/`--window`, Alt+Enter remembered in `settings.ini`.
 - **Camera zoom**: done, 100% to 600% with the wheel, map only.
 - **Name and main menu line**: done. The project is called ReSettlered;
-  `patches/s2_v151/name.c` adds "ReSettlered - Linux - <git revision>"
-  flush left above the copyright line of the main menu. Binary `build/resettlered`, settings in
-  `~/.local/share/ReSettlered/`.
-- **UI scale.** Windows and menus bigger without losing map detail. Today
-  the only way is a lower resolution (the 100% to 300% entries), which
-  scales the map too. A real UI scale would run the game at the lower
-  resolution and let the map view render at the full one, composited at
-  presentation time.
+  `patches/s2_v151/name.c` adds "ReSettlered - Linux x86-64 - <git
+  revision>" flush left above the copyright line of the main menu. Binary
+  `build/resettlered`, settings in `~/.local/share/ReSettlered/`.
+- **ReSettlered page**: done. Options has a "ReSettlered" button that
+  opens a page in the game's style with game speed, fullscreen, sharp or
+  smooth scaling, keyboard scrolling and its speed, middle-button dragging,
+  wheel zoom, the music synthesizer and a key overview
+  (`patches/s2_v151/options.c`, `menu.c`).
+- **Game speed**: done, 1x/2x/4x with V or on the page (`speed.c`).
+- **Camera**: done, smooth scrolling with the arrows and W, A, S, D, and
+  dragging with the middle button (`camera.c`).
+- **Observation window zoom (bug).** The game's observation window
+  ("Beobachtungsfenster") is another map view, so `zoom.c` enlarges it as
+  well and it shows everything far too close. Next.
+- **Ships and harbours in free games** (analysis asked for). The owner
+  sees the shipyard build only small boats in a free game, while large
+  ships and harbours seem to be campaign-only. Find what decides it
+  (harbour sites on the map, the shipyard's mode, a campaign flag) and
+  enable seafaring in free games if the game allows it.
+- **German and English texts.** The ReSettlered texts follow the game's
+  language (word 0x5f7924: 1 German, else English), with English as the
+  fallback, from one table per language.
+- **Gameplay mods** that can be switched on on the ReSettlered page; the
+  original rules stay the default.
+- **Fixes for known bugs of 1.51**, once they are collected.
+- **Discord presence** (agreed; the owner creates the application in the
+  Discord developer portal and supplies its ID): shows ReSettlered as the
+  game being played, switchable on the ReSettlered page. Discord's local
+  IPC is a socket (`$XDG_RUNTIME_DIR/discord-ipc-0`, a named pipe on
+  Windows) speaking small JSON frames, so no SDK is needed; without Discord
+  the runtime tries again now and then and stays silent. It shows main
+  menu or game, free game or campaign, and the game time, later the map
+  name and statistics that change during play; not the speed. The picture
+  is a ReSettlered logo of our own (the game's logo belongs to Blue Byte),
+  in the medieval style of the game's "II" with an R.
 - **Icon.** A Settlers II icon in the title bar and the task bar. On Wayland
   the task bar icon comes from a `.desktop` file matching the app ID
   (`SDL_HINT_APP_ID`); the picture has to come from the player's game files
   (not committed), e.g. extracted at first start.
+- **UI scale** (later). Windows and menus bigger without losing map
+  detail. Today the only way is a lower resolution (the 100% to 300%
+  entries), which scales the map too. A real UI scale would run the game at the lower
+  resolution and let the map view render at the full one, composited at
+  presentation time.
 - **Launcher.** Players who download a release should not need make or a
   terminal: a small program that asks for the game directory, builds or
   runs ReSettlered for it and remembers the choice.

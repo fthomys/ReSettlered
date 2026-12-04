@@ -67,14 +67,22 @@ The menu "Optionen > Bildschirm-Auflösung im Spiel":
 
 | Address | What |
 |---|---|
-| 0x45f8da | Builds a menu page (EAX page). The page number is the word at page +0xc8; jump table 0x45f8ae, 11 entries. Page 1 is the main menu (case 0x45fa3d). |
+| 0x45f8da | Builds a menu page (EAX page). The page number is the word at page +0xc8; jump table 0x45f8ae, 11 entries, numbers above 10 build nothing. Page 1 is the main menu (case 0x45fa3d), 4 the options, 5 the resolutions. |
+| 0x461338 | Switches the menu in EAX to page EDX: sets +0xc8, removes the widgets (0x46103a), loads the background (0x4610a9), builds (0x45f8da), redraws (vtable +0x1c). The event handler calls it for buttons that change pages. |
+| 0x4610a9 | Loads the background picture for the page number: 0xa for the main menu and unknown numbers, 0xd for pages 4 and 5, 0xf for 2 and 3 |
 | 0x47fc90 | Fills a rectangle at EAX: int16 x (EDX), y (EBX), w (ECX), h (stack), `ret 4` |
 | 0x47fba4 | Allocates EAX bytes for a widget; text widgets take 0x1a |
 | 0x44f720 | Text widget from a text ID: EAX this, EDX rectangle, EBX text ID, ECX style, one stack argument, `ret 4` |
 | 0x44fa70 | Text widget from a string: same, EBX the string (copied) |
 | 0x494b7c | Width in pixels of the string in EDX for the text context in EAX (font at +4) |
 | 0x46101f | Adds the widget in EDX to the page in EAX |
-| 0x460fab | Adds buttons from EDX descriptors at EBX (main menu: 9 at 0x5fd6f0) |
+| 0x460fab | Adds buttons from EDX descriptors at EBX (main menu: 9 at 0x5fd6f0, options: 2 at 0x5fd7a4) |
+| 0x44e258 | Button from a descriptor (EDX), 0x23 bytes; descriptor layout as at 0x5fd7cc |
+
+The event handler 0x45ee7a returns 0 for items it handled. Text and item
+IDs from 0x3a00 are free: `patches/s2_v151/resolution.c` uses 0x3a00 up,
+`patches/s2_v151/options.c` 0x3b00 up, and page numbers from 12
+(`menu.h`). Texts are in code page 437 (ü 0x81, ö 0x94, ß 0xe1).
 
 On the main menu, text 0x163 ("© BlueByte 1997 - Deutsch - V1.51") is a
 text widget at x 0, y 460, 270 wide, style 0. Text 0x164 ("Datiert am:
@@ -83,9 +91,28 @@ text widget at x 0, y 460, 270 wide, style 0. Text 0x164 ("Datiert am:
 rectangle (draw method 0x44fb50); the width comes from 0x494b7c, which
 adds up the glyph widths of the style's font (style table 0x5fc702, 34
 bytes per style, font number first; fonts at 0x618b2c).
-`patches/s2_v151/name.c` adds "ReSettlered - Linux - <revision>" at y 440
+`patches/s2_v151/name.c` adds "ReSettlered - Linux x86-64 - <revision>" at y 440
 with a rectangle exactly as wide as the text, starting where the copyright
 text starts.
+
+## Game loop and speed
+
+| Address | What |
+|---|---|
+| 0x410a3f | Main loop: works out the simulation steps due since the last frame (at most 8) and calls 0x4148f5; with the speed factor above 5 it asks for 1 |
+| 0x4148f5 | Unless paused (`[0x601282]`), calls the simulation 0x4271fb `[0x5f7928]` times with that step count |
+| 0x4271fb | Simulation: EDX steps; each one increments the game time `[0x601294]` and the cycle `[0x5faa98]` (0 to 0x2cff) and runs the subsystems on their periods |
+| 0x5f7928 | Word: speed factor, 1 normally. The map view (0x448bdd) draws a marker while it is above 1. |
+| 0x601294 | Game time, 7.5 per second at normal speed; 14400 and 28800 trigger the "not saved for 30/60 minutes" letters (against `[0x6011bc]`) |
+| 0x618a84 | 60 Hz tick, incremented by the AIL timer callback 0x47a788 (through 0x492372); the menus time things with it |
+| 0x5fc384 | The cheat code as scan codes, newest first: "winter". Typing it toggles `[0x601288]`. |
+
+The language is the word at 0x5f7924: 1 for German (`.GER` text files,
+`KEYS.GER`), anything else English (0x415a84, 0x445996).
+
+In the original, V toggles the speed factor between 1 and 2; with the
+cheat on, Alt+1 to Alt+6 set 1, 2, 5, 10, 25 and 100.
+`patches/s2_v151/speed.c` makes V step through 1, 2 and 4.
 
 ## The frame around the map
 
@@ -147,6 +174,17 @@ moves the event positions back.
 The game's `int 33h` event handler moves the pointer one pixel per mickey
 from SI/DI. Map scrolling with the right button moves about three times
 the mickeys; `--scroll-speed 33` makes it 1:1.
+
+| Address | What |
+|---|---|
+| 0x443ffc | Keys in the game window: EAX the window, EDX the event. Key code at +0xa (set 1 scan codes, bit 7 on release; the arrows arrive as 0x66 up, 0x68 left, 0x69 right, 0x6b down), modifiers at +0xb (the cheat's speed keys need a bit of 0x30, presumably Alt). Jump table 0x443e54 indexed by code - 2. Always returns 0 after 0x486f40. |
+| 0x4491ac | Scrolls the map view in EAX by EDX, EBX map pixels; right-drag and the arrow keys (96 pixels per press) use it |
+| game window +0xd9 | Its map view |
+
+Keys the game window uses: 1 to 6 with Alt (speed, with the cheat), Q,
+Y/Z, I, P, S, H, L, C, V, B, N, M, Space, F1, F2, F6 to F12, the arrows,
+End, Page Down and keypad 5. `patches/s2_v151/camera.c` keeps S and the
+arrows from the game while keyboard scrolling is on.
 
 ## Rendering
 

@@ -156,6 +156,7 @@ static void usage(const char *prog)
 
 int main(int argc, char **argv)
 {
+    bool music_given = false;
     int i;
     for (i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--")) { i++; break; }
@@ -174,6 +175,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--soundfont") && i + 1 < argc) opt_soundfont = argv[++i];
         else if (!strcmp(argv[i], "--music") && i + 1 < argc) {
             const char *m = argv[++i];
+            music_given = true;
             if (!strcmp(m, "auto")) opt_music = MUSIC_AUTO;
             else if (!strcmp(m, "fm")) opt_music = MUSIC_FM;
             else if (!strcmp(m, "gm")) opt_music = MUSIC_GM;
@@ -218,6 +220,12 @@ int main(int argc, char **argv)
         log_level = atoi(getenv("S2R_LOG"));
 
     settings_load();
+    if (!music_given) {
+        /* the ReSettlered page stores the choice for the next start */
+        int m = settings_get("music", MUSIC_AUTO);
+        if (m >= MUSIC_AUTO && m <= MUSIC_OFF)
+            opt_music = m;
+    }
     host_fault_handler(fault_report);
     mem_reserve();
     mem_commit(0, LOWMEM_END);

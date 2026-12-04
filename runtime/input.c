@@ -53,9 +53,26 @@ static void qpush(Event e)
     rt_irq_pending = 1;
 }
 
+/* Keys held on the host by scancode (0x100 marks the E0 prefix), for
+ * patches that act while a key is down. Written by the window thread. */
+static uint8_t held[0x200];
+
 void input_push_key(int scancode, bool down)
 {
+    __atomic_store_n(&held[scancode & 0x1ff], down, __ATOMIC_RELAXED);
     qpush((Event){0, scancode, down, 0});
+}
+
+bool input_key_held(int scancode)
+{
+    return __atomic_load_n(&held[scancode & 0x1ff], __ATOMIC_RELAXED);
+}
+
+/* Buttons as the game last saw them (bit 0 left, 1 right, 2 middle);
+ * guest thread only */
+int input_mouse_buttons(void)
+{
+    return mbuttons;
 }
 
 void input_push_mouse(int x, int y, int buttons)

@@ -17,7 +17,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "mod.h"
+#include "menu.h"
 
 #define RES_INDEX    0x60126cu  /* word: chosen index 0-3 */
 #define RES_BUTTONS  0x5fd7ccu  /* descriptors: 640, 800, 1024, then "Zurück" */
@@ -137,6 +137,33 @@ static void save_size(void)
     fclose(f);
 }
 
+static uint32_t text(uint32_t id, uint32_t ret)
+{
+    if (id >= TEXT_OURS && id < TEXT_OURS + (uint32_t)nsizes)
+        return sizes[id - TEXT_OURS].label;
+    if (id == TEXT_FIRST + 3)
+        return custom_label;
+    if (ret == RET_MENU_INFO)
+        return largest_label;
+    return 0;
+}
+
+/* An added button stands for item ITEM_CUSTOM with its own size */
+static bool event(uint32_t page, uint16_t *item)
+{
+    int k = *item - ITEM_OURS;
+    if (k >= 0 && k < nsizes) {
+        video_custom_w = (uint32_t)sizes[k].w;
+        video_custom_h = (uint32_t)sizes[k].h;
+        set_label(custom_label, sizes[k].w, sizes[k].h, sizes[k].percent);
+        save_size();
+        *item = ITEM_CUSTOM;
+    }
+    return false;
+}
+
+static MenuHook hook = {.event = event, .text = text};
+
 static void init(void)
 {
     bool screen = valid(desktop_w, desktop_h);
@@ -174,6 +201,7 @@ static void init(void)
     }
     custom_label = new_label((int)video_custom_w, (int)video_custom_h, current);
     largest_label = nsizes ? sizes[nsizes - 1].label : 0;
+    menu_hook(&hook);
 
     /* One column at x 220 as in the game while everything fits into five
      * rows, otherwise two. */
@@ -228,37 +256,4 @@ MOD_REPLACE(004236f4)
             WW(RES_INDEX, 3);
         EAX = 3;
     }
-}
-
-/* Text by ID (EAX), returns a string */
-MOD_REPLACE(004508a8)
-{
-    uint32_t id = EAX;
-    if (id >= TEXT_OURS && id < TEXT_OURS + (uint32_t)nsizes) {
-        EAX = sizes[id - TEXT_OURS].label;
-        MOD_RETURN(0);
-    }
-    if (id == TEXT_FIRST + 3) {
-        EAX = custom_label;
-        MOD_RETURN(0);
-    }
-    if (RD(ESP) == RET_MENU_INFO && largest_label) {
-        EAX = largest_label;
-        MOD_RETURN(0);
-    }
-    MOD_ORIGINAL(004508a8);
-}
-
-/* Menu events: item ID in BX */
-MOD_REPLACE(0045ee7a)
-{
-    int k = BX - ITEM_OURS;
-    if (k >= 0 && k < nsizes) {
-        video_custom_w = (uint32_t)sizes[k].w;
-        video_custom_h = (uint32_t)sizes[k].h;
-        set_label(custom_label, sizes[k].w, sizes[k].h, sizes[k].percent);
-        save_size();
-        BX = ITEM_CUSTOM;
-    }
-    MOD_ORIGINAL(0045ee7a);
 }

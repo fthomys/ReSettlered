@@ -21,6 +21,7 @@ The repository holds no game files. You need your own copy.
 | Music, General MIDI | works with a SoundFont (`make soundfont`) |
 | Music, FM synthesis (AdLib/Sound Blaster sound) | works; the drivers are recompiled from the game's `DRIVERS/` |
 | Map zoom with the mouse wheel (100% to 600%) | works |
+| ReSettlered page: game speed, smooth camera, display and music settings | works |
 | Mods (C code that replaces or wraps game functions) | works, see [mods/README.md](mods/README.md) |
 | Map editor (S2EDIT.EXE) | not supported |
 | Linux | tested |
@@ -57,21 +58,22 @@ build/resettlered -g /path/to/settlers2
 | `--res WxH` | start in this resolution, e.g. `1920x1080`; the in-game menu offers modern sizes too |
 | `--scroll-speed P` | right-drag map scrolling in percent; 100 is the original, 33 moves the map with the mouse |
 | `--fullscreen`, `--window` | start in borderless fullscreen or in a window; Alt+Enter switches and the choice is remembered |
-| `--music M` | `auto` (default), `fm`, `gm` or `off`, see below |
+| `--music M` | `auto` (default), `fm`, `gm` or `off`, see below; without it the choice on the ReSettlered page counts |
 | `--soundfont FILE` | General MIDI SoundFont (.sf2) for the music |
 | `--nosound` | no sound effects and no music |
 | `--wav FILE` | record sound effects to FILE and music to FILE.music.wav |
 | `-v` | more log output; repeat for more (`-v -v -v`) |
-| `--shots DIR` | where PrintScreen saves PNG screenshots |
+| `--shots DIR` | where PrintScreen saves PNG screenshots (default: `Pictures/ReSettlered`) |
 | `--headless` | no window, for automated tests |
 | `--script FILE` | timed input (mouse, clicks, keys, screenshots); format in `runtime/platform_sdl.c` |
 | `-- ARGS` | passed to the game as its command line |
 
 Alt+Enter switches between a window and borderless fullscreen at the
-desktop resolution; the choice is kept in `settings.ini` in the per-user
-data folder (`~/.local/share/ReSettlered/` on Linux). PrintScreen saves a
-screenshot. Save games
-are written to `SAVE/` inside the game directory, as in DOS.
+desktop resolution. This and the other choices of the ReSettlered page are
+kept in `settings.ini` in the per-user data folder
+(`~/.local/share/ReSettlered/` on Linux). PrintScreen saves a screenshot to
+`Pictures/ReSettlered/`. Save games are written to `SAVE/` inside the game
+directory, as in DOS.
 
 ### Sound and music
 
@@ -139,6 +141,30 @@ enlarged map shows them, and right-drag scrolling follows the mouse at any
 zoom. The game renders the whole view at its own scale and the enlarged
 part is cut from that, so 100% is the farthest out
 (`patches/s2_v151/zoom.c`). The level is remembered in `settings.ini`.
+
+### The ReSettlered page
+
+Optionen has a green "ReSettlered" button that opens a page in the game's
+own style (`patches/s2_v151/options.c`):
+
+| Setting | Values |
+|---|---|
+| Spieltempo | 1x, 2x, 4x |
+| Vollbild | on, off (same as Alt+Enter) |
+| Bild | sharp pixels or smooth scaling |
+| Karte mit Tasten bewegen | arrow keys and W, A, S, D scroll smoothly while held |
+| Tempo der Tasten | slow, normal, fast |
+| Mittlere Maustaste zieht Karte | drag the map with the middle button |
+| Mausrad-Zoom | on, off |
+| Musik (ab Neustart) | automatic, FM, General MIDI, off |
+
+"Tastenbelegung" lists the keys. Game speed uses the factor the game
+already has: V switched between normal and double speed in the original,
+here it steps through 1x, 2x and 4x, and the map shows the game's own marker
+while it is above 1x (`patches/s2_v151/speed.c`). The original scrolls 96
+pixels per arrow key press; with "Karte mit Tasten bewegen" on, the arrows
+and W, A, S, D scroll smoothly instead and S no longer reaches the game
+(`patches/s2_v151/camera.c`).
 
 ### Mods
 

@@ -1,0 +1,22 @@
+/* What the patches of this directory offer each other. Every feature reads
+ * its setting from settings.ini when it needs it; options.c calls the
+ * apply functions when the player changes one on the ReSettlered page. */
+#ifndef S2R_FEATURES_H
+#define S2R_FEATURES_H
+
+#include "mod.h"
+
+/* speed.c */
+void speed_apply(int factor);
+int speed_get(void);
+/* After the game handled key `key` with the speed at `before` */
+void speed_after_key(int key, int before);
+
+/* camera.c */
+/* A key event of the game window `game`: true if the game must not see it */
+bool camera_key(uint32_t game, int key);
+/* Once per drawing of a map view: percent is its zoom, inside says whether
+ * the pointer is over it */
+void camera_frame(uint32_t window, int percent, bool inside);
+
+#endif

@@ -18,7 +18,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "mod.h"
+#include "features.h"
 
 MOD("zoom", NULL);
 
@@ -174,9 +174,17 @@ MOD_REPLACE(00448b58)
 {
     View *v = find(EAX, true);
     update_geometry(v);
+    if (v->w > 0)
+        camera_frame(v->window, percent(v), has_pointer(v));
     /* the wheel zooms the view under the pointer, or this one if the
-     * pointer is on neither */
+     * pointer is on neither; switched off on the ReSettlered page it
+     * leaves the view at 100% */
     pending += input_take_wheel();
+    if (!settings_get("wheel_zoom", 1)) {
+        pending = 0;
+        if (v->level && v->w > 0)
+            apply_wheel(v, -v->level);
+    }
     const View *other = v == &views[0] ? &views[1] : &views[0];
     if (pending && v->w > 0 && (has_pointer(v) || !has_pointer(other))) {
         apply_wheel(v, pending);

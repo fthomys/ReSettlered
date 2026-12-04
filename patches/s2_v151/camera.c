@@ -1,0 +1,129 @@
+/* Moving the map with the keyboard and the middle mouse button.
+ *
+ * The original scrolls 96 pixels per press of an arrow key: 0x443ffc calls
+ * 0x4491ac (EAX map view, EDX and EBX the distance in map pixels) on the
+ * game window's map view at +0xd9. Here the arrow keys and W, A, S, D move
+ * the map smoothly while they are held, at the speed chosen on the
+ * ReSettlered page, and dragging with the middle button moves the map with
+ * the pointer as if grabbing it. Right-drag stays as the game has it.
+ *
+ * While keyboard scrolling is on, S and the arrows no longer reach the
+ * game's own handler (S does nothing visible there). W, A and D still do,
+ * so the "winter" cheat can be typed. A key only counts as held while the
+ * game window got its press and the host still reports it down, so a key
+ * let go over another window does not keep scrolling. */
+#include "features.h"
+#include "host.h"
+
+typedef struct {
+    int game;       /* code in the game's key event */
+    int host;       /* scancode the runtime saw, 0x100 for E0 keys */
+    int dx, dy;
+} Key;
+
+static const Key keys[] = {
+    {0x11, 0x11, 0, -1}, {0x1e, 0x1e, -1, 0}, {0x1f, 0x1f, 0, 1}, {0x20, 0x20, 1, 0},
+    {0x66, 0x148, 0, -1}, {0x68, 0x14b, -1, 0}, {0x6b, 0x150, 0, 1}, {0x69, 0x14d, 1, 0},
+};
+#define NKEYS (int)(sizeof keys / sizeof keys[0])
+
+/* screen pixels per second for "Langsam", "Normal", "Schnell" */
+static const int speeds[] = {500, 900, 1600};
+
+static bool down[NKEYS];
+static uint32_t key_view;           /* the map view the keys scroll */
+static uint64_t last_us;
+static double rest_x, rest_y;       /* fractions of a map pixel not moved yet */
+
+static bool drag;
+static uint32_t drag_view;
+static int drag_x, drag_y;
+static double drag_rest_x, drag_rest_y;
+
+bool camera_key(uint32_t game, int key)
+{
+    if (!settings_get("camera_keys", 1))
+        return false;
+    int code = key & 0x7f;
+    for (int i = 0; i < NKEYS; i++) {
+        if (keys[i].game != code)
+            continue;
+        down[i] = !(key & 0x80);
+        key_view = RD(game + 0xd9);
+        return code == 0x1f || code >= 0x66;
+    }
+    return false;
+}
+
+static void scroll(uint32_t window, int dx, int dy)
+{
+    EAX = window;
+    EDX = (uint32_t)dx;
+    EBX = (uint32_t)dy;
+    MOD_CALL(004491ac);
+    WW(window + 0x39, 1);   /* render again */
+}
+
+void camera_frame(uint32_t window, int percent, bool inside)
+{
+    CPU saved = cpu;
+    double per_map = 100.0 / percent;   /* map pixels per screen pixel */
+
+    if (window == key_view) {
+        uint64_t now = host_time_us();
+        double dt = last_us ? (now - last_us) / 1e6 : 0;
+        last_us = now;
+        if (dt > 0.05)
+            dt = 0.05;
+        int dx = 0, dy = 0;
+        bool on = settings_get("camera_keys", 1);
+        for (int i = 0; i < NKEYS; i++) {
+            if (down[i] && on && input_key_held(keys[i].host)) {
+                dx += keys[i].dx;
+                dy += keys[i].dy;
+            } else {
+                down[i] = false;
+            }
+        }
+        if (dx || dy) {
+            int k = settings_get("camera_speed", 2) - 1;
+            double step = speeds[k < 0 ? 0 : k > 2 ? 2 : k] * dt * per_map;
+            rest_x += dx * step;
+            rest_y += dy * step;
+            int mx = (int)rest_x, my = (int)rest_y;
+            rest_x -= mx;
+            rest_y -= my;
+            if (mx || my)
+                scroll(window, mx, my);
+        } else {
+            rest_x = rest_y = 0;
+        }
+    }
+
+    int px, py;
+    bool middle = (input_mouse_buttons() & 4) && settings_get("middle_drag", 1)
+                  && input_game_pointer(&px, &py);
+    if (!middle) {
+        drag = false;
+    } else if (!drag) {
+        if (inside) {
+            drag = true;
+            drag_view = window;
+            drag_x = px;
+            drag_y = py;
+            drag_rest_x = drag_rest_y = 0;
+        }
+    } else if (window == drag_view && (px != drag_x || py != drag_y)) {
+        /* the map follows the pointer */
+        drag_rest_x += (drag_x - px) * per_map;
+        drag_rest_y += (drag_y - py) * per_map;
+        int mx = (int)drag_rest_x, my = (int)drag_rest_y;
+        drag_rest_x -= mx;
+        drag_rest_y -= my;
+        drag_x = px;
+        drag_y = py;
+        if (mx || my)
+            scroll(window, mx, my);
+    }
+    cpu = saved;
+}

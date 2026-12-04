@@ -122,16 +122,16 @@ original file embedded, registered in `gen/drivers.c`. Helpers are in
 | `dos.c` | DOS `int 21h` and `int 2Fh`; DOS paths map case-insensitively into the game directory |
 | `dpmi.c` | DOS/4GW and DPMI `int 31h`: descriptors, DOS memory, extended memory, interrupt vectors, real-mode interrupt calls (0300h) |
 | `video.c` | VGA and VESA BIOS `int 10h`, banked window and linear framebuffer, palette ports, retrace |
-| `input.c` | Keyboard controller and the mouse driver `int 33h` |
+| `input.c` | Keyboard controller and the mouse driver `int 33h`; which keys and buttons are held, for patches |
 | `irq.c` | Timer chip (PIT), interrupt controller (PIC), IRQ delivery |
 | `sound.c` | Miles AIL `int 66h` drivers: digital audio natively, music natively (General MIDI) or through a recompiled FM driver |
 | `music.c` | General MIDI synthesis with TinySoundFont |
 | `opl.c` | The OPL2/OPL3 FM chip, with Nuked OPL3 |
 | `wav.c` | `--wav` recording |
-| `settings.c` | The runtime's own preferences (fullscreen, zoom), `settings.ini` in SDL's per-user folder |
-| `version.c` | Git revision and OS for the main menu line; the Makefile writes `build/version.h` |
+| `settings.c` | The runtime's own preferences, `settings.ini` in SDL's per-user folder; the ReSettlered page and the patches read and write them, from any thread |
+| `version.c` | Git revision, OS and CPU for the main menu line; the Makefile writes `build/version.h` |
 | `mod.c`, `mod.h` | Mod and patch interface |
-| `platform_sdl.c` | Window, presenting frames, input capture, headless mode, input scripts |
+| `platform_sdl.c` | Window, presenting frames (pixel art or smooth scaling), fullscreen, screenshots, input capture, headless mode, input scripts |
 | `png.c` | Screenshots |
 | `host.h`, `host_posix.c` | Operating system services: address space, threads, faults, time |
 | `cpu.h`, `fpu.h` | CPU state and helpers used by the generated code |
@@ -221,8 +221,22 @@ is linked in.
 
 - `mods/<name>/` holds the player's mods; [mods/README.md](../mods/README.md)
   is the guide.
-- `patches/<version>/` holds fixes that come with the recompiler for one
-  executable, selected by the config's `patches` key.
+- `patches/<version>/` holds fixes and features that come with the
+  recompiler for one executable, selected by the config's `patches` key.
+
+The patches of 1.51:
+
+| File | What |
+|---|---|
+| `menu.c`, `menu.h` | Owns the menu functions (page builder, events, texts, backgrounds) and lets the other files hook in, since a function can be replaced only once |
+| `options.c` | The ReSettlered page and the key overview |
+| `name.c` | The ReSettlered line on the main menu |
+| `resolution.c` | Modern sizes in the resolution menu |
+| `frame.c` | The map frame at any size |
+| `zoom.c` | Wheel zoom of the map view |
+| `camera.c`, `keys.c` | Keyboard scrolling and middle-button dragging; `keys.c` owns the game window's key handler |
+| `speed.c` | Game speed |
+| `features.h` | What these files call in each other |
 
 ## Configuration (config/*.json)
 
