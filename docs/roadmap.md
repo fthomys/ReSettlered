@@ -91,9 +91,10 @@ What is open, roughly in the order the owner asked for it.
 - **Windows build**: done, with MSYS2 UCRT64 (gcc, SDL3, Python with
   Capstone from pacman). Tested on Windows 11 with the German 1.51: the
   test scripts, sound, a custom resolution, a window and Discord. The
-  English and GOG builds are not tried on Windows yet. Next: a build
-  without the console window for players (`-mwindows`), which needs the
-  log written somewhere else.
+  English and GOG builds are not tried on Windows yet. It is a GUI
+  program (SDL3's pkg-config adds `-mwindows`), so started from a
+  shortcut its log and fatal errors are lost. Next: the log in a file,
+  fatal errors in a message box.
 - **macOS build**, see [porting.md](porting.md).
 
 ## Known gaps
