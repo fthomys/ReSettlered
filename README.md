@@ -1,0 +1,158 @@
+# ts2ge-recomp
+
+Static recompilation of *Die Siedler II Gold Edition* (*The Settlers II Gold
+Edition*, DOS, 1997) to native code. `tools/recomp.py` translates the game's
+32-bit DOS/4GW executable into C, and a small runtime replaces DOS, DOS/4GW
+and the PC hardware with SDL3 and ordinary host calls. No DOSBox, no CPU
+emulator: the game code runs as compiled C.
+
+The repository holds no game files. You need your own copy.
+
+## Status
+
+| Part | State |
+|---|---|
+| Startup, menus, free game, map rendering | works |
+| Keyboard, mouse | works |
+| VESA 640×480 / 800×600 / 1024×768 | works |
+| Any resolution up to 3840×2160 (`--res`) | works; the decorative frame is only drawn for the first 640 pixels |
+| Frame limiter (60 fps) | works |
+| Sound effects | works |
+| Music, General MIDI | works with a SoundFont (`make soundfont`) |
+| Music, FM synthesis (AdLib/Sound Blaster sound) | works; the drivers are recompiled from the game's `DRIVERS/` |
+| Map editor (S2EDIT.EXE) | not supported |
+| Linux | tested |
+| macOS, Windows | not ported yet |
+
+Supported executable: German version 1.51,
+`S2.EXE` sha256 `9af818e837b1b34db72fe2e055e54f111a5258465d347915835488ad73051392`.
+Other versions need their own file in `config/`.
+
+## Build
+
+Requirements: GNU make, a C compiler (gcc or clang), Python 3, SDL3 (the
+runtime library; headers are bundled in `third_party/`).
+
+```
+make GAME=/path/to/settlers2
+make run GAME=/path/to/settlers2
+```
+
+`GAME` is the installed game directory with `S2.EXE`, `DATA/`, `GFX/` and so
+on. The first `make` creates a Python virtual environment with Capstone,
+translates `S2.EXE` into `gen/` and compiles everything into
+`build/s2recomp`. A full build takes about half a minute on 14 cores.
+
+## Running
+
+```
+build/s2recomp -g /path/to/settlers2
+```
+
+| Option | Effect |
+|---|---|
+| `-g DIR` | game directory (default: current directory) |
+| `--res WxH` | resolution the game's "1024*768" setting uses, e.g. `1920x1080` |
+| `--scroll-speed P` | right-drag map scrolling in percent; 100 is the original, 33 moves the map with the mouse |
+| `--music M` | `auto` (default), `fm`, `gm` or `off`, see below |
+| `--soundfont FILE` | General MIDI SoundFont (.sf2) for the music |
+| `--nosound` | no sound effects and no music |
+| `--wav FILE` | record sound effects to FILE and music to FILE.music.wav |
+| `-v` | more log output; repeat for more (`-v -v -v`) |
+| `--shots DIR` | where PrintScreen saves PNG screenshots |
+| `--headless` | no window, for automated tests |
+| `--script FILE` | timed input (mouse, clicks, keys, screenshots); format in `runtime/platform_sdl.c` |
+| `-- ARGS` | passed to the game as its command line |
+
+Alt+Enter toggles fullscreen, PrintScreen saves a screenshot. Save games
+are written to `SAVE/` inside the game directory, as in DOS.
+
+### Sound and music
+
+The game drives its sound card through Miles AIL drivers from `DRIVERS/`,
+real-mode programs that the game's `SETSOUND.EXE` writes into `DIG.INI`
+(sound effects) and `MDI.INI` (music).
+
+Sound effects never run the driver: the runtime answers its interface
+(`runtime/sound.c`) and plays the buffers the game mixes through SDL,
+whichever card is configured.
+
+Music has two synthesizers, chosen with `--music`:
+
+| `--music` | Music |
+|---|---|
+| `auto` | FM if `MDI.INI` names one of the FM drivers below, General MIDI otherwise |
+| `fm` | FM; General MIDI when `MDI.INI` names a driver that is not recompiled |
+| `gm` | General MIDI, whatever `MDI.INI` says |
+| `off` | none |
+
+FM is the sound of the AdLib and Sound Blaster cards. The FM drivers
+SBPRO2.MDI, SBPRO1.MDI, SBLASTER.MDI, ADLIB.MDI and OPL3.MDI are recompiled
+together with the game, from the files in your `DRIVERS/`, and their writes
+to the chip go to [Nuked OPL3](https://github.com/nukeykt/Nuked-OPL3), so the
+instruments are the ones the game shipped with. The AdLib Gold driver
+(ADLIBG.MDI) looks for the card's extra control chip, which is not modelled;
+with it selected the music is General MIDI.
+
+General MIDI goes to [TinySoundFont](https://github.com/schellingb/TinySoundFont)
+and needs a SoundFont. `make soundfont` downloads GeneralUser GS to
+`~/.local/share/soundfonts/`; any other `.sf2` works too, either there, in
+the game directory or given with `--soundfont`. Without one, General MIDI
+music stays silent.
+
+### Modern resolutions
+
+Select "1024*768 Pixel" in the game's options and start with
+`--res 1920x1080` (or any size up to 3840×2160). The runtime then reports
+that resolution for the mode, and the recompiled game reads it from the
+same place, so the map view uses the whole screen. Two engine limits are
+lifted for this, both described in `config/s2_v151.json`: the landscape
+renderer's per-line table gets room for 4608 lines, and the game heap is
+sized for the resolution.
+
+## How it works
+
+`tools/le.py` loads the Linear Executable and applies its relocations. Every
+absolute pointer in the binary is listed there, which is what makes finding
+all code reliable: function pointers, vtables and jump tables all show up as
+relocations. `tools/x86an.py` follows the code from the entry point and those
+pointers, and `tools/codegen.py` writes one C function per guest function.
+Registers and flags live in a global `cpu` struct; flags are only computed
+where a later instruction reads them.
+
+Guest memory is one 4 GiB reservation at a fixed host address, so a guest
+pointer is an offset into it. The runtime (`runtime/`) implements the
+services the game calls:
+
+| File | Replaces |
+|---|---|
+| `dos.c` | DOS (`int 21h`): files map case-insensitively to the game directory |
+| `dpmi.c` | DOS/4GW and DPMI (`int 31h`): selectors, memory, interrupt vectors |
+| `video.c` | VGA and VESA BIOS (`int 10h`), palette ports, retrace |
+| `input.c` | keyboard controller and mouse driver (`int 33h`) |
+| `irq.c` | timer chip and interrupt controller |
+| `sound.c`, `music.c` | Miles AIL sound and music drivers (`int 66h`) |
+| `opl.c` | the OPL FM chip the recompiled FM drivers program |
+| `platform_sdl.c` | window, presentation, input capture |
+
+The game's own timer and keyboard interrupt handlers run on the game thread
+at loop back-edges, so game code never runs on two threads at once.
+
+The FM music drivers are 16-bit real-mode code. `recomp.py` translates them
+the same way, with segment-based addressing (`runtime/rm.h`), and the runtime
+calls them with the registers of the game's `int 66h` requests.
+
+## Adding a game version
+
+Copy `config/s2_v151.json`, set `sha256` to the new executable's hash and run
+`make`. Addresses in the config (extra entry points, the mouse pointer
+position) are version-specific; leave them out at first and add what the
+runtime reports as missing.
+
+## Third-party code
+
+| Directory | What | License |
+|---|---|---|
+| `third_party/SDL3/include` | SDL3 headers | zlib |
+| `third_party/tsf` | TinySoundFont | MIT |
+| `third_party/nuked-opl3` | Nuked OPL3 1.8 | LGPL 2.1 |

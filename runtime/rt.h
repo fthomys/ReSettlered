@@ -1,0 +1,181 @@
+/* Shared declarations of the native runtime that replaces DOS, DOS/4GW
+ * and the PC hardware for the recompiled game. */
+#ifndef S2R_RT_H
+#define S2R_RT_H
+
+#include <stdbool.h>
+#include <stdio.h>
+#include "cpu.h"
+
+/* Guest memory map (linear addresses).
+ * The low megabyte mirrors a PC so real-mode style buffers and the VGA
+ * window work; the image is relocated to 4 MiB by the recompiler. */
+#define BDA_BASE      0x00000400u   /* BIOS data area, 0x46C = tick count */
+#define PSP_SEG       0x1000u
+#define PSP_BASE      (PSP_SEG << 4)
+#define ENV_SEG       0x1010u
+#define ENV_BASE      (ENV_SEG << 4)
+#define DOSMEM_START  0x00020000u   /* DPMI 0100h allocations */
+#define DOSMEM_END    0x000A0000u
+#define VGA_WINDOW    0x000A0000u
+#define ROM_BASE      0x000C0000u   /* VBE strings and mode list live here */
+#define LOWMEM_END    0x00110000u
+#define HEAP_START    0x01000000u   /* DPMI 0501h allocations */
+#define HEAP_END      0x40000000u
+#define LFB_BASE      0xE0000000u
+#define VRAM_SIZE     0x01000000u   /* 16 MiB: room for 3840x2160 at 8 bpp */
+
+/* Addresses no guest code lives at. Calling or jumping to one runs a
+ * native routine, e.g. the default handler for an interrupt vector that
+ * the game chains to. */
+#define MAGIC_BASE    0xFFFF0000u
+#define MAGIC_ISR(n)  (MAGIC_BASE + (uint32_t)(n) * 16u)
+#define MAGIC_RM_CB(n) (MAGIC_BASE + 0x1000u + (uint32_t)(n) * 16u)
+#define MAGIC_END     0xFFFF2000u
+
+#define SEL_CODE 0x0008
+#define SEL_DATA 0x0010
+#define SEL_PSP  0x0018
+#define SEL_ENV  0x0020
+
+/* Register view handed to the int 10h/21h/2Fh/33h services. In real-mode
+ * calls (DPMI 0300h) segment values are paragraphs, otherwise selectors. */
+typedef struct {
+    uint32_t eax, ebx, ecx, edx, esi, edi, ebp;
+    uint16_t es, ds, fs, gs;
+    uint32_t cf, zf;
+    bool rm;
+} Regs;
+
+#define R_AL(r) ((uint8_t)(r)->eax)
+#define R_AH(r) ((uint8_t)((r)->eax >> 8))
+#define R_AX(r) ((uint16_t)(r)->eax)
+#define R_BL(r) ((uint8_t)(r)->ebx)
+#define R_BH(r) ((uint8_t)((r)->ebx >> 8))
+#define R_BX(r) ((uint16_t)(r)->ebx)
+#define R_CL(r) ((uint8_t)(r)->ecx)
+#define R_CH(r) ((uint8_t)((r)->ecx >> 8))
+#define R_CX(r) ((uint16_t)(r)->ecx)
+#define R_DL(r) ((uint8_t)(r)->edx)
+#define R_DH(r) ((uint8_t)((r)->edx >> 8))
+#define R_DX(r) ((uint16_t)(r)->edx)
+static inline void set_ax(Regs *r, uint16_t v) { r->eax = (r->eax & 0xFFFF0000u) | v; }
+static inline void set_bx(Regs *r, uint16_t v) { r->ebx = (r->ebx & 0xFFFF0000u) | v; }
+static inline void set_cx(Regs *r, uint16_t v) { r->ecx = (r->ecx & 0xFFFF0000u) | v; }
+static inline void set_dx(Regs *r, uint16_t v) { r->edx = (r->edx & 0xFFFF0000u) | v; }
+static inline void set_al(Regs *r, uint8_t v) { r->eax = (r->eax & 0xFFFFFF00u) | v; }
+static inline void set_ah(Regs *r, uint8_t v) { r->eax = (r->eax & 0xFFFF00FFu) | ((uint32_t)v << 8); }
+
+/* Linear address of seg:off for the current call mode. */
+uint32_t regs_lin(const Regs *r, uint16_t seg, uint32_t off);
+
+/* logging */
+extern int log_level;
+void rt_log(int level, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
+#define LOG_ERR 0
+#define LOG_WARN 1
+#define LOG_INFO 2
+#define LOG_DEBUG 3
+#define LOG_TRACE 4
+#define WARN(...) rt_log(LOG_WARN, __VA_ARGS__)
+#define INFO(...) rt_log(LOG_INFO, __VA_ARGS__)
+#define DEBUG(...) do { if (log_level >= LOG_DEBUG) rt_log(LOG_DEBUG, __VA_ARGS__); } while (0)
+#define TRACE(...) do { if (log_level >= LOG_TRACE) rt_log(LOG_TRACE, __VA_ARGS__); } while (0)
+_Noreturn void fatal(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+
+/* main.c */
+void mem_commit(uint32_t base, uint32_t size);
+void rt_exit(int code);
+extern const char *game_dir;
+extern bool opt_sound;
+extern bool opt_headless;
+extern const char *opt_shot_dir;
+extern const char *opt_script;
+extern int opt_shot_ms;
+extern double opt_quit_after;
+
+/* dispatch.c */
+GuestFn find_guest_fn(uint32_t addr);
+void call_guest_isr(uint32_t handler);
+void guest_call_checked(uint32_t target, uint32_t ret);
+void dispatch_init(void);
+
+/* dpmi.c */
+void dpmi_init(void);
+void dpmi_int31(void);
+uint32_t sel_base(uint16_t sel);
+uint16_t sel_alloc(uint32_t base, uint32_t limit);
+uint32_t pm_vector_get(int n, uint16_t *sel);
+bool pm_vector_hooked(int n);
+void pm_vector_set(int n, uint16_t sel, uint32_t off);
+uint32_t rm_vector_get(int n);   /* seg << 16 | off */
+uint32_t dosmem_alloc(uint32_t paras, uint16_t *seg);
+void dpmi_call_rm_int(int n, uint32_t regs_addr);
+
+/* dos.c */
+void dos_init(int argc, char **argv);
+void dos_int21(Regs *r);
+void dos_int2f(Regs *r);
+
+/* video.c */
+void video_init(void);
+void video_int10(Regs *r);
+uint8_t video_port_in(uint16_t port);
+void video_port_out(uint16_t port, uint8_t v);
+void video_frame_tick(void);
+void video_vbe_window_fn(void);
+int video_width(void);
+extern uint32_t video_custom_w, video_custom_h;
+int video_height(void);
+
+/* input.c */
+void input_init(void);
+void input_int33(Regs *r);
+void input_int16(Regs *r);
+uint8_t kbd_port_in(uint16_t port);
+void kbd_port_out(uint16_t port, uint8_t v);
+void input_service(void);
+
+/* sound.c, music.c, opl.c */
+void sound_init(void);
+void sound_int66(Regs *r);
+extern const char *opt_wav;
+extern const char *opt_soundfont;
+enum { MUSIC_AUTO, MUSIC_FM, MUSIC_GM, MUSIC_OFF };
+extern int opt_music;
+bool opl_port_in(uint16_t port, uint8_t *v);
+bool opl_port_out(uint16_t port, uint8_t v);
+
+/* Run a recompiled real-mode driver's int 66h entry with the registers of
+ * a DPMI 0300h call (dispatch.c). */
+struct RmDriver;
+void rm_driver_call(const struct RmDriver *drv, uint16_t seg, Regs *r);
+
+/* irq.c */
+void irq_init(void);
+uint8_t pit_port_in(uint16_t port);
+void pit_port_out(uint16_t port, uint8_t v);
+uint8_t pic_port_in(uint16_t port);
+void pic_port_out(uint16_t port, uint8_t v);
+void irq_raise(int irq);
+extern volatile int in_isr;
+uint64_t host_ticks_us(void);
+
+/* platform_sdl.c (main thread side) */
+typedef struct {
+    int width, height;
+    uint32_t *pixels;           /* ARGB8888 */
+} Frame;
+void platform_init(void);
+void platform_run(void);        /* main thread loop, returns on quit */
+void platform_submit_frame(const uint8_t *indexed, int w, int h, int pitch, const uint32_t *pal);
+void platform_set_title(const char *t);
+
+/* input events produced by the platform thread for the guest thread */
+void input_push_key(int scancode, bool down);
+void input_push_mouse(int x, int y, int buttons);
+void input_push_mouse_rel(int dx, int dy, int buttons);
+int input_game_pointer(int *x, int *y);
+extern int opt_scroll_speed;   /* 0 if unknown for this version */
+
+#endif

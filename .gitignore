@@ -1,0 +1,19 @@
+# Original game files: never committed, every user supplies their own copy
+/orig/
+*.EXE
+*.exe
+*.DAT
+*.IDX
+*.LST
+
+# Everything generated from the game binary (derived from copyrighted code)
+/gen/
+/build/
+*.pkl
+
+# Local tooling
+/.venv/
+__pycache__/
+*.o
+*.d
+/s2recomp

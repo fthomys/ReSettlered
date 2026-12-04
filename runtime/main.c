@@ -1,0 +1,233 @@
+/* Process setup: guest address space, image load, guest thread start. */
+#include <stdarg.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <unistd.h>
+
+#include "host.h"
+#include "image.h"
+#include "rt.h"
+
+CPU cpu;
+int log_level = LOG_WARN;
+const char *game_dir = ".";
+bool opt_sound = true;
+bool opt_headless;
+const char *opt_shot_dir;
+const char *opt_script;
+int opt_shot_ms;
+double opt_quit_after;
+static int guest_argc;
+static char **guest_argv;
+
+void rt_log(int level, const char *fmt, ...)
+{
+    if (level > log_level)
+        return;
+    static const char *tag[] = {"error", "warn", "info", "debug", "trace"};
+    va_list ap;
+    va_start(ap, fmt);
+    fprintf(stderr, "[%s] ", tag[level]);
+    vfprintf(stderr, fmt, ap);
+    fputc('\n', stderr);
+    va_end(ap);
+}
+
+/* The shadow stack holds the return address of every active guest call,
+ * which makes it an exact backtrace. */
+static void backtrace_guest(void)
+{
+    fprintf(stderr, "        guest call stack (innermost first):");
+    unsigned n = 0;
+    for (uint32_t i = rt_shadow_top; i-- > 0 && n < 24; n++)
+        fprintf(stderr, " %08x", rt_shadow[i]);
+    fputc('\n', stderr);
+}
+
+void fatal(const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    fprintf(stderr, "[fatal] ");
+    vfprintf(stderr, fmt, ap);
+    fputc('\n', stderr);
+    va_end(ap);
+    fprintf(stderr, "        eax=%08x ebx=%08x ecx=%08x edx=%08x esi=%08x edi=%08x ebp=%08x esp=%08x\n",
+            EAX, EBX, ECX, EDX, ESI, EDI, EBP, ESP);
+    backtrace_guest();
+    _exit(1);
+}
+
+void sound_shutdown(void);
+
+void rt_exit(int code)
+{
+    INFO("game exited with code %d", code);
+    sound_shutdown();
+    if (log_level >= LOG_DEBUG)
+        backtrace_guest();
+    fflush(stdout);
+    _exit(code);
+}
+
+/* The whole 4 GiB guest space is reserved up front so every 32-bit guest
+ * address maps to MEM + addr; only used ranges are made accessible, so a
+ * stray pointer faults instead of silently scribbling. */
+static void mem_reserve(void)
+{
+    if (!host_reserve(MEM, 0x100000000ULL + 0x10000))
+        fatal("cannot reserve the 4 GiB guest address space at %#llx", MEMBASE);
+}
+
+void mem_commit(uint32_t base, uint32_t size)
+{
+    uint32_t start = base & ~0xFFFu;
+    uint64_t end = ((uint64_t)base + size + 0xFFF) & ~0xFFFull;
+    if (!host_commit(MEM + start, end - start))
+        fatal("cannot commit guest memory %#x+%#x", base, size);
+}
+
+static void load_image(void)
+{
+    for (unsigned i = 0; i < image_object_count; i++) {
+        const ImageObject *o = &image_objects[i];
+        mem_commit(o->base, o->size);
+        memcpy(MEM + o->base, image_data + o->offset, o->size);
+    }
+}
+
+static void fault_report(uint64_t a, int sig)
+{
+    if (a >= MEMBASE && a < MEMBASE + 0x100010000ULL)
+        fatal("guest memory fault (signal %d) at guest address %#llx",
+              sig, (unsigned long long)(a - MEMBASE));
+    fatal("host fault (signal %d) at %#llx", sig, (unsigned long long)a);
+}
+
+static void *guest_thread(void *arg)
+{
+    (void)arg;
+    memset(&cpu, 0, sizeof cpu);
+    FNINIT();
+    cpu.ifl = 1;
+    rt_load_seg(SEG_CS, SEL_CODE);
+    rt_load_seg(SEG_DS, SEL_DATA);
+    rt_load_seg(SEG_SS, SEL_DATA);
+    rt_load_seg(SEG_ES, SEL_PSP);   /* DOS/4GW starts programs with ES = PSP */
+    ESP = image_esp;
+    INFO("starting guest at %#x, esp %#x", image_entry, image_esp);
+    PUSH32(0);                       /* the entry point never returns */
+    GuestFn entry = find_guest_fn(image_entry);
+    if (!entry)
+        fatal("entry point %#x not translated", image_entry);
+    entry();
+    fatal("guest entry point returned");
+}
+
+static void usage(const char *prog)
+{
+    fprintf(stderr,
+            "usage: %s [options] [-- game arguments]\n"
+            "  -g DIR      game directory with DATA/, GFX/, ... (default: .)\n"
+            "  -v          more log output (repeat for more)\n"
+            "  -q          errors only\n"
+            "  --res WxH   what the game's 1024x768 setting really uses, e.g. 1920x1080\n"
+            "  --scroll-speed P  right-drag map scrolling in percent (default 100 = original)\n"
+            "  --nosound   start without sound and music\n"
+            "  --wav FILE  record the game's digital audio to a WAV file\n"
+            "  --soundfont F  SoundFont (.sf2) for the music\n"
+            "  --music M   auto (default), fm, gm or off; auto follows DRIVERS\\MDI.INI\n"
+            "  --headless  no window; use with --shots/--script for tests\n"
+            "  --shots DIR save screenshots to DIR (PrintScreen, script, --shot-ms)\n"
+            "  --shot-ms N in headless mode, save a screenshot every N ms\n"
+            "  --script F  timed input script (see runtime/platform_sdl.c)\n"
+            "  --quit-after S  exit after S seconds\n", prog);
+    exit(2);
+}
+
+int main(int argc, char **argv)
+{
+    int i;
+    for (i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--")) { i++; break; }
+        if (!strcmp(argv[i], "-g") && i + 1 < argc) game_dir = argv[++i];
+        else if (!strcmp(argv[i], "-v")) log_level++;
+        else if (!strcmp(argv[i], "-q")) log_level = LOG_ERR;
+        else if (!strcmp(argv[i], "--nosound")) opt_sound = false;
+        else if (!strcmp(argv[i], "--scroll-speed") && i + 1 < argc) {
+            opt_scroll_speed = atoi(argv[++i]);
+            if (opt_scroll_speed < 5 || opt_scroll_speed > 1000)
+                fatal("--scroll-speed expects a percentage between 5 and 1000");
+        }
+        else if (!strcmp(argv[i], "--wav") && i + 1 < argc) opt_wav = argv[++i];
+        else if (!strcmp(argv[i], "--soundfont") && i + 1 < argc) opt_soundfont = argv[++i];
+        else if (!strcmp(argv[i], "--music") && i + 1 < argc) {
+            const char *m = argv[++i];
+            if (!strcmp(m, "auto")) opt_music = MUSIC_AUTO;
+            else if (!strcmp(m, "fm")) opt_music = MUSIC_FM;
+            else if (!strcmp(m, "gm")) opt_music = MUSIC_GM;
+            else if (!strcmp(m, "off")) opt_music = MUSIC_OFF;
+            else fatal("--music expects auto, fm, gm or off");
+        }
+        else if (!strcmp(argv[i], "--res") && i + 1 < argc) {
+            unsigned w, h;
+            if (sscanf(argv[++i], "%ux%u", &w, &h) != 2 || w < 640 || h < 480 || w > 3840 || h > 2160)
+                fatal("--res expects WIDTHxHEIGHT between 640x480 and 3840x2160");
+            video_custom_w = w;
+            video_custom_h = h;
+        }
+        else if (!strcmp(argv[i], "--headless")) opt_headless = true;
+        else if (!strcmp(argv[i], "--shots") && i + 1 < argc) opt_shot_dir = argv[++i];
+        else if (!strcmp(argv[i], "--shot-ms") && i + 1 < argc) opt_shot_ms = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--script") && i + 1 < argc) opt_script = argv[++i];
+        else if (!strcmp(argv[i], "--quit-after") && i + 1 < argc) opt_quit_after = atof(argv[++i]);
+        else usage(argv[0]);
+    }
+    /* The game sizes its heap from HEAP_MAX_SIZE (default 11 MB), and the
+     * screen buffers come out of that heap. Large resolutions need more, so
+     * pass a size unless the player set one. */
+    bool heap_set = false;
+    for (int k = i; k < argc; k++)
+        if (!strncasecmp(argv[k], "HEAP_MAX_SIZE=", 14) || !strncasecmp(argv[k], "HEAPMAXSIZE=", 12))
+            heap_set = true;
+    static char heap_arg[48];
+    static char *args[64];
+    guest_argc = 0;
+    for (int k = i; k < argc && guest_argc < 62; k++)
+        args[guest_argc++] = argv[k];
+    if (!heap_set) {
+        unsigned long heap = 32ul * 1024 * 1024 + 12ul * video_custom_w * video_custom_h;
+        snprintf(heap_arg, sizeof heap_arg, "HEAP_MAX_SIZE=%lu", heap);
+        args[guest_argc++] = heap_arg;
+    }
+    guest_argv = args;
+    if (getenv("S2R_LOG"))
+        log_level = atoi(getenv("S2R_LOG"));
+
+    host_fault_handler(fault_report);
+    mem_reserve();
+    mem_commit(0, LOWMEM_END);
+    /* BIOS data area fields programs read directly */
+    WW(BDA_BASE + 0x10, 0x0021);    /* equipment: FPU, colour 80x25 */
+    WW(BDA_BASE + 0x13, 640);       /* conventional memory in KiB */
+    WW(BDA_BASE + 0x63, 0x3D4);     /* CRT controller port (colour) */
+    WB(BDA_BASE + 0x84, 24);        /* text rows - 1 */
+    load_image();
+    dispatch_init();
+    dpmi_init();
+    dos_init(guest_argc, guest_argv);
+    video_init();
+    input_init();
+    platform_init();
+    if (opt_sound)
+        sound_init();
+    irq_init();
+
+    /* Guest calls nest on the host stack, so give that thread plenty. */
+    if (!host_thread(guest_thread, 256u << 20))
+        fatal("cannot start guest thread");
+
+    platform_run();
+    rt_exit(0);
+}

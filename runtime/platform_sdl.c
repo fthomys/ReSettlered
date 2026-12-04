@@ -1,0 +1,360 @@
+/* SDL3 window, frame presentation and input capture (main thread). */
+#include <SDL3/SDL.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "host.h"
+#include "rt.h"
+
+bool png_write(const char *path, const uint32_t *argb, int w, int h);
+
+static SDL_Window *window;
+static SDL_Renderer *renderer;
+static SDL_Texture *texture;
+static int tex_w, tex_h;
+
+/* Frame handoff from the guest thread: converted pixels plus a flag. */
+static SDL_Mutex *frame_lock;
+static uint32_t *frame_pixels;
+static int frame_w, frame_h;
+static bool frame_new;
+static char pending_title[96];
+static bool title_new;
+
+static int mouse_buttons;
+static bool captured;            /* relative mode while right-dragging */
+
+void platform_init(void)
+{
+    frame_lock = SDL_CreateMutex();
+    if (opt_headless)
+        return;
+    SDL_SetHint(SDL_HINT_APP_NAME, "s2recomp");
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS))
+        fatal("SDL_Init: %s", SDL_GetError());
+    window = SDL_CreateWindow("Die Siedler II", 1280, 960, SDL_WINDOW_RESIZABLE);
+    if (!window)
+        fatal("SDL_CreateWindow: %s", SDL_GetError());
+    renderer = SDL_CreateRenderer(window, NULL);
+    if (!renderer)
+        fatal("SDL_CreateRenderer: %s", SDL_GetError());
+    SDL_SetRenderVSync(renderer, 1);
+    SDL_HideCursor();               /* the game draws its own pointer */
+}
+
+void platform_set_title(const char *t)
+{
+    SDL_LockMutex(frame_lock);
+    snprintf(pending_title, sizeof pending_title, "%s", t);
+    title_new = true;
+    SDL_UnlockMutex(frame_lock);
+}
+
+void platform_submit_frame(const uint8_t *indexed, int w, int h, int pitch, const uint32_t *pal)
+{
+    SDL_LockMutex(frame_lock);
+    if (w != frame_w || h != frame_h) {
+        SDL_free(frame_pixels);
+        frame_pixels = SDL_malloc((size_t)w * h * 4);
+        frame_w = w;
+        frame_h = h;
+    }
+    for (int y = 0; y < h; y++) {
+        const uint8_t *s = indexed + (size_t)y * pitch;
+        uint32_t *d = frame_pixels + (size_t)y * w;
+        for (int x = 0; x < w; x++)
+            d[x] = pal[s[x]];
+    }
+    frame_new = true;
+    SDL_UnlockMutex(frame_lock);
+}
+
+/* SDL scancode to PC scancode set 1; values with 0x100 need an E0 prefix. */
+static int pc_scancode(SDL_Scancode s)
+{
+    if (s >= SDL_SCANCODE_A && s <= SDL_SCANCODE_Z) {
+        static const uint8_t letters[26] = {
+            0x1E, 0x30, 0x2E, 0x20, 0x12, 0x21, 0x22, 0x23, 0x17, 0x24, 0x25, 0x26, 0x32,
+            0x31, 0x18, 0x19, 0x10, 0x13, 0x1F, 0x14, 0x16, 0x2F, 0x11, 0x2D, 0x15, 0x2C};
+        return letters[s - SDL_SCANCODE_A];
+    }
+    if (s >= SDL_SCANCODE_1 && s <= SDL_SCANCODE_0)
+        return 0x02 + (s - SDL_SCANCODE_1);
+    if (s >= SDL_SCANCODE_F1 && s <= SDL_SCANCODE_F10)
+        return 0x3B + (s - SDL_SCANCODE_F1);
+    switch (s) {
+    case SDL_SCANCODE_RETURN: return 0x1C;
+    case SDL_SCANCODE_ESCAPE: return 0x01;
+    case SDL_SCANCODE_BACKSPACE: return 0x0E;
+    case SDL_SCANCODE_TAB: return 0x0F;
+    case SDL_SCANCODE_SPACE: return 0x39;
+    case SDL_SCANCODE_MINUS: return 0x0C;
+    case SDL_SCANCODE_EQUALS: return 0x0D;
+    case SDL_SCANCODE_LEFTBRACKET: return 0x1A;
+    case SDL_SCANCODE_RIGHTBRACKET: return 0x1B;
+    case SDL_SCANCODE_BACKSLASH: return 0x2B;
+    case SDL_SCANCODE_SEMICOLON: return 0x27;
+    case SDL_SCANCODE_APOSTROPHE: return 0x28;
+    case SDL_SCANCODE_GRAVE: return 0x29;
+    case SDL_SCANCODE_COMMA: return 0x33;
+    case SDL_SCANCODE_PERIOD: return 0x34;
+    case SDL_SCANCODE_SLASH: return 0x35;
+    case SDL_SCANCODE_NONUSBACKSLASH: return 0x56;
+    case SDL_SCANCODE_F11: return 0x57;
+    case SDL_SCANCODE_F12: return 0x58;
+    case SDL_SCANCODE_LSHIFT: return 0x2A;
+    case SDL_SCANCODE_RSHIFT: return 0x36;
+    case SDL_SCANCODE_LCTRL: return 0x1D;
+    case SDL_SCANCODE_RCTRL: return 0x11D;
+    case SDL_SCANCODE_LALT: return 0x38;
+    case SDL_SCANCODE_RALT: return 0x138;
+    case SDL_SCANCODE_CAPSLOCK: return 0x3A;
+    case SDL_SCANCODE_NUMLOCKCLEAR: return 0x45;
+    case SDL_SCANCODE_SCROLLLOCK: return 0x46;
+    case SDL_SCANCODE_UP: return 0x148;
+    case SDL_SCANCODE_DOWN: return 0x150;
+    case SDL_SCANCODE_LEFT: return 0x14B;
+    case SDL_SCANCODE_RIGHT: return 0x14D;
+    case SDL_SCANCODE_HOME: return 0x147;
+    case SDL_SCANCODE_END: return 0x14F;
+    case SDL_SCANCODE_PAGEUP: return 0x149;
+    case SDL_SCANCODE_PAGEDOWN: return 0x151;
+    case SDL_SCANCODE_INSERT: return 0x152;
+    case SDL_SCANCODE_DELETE: return 0x153;
+    case SDL_SCANCODE_KP_ENTER: return 0x11C;
+    case SDL_SCANCODE_KP_DIVIDE: return 0x135;
+    case SDL_SCANCODE_KP_MULTIPLY: return 0x37;
+    case SDL_SCANCODE_KP_MINUS: return 0x4A;
+    case SDL_SCANCODE_KP_PLUS: return 0x4E;
+    case SDL_SCANCODE_KP_PERIOD: return 0x53;
+    case SDL_SCANCODE_KP_0: return 0x52;
+    case SDL_SCANCODE_KP_1: return 0x4F;
+    case SDL_SCANCODE_KP_2: return 0x50;
+    case SDL_SCANCODE_KP_3: return 0x51;
+    case SDL_SCANCODE_KP_4: return 0x4B;
+    case SDL_SCANCODE_KP_5: return 0x4C;
+    case SDL_SCANCODE_KP_6: return 0x4D;
+    case SDL_SCANCODE_KP_7: return 0x47;
+    case SDL_SCANCODE_KP_8: return 0x48;
+    case SDL_SCANCODE_KP_9: return 0x49;
+    default: return -1;
+    }
+}
+
+static void present(void)
+{
+    SDL_LockMutex(frame_lock);
+    if (title_new) {
+        SDL_SetWindowTitle(window, pending_title);
+        title_new = false;
+    }
+    if (frame_new) {
+        if (!texture || tex_w != frame_w || tex_h != frame_h) {
+            if (texture)
+                SDL_DestroyTexture(texture);
+            texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888,
+                                        SDL_TEXTUREACCESS_STREAMING, frame_w, frame_h);
+            SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
+            SDL_SetRenderLogicalPresentation(renderer, frame_w, frame_h,
+                                             SDL_LOGICAL_PRESENTATION_LETTERBOX);
+            tex_w = frame_w;
+            tex_h = frame_h;
+        }
+        SDL_UpdateTexture(texture, NULL, frame_pixels, frame_w * 4);
+        frame_new = false;
+    }
+    SDL_UnlockMutex(frame_lock);
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    SDL_RenderClear(renderer);
+    if (texture)
+        SDL_RenderTexture(renderer, texture, NULL, NULL);
+    SDL_RenderPresent(renderer);
+}
+
+static void save_shot(const char *name)
+{
+    char path[512];
+    snprintf(path, sizeof path, "%s/%s.png", opt_shot_dir ? opt_shot_dir : ".", name);
+    SDL_LockMutex(frame_lock);
+    if (frame_pixels && png_write(path, frame_pixels, frame_w, frame_h))
+        INFO("screenshot %s", path);
+    SDL_UnlockMutex(frame_lock);
+}
+
+/* Test script: one action per line, "<seconds> <action> [args]".
+ *   2.5 mouse 320 240      move the pointer (game pixels)
+ *   3.0 click 320 240 [r]  press and release the left (or right) button
+ *   3.5 down 320 240 [r]   press (and hold) the left (or right) button
+ *   3.9 up 340 240 [r]     release it
+ *   4.0 key 1c             press and release a set-1 scancode (hex)
+ *   5.0 shot menu          save <shot dir>/menu.png
+ *   9.0 quit */
+typedef struct {
+    double t;
+    char action[16];
+    int a, b;
+    char arg[64];
+} ScriptStep;
+static ScriptStep script[256];
+static int script_len, script_pos;
+
+static void load_script(const char *path)
+{
+    FILE *f = fopen(path, "r");
+    if (!f)
+        fatal("cannot open script %s", path);
+    char line[256];
+    while (fgets(line, sizeof line, f) && script_len < 256) {
+        ScriptStep st = {0};
+        if (line[0] == '#' || sscanf(line, "%lf %15s", &st.t, st.action) < 2)
+            continue;
+        char *rest = line;
+        for (int k = 0; k < 2; k++) {
+            while (*rest == ' ' || *rest == '\t') rest++;
+            while (*rest && *rest != ' ' && *rest != '\t' && *rest != '\n') rest++;
+        }
+        if (!strcmp(st.action, "key"))
+            st.a = (int)strtol(rest, NULL, 16);
+        else if (!strcmp(st.action, "shot"))
+            sscanf(rest, "%63s", st.arg);
+        else
+            sscanf(rest, "%d %d %63s", &st.a, &st.b, st.arg);
+        script[script_len++] = st;
+    }
+    fclose(f);
+}
+
+static bool run_script(double t)
+{
+    while (script_pos < script_len && script[script_pos].t <= t) {
+        ScriptStep *st = &script[script_pos++];
+        if (!strcmp(st->action, "mouse")) {
+            input_push_mouse(st->a, st->b, mouse_buttons);
+        } else if (!strcmp(st->action, "click")) {
+            int bit = st->arg[0] == 'r' ? 2 : 1;
+            input_push_mouse(st->a, st->b, mouse_buttons);
+            input_push_mouse(st->a, st->b, mouse_buttons | bit);
+            input_push_mouse(st->a, st->b, mouse_buttons);
+        } else if (!strcmp(st->action, "down") || !strcmp(st->action, "up")) {
+            int bit = st->arg[0] == 'r' ? 2 : 1;
+            if (st->action[0] == 'd')
+                mouse_buttons |= bit;
+            else
+                mouse_buttons &= ~bit;
+            input_push_mouse(st->a, st->b, mouse_buttons);
+        } else if (!strcmp(st->action, "key")) {
+            input_push_key(st->a, true);
+            input_push_key(st->a, false);
+        } else if (!strcmp(st->action, "shot")) {
+            save_shot(st->arg);
+        } else if (!strcmp(st->action, "quit")) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static void run_headless(void)
+{
+    uint64_t start = host_time_us(), next_shot = start;
+    int n = 0;
+    for (;;) {
+        host_sleep_us(10000);
+        uint64_t now = host_time_us();
+        double t = (now - start) / 1e6;
+        if (!run_script(t))
+            return;
+        if (opt_quit_after > 0 && t >= opt_quit_after)
+            return;
+        if (opt_shot_ms > 0 && now >= next_shot) {
+            char name[32];
+            snprintf(name, sizeof name, "shot_%04d", n++);
+            save_shot(name);
+            next_shot = now + (uint64_t)opt_shot_ms * 1000;
+        }
+    }
+}
+
+void platform_run(void)
+{
+    if (opt_script)
+        load_script(opt_script);
+    if (opt_headless) {
+        run_headless();
+        return;
+    }
+    uint64_t start = host_time_us();
+    for (;;) {
+        if (!run_script((host_time_us() - start) / 1e6))
+            return;
+        SDL_Event ev;
+        while (SDL_PollEvent(&ev)) {
+            SDL_ConvertEventToRenderCoordinates(renderer, &ev);
+            switch (ev.type) {
+            case SDL_EVENT_QUIT:
+                INFO("window closed");
+                return;
+            case SDL_EVENT_KEY_DOWN:
+            case SDL_EVENT_KEY_UP: {
+                if (ev.key.scancode == SDL_SCANCODE_RETURN && (ev.key.mod & SDL_KMOD_ALT)) {
+                    if (ev.type == SDL_EVENT_KEY_DOWN && !ev.key.repeat) {
+                        bool fs = (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) != 0;
+                        SDL_SetWindowFullscreen(window, !fs);
+                    }
+                    break;
+                }
+                if (ev.key.scancode == SDL_SCANCODE_PRINTSCREEN && ev.type == SDL_EVENT_KEY_DOWN) {
+                    char name[32];
+                    snprintf(name, sizeof name, "s2_%llu", (unsigned long long)host_time_us());
+                    save_shot(name);
+                    break;
+                }
+                int sc = pc_scancode(ev.key.scancode);
+                if (sc >= 0)
+                    input_push_key(sc, ev.type == SDL_EVENT_KEY_DOWN);
+                break;
+            }
+            case SDL_EVENT_MOUSE_MOTION:
+                if (captured)
+                    input_push_mouse_rel((int)SDL_roundf(ev.motion.xrel), (int)SDL_roundf(ev.motion.yrel),
+                                         mouse_buttons);
+                else
+                    input_push_mouse((int)ev.motion.x, (int)ev.motion.y, mouse_buttons);
+                break;
+            case SDL_EVENT_MOUSE_BUTTON_DOWN:
+            case SDL_EVENT_MOUSE_BUTTON_UP: {
+                int bit = ev.button.button == SDL_BUTTON_LEFT ? 1
+                        : ev.button.button == SDL_BUTTON_RIGHT ? 2
+                        : ev.button.button == SDL_BUTTON_MIDDLE ? 4 : 0;
+                if (ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
+                    mouse_buttons |= bit;
+                else
+                    mouse_buttons &= ~bit;
+                if (captured)
+                    input_push_mouse_rel(0, 0, mouse_buttons);
+                else
+                    input_push_mouse((int)ev.button.x, (int)ev.button.y, mouse_buttons);
+                /* Right-drag scrolls the map. Capture the pointer like a DOS
+                 * mouse driver so dragging can continue past the window
+                 * edge, and put the host cursor back on the game's pointer
+                 * afterwards. */
+                if (bit == 2 && ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !captured) {
+                    captured = SDL_SetWindowRelativeMouseMode(window, true);
+                } else if (bit == 2 && ev.type == SDL_EVENT_MOUSE_BUTTON_UP && captured) {
+                    SDL_SetWindowRelativeMouseMode(window, false);
+                    captured = false;
+                    int gx, gy;
+                    float wx, wy;
+                    if (input_game_pointer(&gx, &gy) &&
+                        SDL_RenderCoordinatesToWindow(renderer, (float)gx, (float)gy, &wx, &wy))
+                        SDL_WarpMouseInWindow(window, wx, wy);
+                }
+                break;
+            }
+            default:
+                break;
+            }
+        }
+        present();                  /* blocks on vsync */
+    }
+}

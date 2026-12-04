@@ -1,0 +1,109 @@
+# Settlers II Gold recompilation.
+#
+#   make GAME=/path/to/settlers2    recompile S2.EXE from that directory and build
+#   make run GAME=/path/to/settlers2
+#
+# GAME must contain S2.EXE and the game data (DATA/, GFX/, ...). Nothing
+# from the game is part of this repository.
+
+GAME ?= orig
+GEN := gen
+BUILD := build
+BIN := $(BUILD)/s2recomp
+
+PYTHON ?= python3
+VENV := .venv
+PY := $(VENV)/bin/python
+VENV_STAMP := $(VENV)/.capstone
+
+CC ?= cc
+OPT ?= -O2
+CFLAGS ?= $(OPT) -g
+CFLAGS += -std=gnu11 -fno-strict-aliasing -fwrapv -MMD -MP -Iruntime
+WARN := -Wall -Wextra -Wno-unused-parameter
+# Generated code: labels and temporaries are emitted generously.
+GEN_WARN := -w
+
+# SDL3: pkg-config when available, else the bundled headers plus the
+# system library.
+SDL_CFLAGS := $(shell pkg-config --cflags sdl3 2>/dev/null)
+SDL_LIBS := $(shell pkg-config --libs sdl3 2>/dev/null)
+ifeq ($(strip $(SDL_LIBS)),)
+SDL_CFLAGS := -Ithird_party/SDL3/include
+SDL_LIBS := $(firstword $(wildcard /usr/lib64/libSDL3.so.0 /usr/lib/x86_64-linux-gnu/libSDL3.so.0 /usr/lib/libSDL3.so.0) -lSDL3)
+endif
+
+UNAME := $(shell uname -s 2>/dev/null)
+ifeq ($(OS),Windows_NT)
+$(error Windows is not supported yet: runtime/host_posix.c needs a Windows counterpart)
+endif
+LIBS := $(SDL_LIBS) -lm -lpthread
+
+GAME_EXE := $(firstword $(wildcard $(GAME)/S2.EXE $(GAME)/s2.exe $(GAME)/S2.exe))
+
+RT_SRCS := $(wildcard runtime/*.c)
+RT_OBJS := $(RT_SRCS:runtime/%.c=$(BUILD)/rt/%.o)
+# Nuked OPL3 (LGPL 2.1), the FM synthesizer
+OPL_OBJ := $(BUILD)/third_party/opl3.o
+
+# Targets that do not build skip the generated source list, so they work
+# without a game directory.
+NOBUILD_GOALS := clean distclean setup soundfont
+ifeq ($(filter-out $(NOBUILD_GOALS),$(or $(MAKECMDGOALS),all)),)
+else
+-include $(GEN)/files.mk
+endif
+GEN_OBJS := $(GEN_SRCS:$(GEN)/%.c=$(BUILD)/gen/%.o) $(GEN_ASM:$(GEN)/%.S=$(BUILD)/gen/%.o)
+
+SOUNDFONT_DIR ?= $(HOME)/.local/share/soundfonts
+SOUNDFONT_URL := https://github.com/mrbumpy409/GeneralUser-GS/raw/main/GeneralUser-GS.sf2
+
+.PHONY: all run clean distclean setup soundfont
+all: $(BIN)
+
+setup: $(VENV_STAMP)
+
+$(VENV_STAMP):
+	$(PYTHON) -m venv $(VENV)
+	$(VENV)/bin/pip install --quiet capstone
+	touch $@
+
+# Rebuilding files.mk makes GNU make restart with the new source list.
+$(GEN)/files.mk: $(VENV_STAMP) $(wildcard tools/*.py) $(wildcard config/*.json) $(GAME_EXE)
+	@test -n "$(GAME_EXE)" || { echo "No S2.EXE in GAME=$(GAME). Run: make GAME=/path/to/settlers2"; exit 1; }
+	$(PY) tools/recomp.py $(GAME) -o $(GEN)
+
+$(BIN): $(RT_OBJS) $(OPL_OBJ) $(GEN_OBJS)
+	$(CC) -o $@ $^ $(LIBS)
+
+$(BUILD)/rt/%.o: runtime/%.c | $(BUILD)/rt
+	$(CC) $(CFLAGS) $(WARN) $(SDL_CFLAGS) -c -o $@ $<
+
+$(BUILD)/gen/%.o: $(GEN)/%.c | $(BUILD)/gen
+	$(CC) $(CFLAGS) $(GEN_WARN) -c -o $@ $<
+
+$(OPL_OBJ): third_party/nuked-opl3/opl3.c | $(BUILD)/third_party
+	$(CC) $(CFLAGS) -w -c -o $@ $<
+
+$(BUILD)/gen/imagedata.o: $(GEN)/imagedata.S $(GEN)/image.bin | $(BUILD)/gen
+	$(CC) -c -Wa,-I$(GEN) -o $@ $<
+
+$(BUILD)/rt $(BUILD)/gen $(BUILD)/third_party:
+	mkdir -p $@
+
+# Music needs a General MIDI SoundFont; this fetches GeneralUser GS
+# (free, see its documentation/LICENSE.txt) to where the runtime looks.
+soundfont:
+	mkdir -p $(SOUNDFONT_DIR)
+	curl -L -o $(SOUNDFONT_DIR)/GeneralUser-GS.sf2 $(SOUNDFONT_URL)
+
+run: $(BIN)
+	./$(BIN) -g $(GAME)
+
+clean:
+	rm -rf $(BUILD)
+
+distclean: clean
+	rm -rf $(GEN) $(VENV)
+
+-include $(RT_OBJS:.o=.d) $(OPL_OBJ:.o=.d) $(GEN_OBJS:.o=.d)
