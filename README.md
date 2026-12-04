@@ -199,7 +199,15 @@ C fixes for one executable (written like mods, see below).
 |---|---|---|
 | `third_party/SDL3/include` | SDL3 headers | zlib |
 | `third_party/tsf` | TinySoundFont | MIT |
-| `third_party/nuked-opl3` | Nuked OPL3 1.8 | LGPL 2.1 |
+| `third_party/nuked-opl3` | Nuked OPL3 1.8 | LGPL 2.1 or later |
+
+## License
+
+ReSettlered is free software under the GNU General Public License,
+version 3 or (at your option) any later version; see [LICENSE](LICENSE).
+The third-party code above keeps its own license. The game is not part of
+this project: its files, and a build made from them, stay under Blue
+Byte's copyright, so never share `gen/`, `build/` or a built binary.
 
 ## AI disclosure
 

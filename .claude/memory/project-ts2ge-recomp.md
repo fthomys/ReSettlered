@@ -11,6 +11,8 @@ Goal: a static recompiler for "Die Siedler II Gold Edition" v1.51 German, played
 
 **Distribution:** the repo ships only the recompiler and the runtime. Game files (orig/) and everything generated from them (gen/, build/) are gitignored; every player supplies their own copy.
 
+**License:** GPL-3.0-or-later (LICENSE, chosen 2026-12-04). Third-party code keeps its own: SDL3 headers zlib, TinySoundFont MIT, Nuked OPL3 LGPL-2.1-or-later.
+
 **How to apply:** never commit game-derived data; the runtime loads the player's S2.EXE itself and the config is picked by its hash. Commit only when the owner asks.
 
 The owner writes German or English; answer in the same language. See [[ts2ge-architecture]].
