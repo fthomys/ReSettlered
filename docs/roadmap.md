@@ -31,13 +31,11 @@ What is open, roughly in the order the owner asked for it.
   English and GOG tables from the German one. Builds for each version
   live side by side (`GEN=gen/en BUILD=build/en`), and a binary refuses
   another version's game directory.
-- **German and English texts** (next). The ReSettlered texts follow the
-  game's language (`LANGUAGE` in the address table: 1 German, else
-  English), with English as the fallback, from one table per language.
-  Since the English builds run, their players see German texts on the
-  ReSettlered pages and in the added resolution buttons ("1920*1080
-  Pixel").
-- **Ships and harbours in free games** (analysis asked for). The owner
+- **German and English texts**: done. The ReSettlered pages and the added
+  resolution buttons follow the game's language (`LANGUAGE` in the
+  address table), from one UTF-8 file per language (`patches/s2/lang_de.c`,
+  `lang_en.c`), with English as the fallback.
+- **Ships and harbours in free games** (analysis asked for; next). The owner
   sees the shipyard build only small boats in a free game, while large
   ships and harbours seem to be campaign-only. Find what decides it
   (harbour sites on the map, the shipyard's mode, a campaign flag) and

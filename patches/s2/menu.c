@@ -2,7 +2,6 @@
  *
  * Every hook runs with the registers of the replaced function saved and
  * restored around it, so a hook may call game functions freely. */
-#include <string.h>
 
 #include "menu.h"
 
@@ -31,13 +30,47 @@ uint32_t menu_string(const char *s, uint32_t size)
     return a;
 }
 
+/* The game's fonts follow code page 437. The letters of the languages
+ * the game knows are there; anything else becomes "?". */
+static const struct {
+    uint16_t code;
+    uint8_t cp437;
+} cp437[] = {
+    {0xc7, 0x80}, {0xfc, 0x81}, {0xe9, 0x82}, {0xe2, 0x83}, {0xe4, 0x84},
+    {0xe0, 0x85}, {0xe5, 0x86}, {0xe7, 0x87}, {0xea, 0x88}, {0xeb, 0x89},
+    {0xe8, 0x8a}, {0xef, 0x8b}, {0xee, 0x8c}, {0xec, 0x8d}, {0xc4, 0x8e},
+    {0xc5, 0x8f}, {0xc9, 0x90}, {0xe6, 0x91}, {0xc6, 0x92}, {0xf4, 0x93},
+    {0xf6, 0x94}, {0xf2, 0x95}, {0xfb, 0x96}, {0xf9, 0x97}, {0xff, 0x98},
+    {0xd6, 0x99}, {0xdc, 0x9a}, {0xa3, 0x9c}, {0xe1, 0xa0}, {0xed, 0xa1},
+    {0xf3, 0xa2}, {0xfa, 0xa3}, {0xf1, 0xa4}, {0xd1, 0xa5}, {0xbf, 0xa8},
+    {0xa1, 0xad}, {0xab, 0xae}, {0xbb, 0xaf}, {0xdf, 0xe1}, {0xb0, 0xf8},
+};
+
+static uint8_t to_cp437(uint32_t code)
+{
+    if (code < 0x80)
+        return (uint8_t)code;
+    for (size_t i = 0; i < sizeof cp437 / sizeof cp437[0]; i++)
+        if (cp437[i].code == code)
+            return cp437[i].cp437;
+    return '?';
+}
+
+/* s is UTF-8 */
 void menu_set_string(uint32_t str, uint32_t size, const char *s)
 {
-    size_t n = strlen(s);
-    if (n >= size)
-        n = size - 1;
-    memcpy(MEM + str, s, n);
-    WB(str + (uint32_t)n, 0);
+    const uint8_t *p = (const uint8_t *)s;
+    uint32_t n = 0;
+    while (*p && n + 1 < size) {
+        uint32_t code = *p++;
+        int more = code >= 0xf0 ? 3 : code >= 0xe0 ? 2 : code >= 0xc0 ? 1 : 0;
+        if (more)
+            code &= 0x3f >> more;
+        for (; more && (*p & 0xc0) == 0x80; more--)
+            code = code << 6 | (*p++ & 0x3f);
+        WB(str + n++, to_cp437(code));
+    }
+    WB(str + n, 0);
 }
 
 /* 0x44fa70 builds a text widget from a string (it keeps a copy) inside

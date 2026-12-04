@@ -40,7 +40,8 @@ typedef struct MenuHook {
 
 void menu_hook(MenuHook *h);
 
-/* A guest string of `size` bytes holding s (cut to fit) */
+/* A guest string of `size` bytes holding s (UTF-8, cut to fit), in the
+ * code page of the game's fonts */
 uint32_t menu_string(const char *s, uint32_t size);
 void menu_set_string(uint32_t str, uint32_t size, const char *s);
 

@@ -222,7 +222,10 @@ pairs the two:
   some strings and variables differ in length or place.
 - The language word: both builds read the command line options `DT`
   ("Benutze deutsche Sprache.") and `ENG` ("Using english language.",
-  strings at 0x570004 and 0x570022) and support both languages. The
+  strings at 0x570004 and 0x570022) and support both languages, if the
+  game's texts are there: `DATA/TXT/*.GER` or `*.ENG`. The English (UK)
+  installation has both sets, the German one only `.GER` (with `ENG` it
+  stops at start: `ONGAME.ENG` is missing), GOG's only `.ENG`. The
   German build starts the word at 1 and keeps it in initialised data at
   0x5f7924; the English one starts it at 0 and keeps it with the zeroed
   variables at 0x601210. A few instructions read the word after it with

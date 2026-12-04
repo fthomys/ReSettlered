@@ -31,6 +31,8 @@ The files linked there are the project memory carried between machines
   `tools/addrmap.py`), and patch changes are tested on every version.
   Addresses in docs and comments are the German 1.51's. New findings
   about the game go into `docs/game-notes.md`.
+- Text the player sees goes into `patches/s2/lang_en.c` and `lang_de.c`
+  (UTF-8, through `lang()`), never as a literal in the patch code.
 - Keep `docs/`, `README.md`, this file and `.claude/` up to date with
   every change, in the same commit as the change: new features, options,
   files, findings, decisions and the state in `.claude/memory/`. A change

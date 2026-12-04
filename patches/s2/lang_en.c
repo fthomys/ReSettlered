@@ -1,0 +1,36 @@
+/* English texts (see lang.h). Every text has to be here: it is the
+ * fallback for the other languages. */
+#include "lang.h"
+
+const char *const lang_en[L_COUNT] = {
+    [L_KEYS] = "Controls",
+    [L_ON] = "On",
+    [L_OFF] = "Off",
+    [L_SPEED] = "Game speed",
+    [L_SPEED_1] = "1x",
+    [L_SPEED_2] = "2x",
+    [L_SPEED_4] = "4x",
+    [L_FULLSCREEN] = "Fullscreen",
+    [L_SCALING] = "Scaling",
+    [L_SHARP] = "Sharp pixels",
+    [L_SMOOTH] = "Smooth",
+    [L_CAMERA_KEYS] = "Move the map with keys",
+    [L_CAMERA_SPEED] = "Key scrolling speed",
+    [L_SLOW] = "Slow",
+    [L_NORMAL] = "Normal",
+    [L_FAST] = "Fast",
+    [L_MIDDLE_DRAG] = "Middle button drags the map",
+    [L_WHEEL_ZOOM] = "Wheel zoom",
+    [L_MUSIC] = "Music (after a restart)",
+    [L_MUSIC_AUTO] = "Automatic",
+    [L_MUSIC_FM] = "FM",
+    [L_MUSIC_GM] = "General MIDI",
+    [L_KEY_SPEED] = "V: game speed 1x, 2x, 4x",
+    [L_KEY_ARROWS] = "Arrow keys, W A S D: move the map",
+    [L_KEY_MIDDLE] = "Drag with the middle button: move the map",
+    [L_KEY_RIGHT] = "Drag with the right button: move the map (original)",
+    [L_KEY_WHEEL] = "Mouse wheel: zoom the map in and out",
+    [L_KEY_FULLSCREEN] = "Alt+Enter: fullscreen on and off",
+    [L_KEY_SCREENSHOT] = "Print Screen: screenshot to Pictures/ReSettlered",
+    [L_PIXELS] = "pixels",
+};

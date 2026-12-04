@@ -5,10 +5,13 @@
  * setting whose label shows the current value, a button for the key
  * overview, and "Zurück". Choosing a setting moves it to its next value,
  * stores it in the runtime's settings.ini and builds the page again so the
- * label follows. The texts are in the game's code page 437. */
+ * label follows. The texts come from lang.h and are set each time a page
+ * is built, since the game's language is only final once its command
+ * line has been read. */
 #include <stdio.h>
 
 #include "features.h"
+#include "lang.h"
 #include "menu.h"
 
 #define PAGE_SETTINGS  PAGE_FIRST_OURS
@@ -25,22 +28,17 @@
 #define TEXT_ROW    0x3b10
 #define TEXT_BACK   0x189       /* the game's "Zurück" */
 
-#define AE "\x84"
-#define OE "\x94"
-#define UE "\x81"
-#define SZ "\xe1"
-
 #define LABEL_SIZE  64
 #define ROW_Y       60
 #define ROW_STEP    28
 
 typedef struct {
-    const char *name;
+    LangText name;
     const char *key;            /* in settings.ini */
     int fallback;
     int count;
     int values[4];
-    const char *shown[4];
+    LangText shown[4];
     void (*apply)(int value);   /* NULL if the feature reads the setting */
 } Option;
 
@@ -55,26 +53,21 @@ static void apply_smooth(int on)
 }
 
 static const Option options[] = {
-    {"Spieltempo", "speed", 1, 3, {1, 2, 4}, {"1x", "2x", "4x"}, speed_apply},
-    {"Vollbild", "fullscreen", 0, 2, {0, 1}, {"Aus", "An"}, apply_fullscreen},
-    {"Bild", "smooth", 0, 2, {0, 1}, {"Scharfe Pixel", "Weich"}, apply_smooth},
-    {"Karte mit Tasten bewegen", "camera_keys", 1, 2, {1, 0}, {"An", "Aus"}, NULL},
-    {"Tempo der Tasten", "camera_speed", 2, 3, {1, 2, 3}, {"Langsam", "Normal", "Schnell"}, NULL},
-    {"Mittlere Maustaste zieht Karte", "middle_drag", 1, 2, {1, 0}, {"An", "Aus"}, NULL},
-    {"Mausrad-Zoom", "wheel_zoom", 1, 2, {1, 0}, {"An", "Aus"}, NULL},
-    {"Musik (ab Neustart)", "music", 0, 4, {0, 1, 2, 3},
-     {"Automatisch", "FM", "General MIDI", "Aus"}, NULL},
+    {L_SPEED, "speed", 1, 3, {1, 2, 4}, {L_SPEED_1, L_SPEED_2, L_SPEED_4}, speed_apply},
+    {L_FULLSCREEN, "fullscreen", 0, 2, {0, 1}, {L_OFF, L_ON}, apply_fullscreen},
+    {L_SCALING, "smooth", 0, 2, {0, 1}, {L_SHARP, L_SMOOTH}, apply_smooth},
+    {L_CAMERA_KEYS, "camera_keys", 1, 2, {1, 0}, {L_ON, L_OFF}, NULL},
+    {L_CAMERA_SPEED, "camera_speed", 2, 3, {1, 2, 3}, {L_SLOW, L_NORMAL, L_FAST}, NULL},
+    {L_MIDDLE_DRAG, "middle_drag", 1, 2, {1, 0}, {L_ON, L_OFF}, NULL},
+    {L_WHEEL_ZOOM, "wheel_zoom", 1, 2, {1, 0}, {L_ON, L_OFF}, NULL},
+    {L_MUSIC, "music", 0, 4, {0, 1, 2, 3},
+     {L_MUSIC_AUTO, L_MUSIC_FM, L_MUSIC_GM, L_OFF}, NULL},
 };
 #define NOPTIONS (int)(sizeof options / sizeof options[0])
 
-static const char *const key_lines[] = {
-    "V: Spieltempo 1x, 2x, 4x",
-    "Pfeiltasten, W A S D: Karte bewegen",
-    "Mittlere Maustaste ziehen: Karte bewegen",
-    "Rechte Maustaste ziehen: Karte bewegen (Original)",
-    "Mausrad: Karte vergr" OE SZ "ern und verkleinern",
-    "Alt+Enter: Vollbild an und aus",
-    "Druck: Bildschirmfoto in Bilder/ReSettlered",
+static const LangText key_lines[] = {
+    L_KEY_SPEED, L_KEY_ARROWS, L_KEY_MIDDLE, L_KEY_RIGHT,
+    L_KEY_WHEEL, L_KEY_FULLSCREEN, L_KEY_SCREENSHOT,
 };
 #define NKEYLINES (int)(sizeof key_lines / sizeof key_lines[0])
 
@@ -94,7 +87,7 @@ static int current(const Option *o)
 static void update_label(int k)
 {
     char s[LABEL_SIZE];
-    snprintf(s, sizeof s, "%s: %s", options[k].name, options[k].shown[current(&options[k])]);
+    snprintf(s, sizeof s, "%s: %s", lang(options[k].name), lang(options[k].shown[current(&options[k])]));
     menu_set_string(labels[k], LABEL_SIZE, s);
 }
 
@@ -106,11 +99,15 @@ static void built(uint32_t page, int number)
         menu_add_text(page, 70, 20, 500, 20, STYLE_TITLE, title);
         for (int k = 0; k < NOPTIONS; k++)
             update_label(k);
+        menu_set_string(keys_label, LABEL_SIZE, lang(L_KEYS));
         menu_add_buttons(page, descs, NOPTIONS + 2);
     } else if (number == PAGE_KEYS) {
+        menu_set_string(keys_title, LABEL_SIZE, lang(L_KEYS));
         menu_add_text(page, 70, 20, 500, 20, STYLE_TITLE, keys_title);
-        for (int i = 0; i < NKEYLINES; i++)
+        for (int i = 0; i < NKEYLINES; i++) {
+            menu_set_string(key_texts[i], LABEL_SIZE, lang(key_lines[i]));
             menu_add_text(page, 20, 90 + 30 * i, 600, 20, STYLE_TEXT, key_texts[i]);
+        }
         menu_add_buttons(page, keys_back_desc, 1);
     }
 }
@@ -157,19 +154,19 @@ static MenuHook hook = {.built = built, .event = event, .text = text};
 static void init(void)
 {
     title = menu_string("ReSettlered", 16);
-    keys_title = menu_string("Tastenbelegung", 16);
     open_label = menu_string("ReSettlered", 16);
-    keys_label = menu_string("Tastenbelegung", 16);
+    keys_title = menu_string("", LABEL_SIZE);
+    keys_label = menu_string("", LABEL_SIZE);
     for (int k = 0; k < NOPTIONS; k++)
         labels[k] = menu_string("", LABEL_SIZE);
     for (int i = 0; i < NKEYLINES; i++)
-        key_texts[i] = menu_string(key_lines[i], LABEL_SIZE);
+        key_texts[i] = menu_string("", LABEL_SIZE);
 
     /* on the options page, between the mouse lines and "Zurück" */
     open_desc = mod_alloc(BUTTON_DESC_SIZE);
     menu_button_desc(open_desc, 170, 370, 300, 20, TEXT_OPEN, STYLE_GREEN, ITEM_OPEN);
 
-    /* the settings, then "Tastenbelegung" and "Zurück" */
+    /* the settings, then the key overview and "Zurück" */
     descs = mod_alloc(BUTTON_DESC_SIZE * (NOPTIONS + 2));
     for (int k = 0; k < NOPTIONS; k++)
         menu_button_desc(descs + BUTTON_DESC_SIZE * k, 120, ROW_Y + ROW_STEP * k, 400, 20,

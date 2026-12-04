@@ -17,6 +17,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "lang.h"
 #include "menu.h"
 
 #define DESC_SIZE    20         /* x, y, w, h, text, pad, style, item, help text */
@@ -44,26 +45,22 @@ static const int scales[] = {100, 125, 150, 200, 250, 300};
 static Size sizes[MAX_SIZES];
 static int nsizes;
 static uint32_t descs;          /* guest descriptors of the added buttons */
-static uint32_t custom_label, largest_label;
+static Size custom;              /* the size behind the game's index 3 */
 
-static uint32_t new_label(int w, int h, int percent)
-{
-    char s[32];
-    if (percent)
-        snprintf(s, sizeof s, "%d*%d (%d%%)", w, h, percent);
-    else
-        snprintf(s, sizeof s, "%d*%d Pixel", w, h);
-    uint32_t a = mod_alloc(sizeof s);
-    memcpy(MEM + a, s, sizeof s);
-    return a;
-}
+#define LABEL_SIZE 32
 
-static void set_label(uint32_t a, int w, int h, int percent)
+/* The label in the game's current language. Labels are written each time
+ * the game asks for one, since the language is only final once the game
+ * has read its command line. */
+static uint32_t label(const Size *z)
 {
-    if (percent)
-        snprintf((char *)MEM + a, 32, "%d*%d (%d%%)", w, h, percent);
+    char s[LABEL_SIZE];
+    if (z->percent)
+        snprintf(s, sizeof s, "%d*%d (%d%%)", z->w, z->h, z->percent);
     else
-        snprintf((char *)MEM + a, 32, "%d*%d Pixel", w, h);
+        snprintf(s, sizeof s, "%d*%d %s", z->w, z->h, lang(L_PIXELS));
+    menu_set_string(z->label, LABEL_SIZE, s);
+    return z->label;
 }
 
 static bool valid(int w, int h)
@@ -133,11 +130,11 @@ static void save_size(void)
 static uint32_t text(uint32_t id, uint32_t ret)
 {
     if (id >= TEXT_OURS && id < TEXT_OURS + (uint32_t)nsizes)
-        return sizes[id - TEXT_OURS].label;
+        return label(&sizes[id - TEXT_OURS]);
     if (id == TEXT_FIRST + 3)
-        return custom_label;
+        return label(&custom);
     if (ret == RET_MENU_INFO)
-        return largest_label;
+        return nsizes ? label(&sizes[nsizes - 1]) : 0;
     return 0;
 }
 
@@ -148,7 +145,7 @@ static bool event(uint32_t page, uint16_t *item)
     if (k >= 0 && k < nsizes) {
         video_custom_w = (uint32_t)sizes[k].w;
         video_custom_h = (uint32_t)sizes[k].h;
-        set_label(custom_label, sizes[k].w, sizes[k].h, sizes[k].percent);
+        custom = (Size){sizes[k].w, sizes[k].h, sizes[k].percent, custom.label};
         save_size();
         *item = ITEM_CUSTOM;
     }
@@ -188,12 +185,11 @@ static void init(void)
     qsort(sizes, (size_t)nsizes, sizeof sizes[0], by_area);
     int current = 0;
     for (int i = 0; i < nsizes; i++) {
-        sizes[i].label = new_label(sizes[i].w, sizes[i].h, sizes[i].percent);
+        sizes[i].label = mod_alloc(LABEL_SIZE);
         if (sizes[i].w == (int)video_custom_w && sizes[i].h == (int)video_custom_h)
             current = sizes[i].percent;
     }
-    custom_label = new_label((int)video_custom_w, (int)video_custom_h, current);
-    largest_label = nsizes ? sizes[nsizes - 1].label : 0;
+    custom = (Size){(int)video_custom_w, (int)video_custom_h, current, mod_alloc(LABEL_SIZE)};
     menu_hook(&hook);
 
     /* One column at x 220 as in the game while everything fits into five

@@ -1,0 +1,58 @@
+/* The texts the patches show, in the game's language.
+ *
+ * Each language has one file, lang_<code>.c, with a table indexed by the
+ * IDs below; the texts are UTF-8 and menu_set_string turns them into the
+ * game's code page. The game's language decides: the word LANGUAGE is 1
+ * for German and 0 for English, set by the build (the German one starts
+ * at 1) and by the command line options DT and ENG. A text missing from a
+ * table, or a language without a table, falls back to English, so
+ * lang_en.c has every text, including the ones every language writes the
+ * same way. */
+#ifndef S2R_LANG_H
+#define S2R_LANG_H
+
+typedef enum {
+    /* the ReSettlered page */
+    L_KEYS,                 /* button and title of the key overview */
+    L_ON,
+    L_OFF,
+    L_SPEED,
+    L_SPEED_1,
+    L_SPEED_2,
+    L_SPEED_4,
+    L_FULLSCREEN,
+    L_SCALING,
+    L_SHARP,
+    L_SMOOTH,
+    L_CAMERA_KEYS,
+    L_CAMERA_SPEED,
+    L_SLOW,
+    L_NORMAL,
+    L_FAST,
+    L_MIDDLE_DRAG,
+    L_WHEEL_ZOOM,
+    L_MUSIC,
+    L_MUSIC_AUTO,
+    L_MUSIC_FM,
+    L_MUSIC_GM,
+    /* the key overview, one line each */
+    L_KEY_SPEED,
+    L_KEY_ARROWS,
+    L_KEY_MIDDLE,
+    L_KEY_RIGHT,
+    L_KEY_WHEEL,
+    L_KEY_FULLSCREEN,
+    L_KEY_SCREENSHOT,
+    /* the resolution menu: the word after "1920*1080", as the game's own
+     * buttons write it */
+    L_PIXELS,
+    L_COUNT
+} LangText;
+
+extern const char *const lang_de[L_COUNT];
+extern const char *const lang_en[L_COUNT];
+
+/* The text in the game's current language, UTF-8 */
+const char *lang(LangText id);
+
+#endif

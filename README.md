@@ -35,9 +35,9 @@ Supported executables, all version 1.51 of the Gold Edition:
 | English (UK) | `38ad44d1d10313f5527771cdf7a11aab6cc7eaecc35e2753f3995f1fe9137613` | `config/s2_v151_en.json` |
 | English (US), GOG | `2ca89f363618ff012e29d21d064e39f5b0980b63c93306941ff5232c2cf066d5` | `config/s2_v151_gog.json` |
 
-Every feature works in all three. The texts on the ReSettlered pages are German
-so far. Other versions need their own config and address table, see
-[Adding a game version](#adding-a-game-version).
+Every feature works in all three, and the ReSettlered pages follow the
+game's language (German or English). Other versions need their own config
+and address table, see [Adding a game version](#adding-a-game-version).
 
 ## Build
 
@@ -168,25 +168,31 @@ wheel and the middle button leave the map alone.
 
 ### The ReSettlered page
 
-Optionen has a green "ReSettlered" button that opens a page in the game's
-own style (`patches/s2/options.c`):
+The options menu has a green "ReSettlered" button that opens a page in the
+game's own style (`patches/s2/options.c`), in the game's language:
 
-| Setting | Values |
+| Setting (English / German) | Values |
 |---|---|
-| Spieltempo | 1x, 2x, 4x |
-| Vollbild | on, off (same as Alt+Enter) |
-| Bild | sharp pixels or smooth scaling |
-| Karte mit Tasten bewegen | arrow keys and W, A, S, D scroll smoothly while held |
-| Tempo der Tasten | slow, normal, fast |
-| Mittlere Maustaste zieht Karte | drag the map with the middle button |
-| Mausrad-Zoom | on, off |
-| Musik (ab Neustart) | automatic, FM, General MIDI, off |
+| Game speed / Spieltempo | 1x, 2x, 4x |
+| Fullscreen / Vollbild | on, off (same as Alt+Enter) |
+| Scaling / Bild | sharp pixels or smooth scaling |
+| Move the map with keys / Karte mit Tasten bewegen | arrow keys and W, A, S, D scroll smoothly while held |
+| Key scrolling speed / Tempo der Tasten | slow, normal, fast |
+| Middle button drags the map / Mittlere Maustaste zieht Karte | drag the map with the middle button |
+| Wheel zoom / Mausrad-Zoom | on, off |
+| Music (after a restart) / Musik (ab Neustart) | automatic, FM, General MIDI, off |
 
-"Tastenbelegung" lists the keys. Game speed uses the factor the game
+"Controls" ("Tastenbelegung") lists the keys. The texts are in one file
+per language, `patches/s2/lang_en.c` and `lang_de.c`; a text a language
+lacks shows in English. The game's language comes from the build (the
+German one starts in German) or from its command line, `-- DT` or
+`-- ENG` after the other options. That works only with the game's texts
+for that language in `DATA/TXT/` (`*.GER`, `*.ENG`): the English (UK)
+installation has both, the German and the GOG ones only their own. Game speed uses the factor the game
 already has: V switched between normal and double speed in the original,
 here it steps through 1x, 2x and 4x, and the map shows the game's own marker
 while it is above 1x (`patches/s2/speed.c`). The original scrolls 96
-pixels per arrow key press; with "Karte mit Tasten bewegen" on, the arrows
+pixels per arrow key press; with "Move the map with keys" on, the arrows
 and W, A, S, D scroll smoothly instead and S no longer reaches the game
 (`patches/s2/camera.c`).
 
