@@ -3,12 +3,16 @@
 #include "lang.h"
 
 const char *const lang_de[L_COUNT] = {
+    [L_CAT_DISPLAY] = "Bild",
+    [L_CAT_CONTROLS] = "Steuerung",
+    [L_CAT_GAME] = "Spiel",
+    [L_CAT_SOUND] = "Ton",
     [L_KEYS] = "Tastenbelegung",
     [L_ON] = "An",
     [L_OFF] = "Aus",
     [L_SPEED] = "Spieltempo",
     [L_FULLSCREEN] = "Vollbild",
-    [L_SCALING] = "Bild",
+    [L_SCALING] = "Skalierung",
     [L_SHARP] = "Scharfe Pixel",
     [L_SMOOTH] = "Weich",
     [L_CAMERA_KEYS] = "Karte mit Tasten bewegen",

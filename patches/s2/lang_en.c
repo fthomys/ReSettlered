@@ -3,7 +3,12 @@
 #include "lang.h"
 
 const char *const lang_en[L_COUNT] = {
-    [L_KEYS] = "Controls",
+    [L_CAT_DISPLAY] = "Display",
+    [L_CAT_CONTROLS] = "Controls",
+    [L_CAT_GAME] = "Game",
+    [L_CAT_SOUND] = "Sound",
+    [L_CAT_DISCORD] = "Discord",
+    [L_KEYS] = "Keys and mouse",
     [L_ON] = "On",
     [L_OFF] = "Off",
     [L_SPEED] = "Game speed",

@@ -1,0 +1,48 @@
+# ReSettlered pages: open every category, the key overview, and go back up
+# each level; switches the scaling once (display-toggled.png shows the new
+# label). Run with --user-dir in a scratch folder, it changes settings.ini.
+3.0 mouse 320 240
+3.5 click 320 240
+5.5 mouse 160 300
+6.0 click 160 300
+7.5 mouse 320 380
+8.0 click 320 380
+9.0 shot settings
+9.5 mouse 320 110
+10.0 click 320 110
+11.0 shot display
+11.5 mouse 320 118
+12.0 click 320 118
+13.0 shot display-toggled
+13.5 mouse 320 450
+14.0 click 320 450
+15.0 mouse 320 150
+15.5 click 320 150
+16.5 shot controls
+17.0 mouse 320 214
+17.5 click 320 214
+18.5 shot keys
+19.0 mouse 320 450
+19.5 click 320 450
+20.5 shot controls-again
+21.0 mouse 320 450
+21.5 click 320 450
+22.5 mouse 320 190
+23.0 click 320 190
+24.0 shot game
+24.5 mouse 320 450
+25.0 click 320 450
+26.0 mouse 320 230
+26.5 click 320 230
+27.5 shot sound
+28.0 mouse 320 450
+28.5 click 320 450
+29.5 mouse 320 270
+30.0 click 320 270
+31.0 shot discord
+31.5 mouse 320 450
+32.0 click 320 450
+33.0 mouse 320 450
+33.5 click 320 450
+34.5 shot options
+35.0 quit

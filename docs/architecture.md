@@ -246,7 +246,7 @@ The patches:
 | File | What |
 |---|---|
 | `menu.c`, `menu.h` | Owns the menu functions (page builder, events, texts, backgrounds) and lets the other files hook in, since a function can be replaced only once |
-| `options.c` | The ReSettlered page and the key overview |
+| `options.c` | The ReSettlered page, one page per category of settings, and the key overview |
 | `lang.h`, `lang.c`, `lang_en.c`, `lang_de.c` | The texts of the patches, one UTF-8 table per language, picked by the game's language word with English as the fallback; `menu_set_string` turns them into the fonts' code page 437 |
 | `name.c` | The ReSettlered line on the main menu |
 | `resolution.c` | Modern sizes in the resolution menu |

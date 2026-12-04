@@ -83,7 +83,9 @@ The menu "Optionen > Bildschirm-Auflösung im Spiel":
 
 The event handler 0x45ee7a returns 0 for items it handled. Text and item
 IDs from 0x3a00 are free: `patches/s2/resolution.c` uses 0x3a00 up,
-`patches/s2/options.c` 0x3b00 up, and page numbers from 12
+`patches/s2/options.c` 0x3b00 up (settings 0x3b10 up, categories 0x3b30
+up), and page numbers from 12 (12 the ReSettlered page, 13 the key
+overview, 14 up one per category)
 (`menu.h`). Texts are in code page 437 (ü 0x81, ö 0x94, ß 0xe1).
 
 On the main menu, text 0x163 ("© BlueByte 1997 - Deutsch - V1.51") is a

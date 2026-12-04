@@ -12,7 +12,13 @@
 #define S2R_LANG_H
 
 typedef enum {
-    /* the ReSettlered page */
+    /* the ReSettlered pages: the categories */
+    L_CAT_DISPLAY,
+    L_CAT_CONTROLS,
+    L_CAT_GAME,
+    L_CAT_SOUND,
+    L_CAT_DISCORD,
+    /* the settings */
     L_KEYS,                 /* button and title of the key overview */
     L_ON,
     L_OFF,

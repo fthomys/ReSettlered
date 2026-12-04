@@ -211,22 +211,24 @@ wheel and the middle button leave the map alone.
 ### The ReSettlered page
 
 The options menu has a green "ReSettlered" button that opens a page in the
-game's own style (`patches/s2/options.c`), in the game's language:
+game's own style (`patches/s2/options.c`), in the game's language. It has
+one button per category; each opens a page with that category's settings,
+and "Zurück" goes back up one level:
 
-| Setting (English / German) | Values |
-|---|---|
-| Game speed / Spieltempo | 1x, 2x, 4x |
-| Fullscreen / Vollbild | on, off (same as Alt+Enter) |
-| Scaling / Bild | sharp pixels or smooth scaling |
-| Move the map with keys / Karte mit Tasten bewegen | arrow keys and W, A, S, D scroll smoothly while held |
-| Key scrolling speed / Tempo der Tasten | slow, normal, fast |
-| Middle button drags the map / Mittlere Maustaste zieht Karte | drag the map with the middle button |
-| Wheel zoom / Mausrad-Zoom | on, off |
-| Music (after a restart) / Musik (ab Neustart) | automatic, FM, General MIDI, off |
-| Seafaring in free games / Seefahrt im freien Spiel | off (default), on; see below |
-| Discord status / Discord-Status | on (default), off; see below |
+| Category | Setting (English / German) | Values |
+|---|---|---|
+| Display / Bild | Fullscreen / Vollbild | on, off (same as Alt+Enter) |
+| | Scaling / Skalierung | sharp pixels or smooth scaling |
+| Controls / Steuerung | Move the map with keys / Karte mit Tasten bewegen | arrow keys and W, A, S, D scroll smoothly while held |
+| | Key scrolling speed / Tempo der Tasten | slow, normal, fast |
+| | Middle button drags the map / Mittlere Maustaste zieht Karte | drag the map with the middle button |
+| | Wheel zoom / Mausrad-Zoom | on, off |
+| Game / Spiel | Game speed / Spieltempo | 1x, 2x, 4x |
+| | Seafaring in free games / Seefahrt im freien Spiel | off (default), on; see below |
+| Sound / Ton | Music (after a restart) / Musik (ab Neustart) | automatic, FM, General MIDI, off |
+| Discord | Discord status / Discord-Status | on (default), off; see below |
 
-"Controls" ("Tastenbelegung") lists the keys. The texts are in one file
+On the controls page, "Keys and mouse" ("Tastenbelegung") lists the keys. The texts are in one file
 per language, `patches/s2/lang_en.c` and `lang_de.c`; a text a language
 lacks shows in English. The game's language comes from the build (the
 German one starts in German) or from its command line, `-- DT` or

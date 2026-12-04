@@ -118,6 +118,9 @@ the game's own scale; `tests/scripts/seafaring.txt` (also 1360x768, with
 first map of the "ReSettlered" section; `tests/scripts/ds-maps.txt`
 (1360x768) does the same in "Siedler DS" and needs a `--user-dir` whose
 `dsmaps/` `tools/dsmaps.py` filled from a cartridge image;
+`tests/scripts/settings-pages.txt` opens every page of the ReSettlered
+settings and goes back up each level (use a scratch `--user-dir`, it
+switches the scaling);
 `tests/scripts/discord.txt` switches the Discord status off and on, run
 against `tests/discord-standin.py`, which stands in for Discord and logs
 what it gets:

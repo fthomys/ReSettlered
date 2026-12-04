@@ -14,9 +14,11 @@ What is open, roughly in the order the owner asked for it.
   `build/resettlered`, settings and saved games in the player's data
   folder (`~/.local/share/ReSettlered/` on Linux).
 - **ReSettlered page**: done. Options has a "ReSettlered" button that
-  opens a page in the game's style with game speed, fullscreen, sharp or
-  smooth scaling, keyboard scrolling and its speed, middle-button dragging,
-  wheel zoom, the music synthesizer and a key overview
+  opens a page in the game's style with one button per category (owner's
+  wish, 2026-12-04): Bild (fullscreen, sharp or smooth scaling), Steuerung
+  (keyboard scrolling and its speed, middle-button dragging, wheel zoom,
+  the key overview), Spiel (game speed, seafaring), Ton (the music
+  synthesizer), Discord (the status). "Zurück" goes up one level
   (`patches/s2/options.c`, `menu.c`).
 - **Game speed**: done, 1x/2x/4x with V or on the page (`speed.c`).
 - **Camera**: done, smooth scrolling with the arrows and W, A, S, D, and
