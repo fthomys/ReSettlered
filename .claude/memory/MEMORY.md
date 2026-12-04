@@ -1,3 +1,3 @@
-- [ts2ge-recomp project](project-ts2ge-recomp.md) — Settlers II Gold static recompiler; no DOS emulation; players supply the game files
-- [ts2ge architecture and state](ts2ge-architecture.md) — what works, non-obvious decisions, next requests (scale, fullscreen, zoom)
+- [ts2ge-recomp project](project-ts2ge-recomp.md) — ReSettlered, Settlers II Gold static recompiler; no DOS emulation; players supply the game files
+- [ts2ge architecture and state](ts2ge-architecture.md) — what works, non-obvious decisions, what comes next
 - [antislop always](feedback-antislop.md) — load antislop + copywriting before writing code/docs; mode DURING

@@ -1,6 +1,6 @@
 ---
 name: project-ts2ge-recomp
-description: "ts2ge-recomp: static recompiler for Settlers II Gold (S2.EXE, DOS4GW LE) to native code; hard constraints"
+description: "ReSettlered (repo directory ts2ge-recomp): static recompiler for Settlers II Gold (S2.EXE, DOS4GW LE) to native code; hard constraints"
 metadata:
   type: project
 ---

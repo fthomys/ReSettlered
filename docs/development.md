@@ -8,7 +8,7 @@ copy of the game with `S2.EXE` (German version 1.51, see the sha256 in
 game files.
 
 ```
-make GAME=/path/to/settlers2          # recompile and build build/s2recomp
+make GAME=/path/to/settlers2          # recompile and build build/resettlered
 make run GAME=/path/to/settlers2
 make soundfont                        # optional: a General MIDI SoundFont
 ```
@@ -70,9 +70,10 @@ Add to it whenever you find something.
 | `--wav FILE` | record sound effects to FILE and music to FILE.music.wav |
 | `--res WxH` | start in a resolution without changing the saved choice |
 | `--music auto\|fm\|gm\|off` | music synthesizer |
+| `S2R_DESKTOP=WxH` | headless: pretend a screen size (the resolution menu lists scales of it) |
 
 A fatal error prints the guest registers and the guest call stack (exact,
-from the shadow stack). `gdb -p $(pgrep s2recomp)` shows host frames named
+from the shadow stack). `gdb -p $(pgrep resettlered)` shows host frames named
 `f_XXXXXXXX_orig`, which are guest addresses.
 
 ### Input scripts
@@ -86,6 +87,7 @@ pixels (the menus are 640x480):
 4.0 down 500 400 r       press and hold
 4.5 up 560 400 r         release
 5.0 key 1c               press and release a set-1 scancode (hex)
+5.5 wheel 2              mouse wheel, two steps away from the player
 6.0 shot menu            save <shots>/menu.png
 9.0 quit
 ```
@@ -94,7 +96,7 @@ pixels (the menus are 640x480):
 `tests/scripts/resolution-menu.txt` opens the resolution menu:
 
 ```
-build/s2recomp -g $GAME --headless --nosound --shots /tmp/shots \
+build/resettlered -g $GAME --headless --nosound --shots /tmp/shots \
     --script tests/scripts/free-game.txt
 ```
 

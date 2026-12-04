@@ -1,4 +1,4 @@
-# ts2ge-recomp
+# ReSettlered
 
 Static recompilation of *Die Siedler II Gold Edition* (*The Settlers II Gold
 Edition*, DOS, 1997) to native code. `tools/recomp.py` translates the game's
@@ -20,6 +20,7 @@ The repository holds no game files. You need your own copy.
 | Sound effects | works |
 | Music, General MIDI | works with a SoundFont (`make soundfont`) |
 | Music, FM synthesis (AdLib/Sound Blaster sound) | works; the drivers are recompiled from the game's `DRIVERS/` |
+| Map zoom with the mouse wheel (100% to 600%) | works |
 | Mods (C code that replaces or wraps game functions) | works, see [mods/README.md](mods/README.md) |
 | Map editor (S2EDIT.EXE) | not supported |
 | Linux | tested |
@@ -42,12 +43,12 @@ make run GAME=/path/to/settlers2
 `GAME` is the installed game directory with `S2.EXE`, `DATA/`, `GFX/` and so
 on. The first `make` creates a Python virtual environment with Capstone,
 translates `S2.EXE` into `gen/` and compiles everything into
-`build/s2recomp`. A full build takes about half a minute on 14 cores.
+`build/resettlered`. A full build takes about half a minute on 14 cores.
 
 ## Running
 
 ```
-build/s2recomp -g /path/to/settlers2
+build/resettlered -g /path/to/settlers2
 ```
 
 | Option | Effect |
@@ -55,6 +56,7 @@ build/s2recomp -g /path/to/settlers2
 | `-g DIR` | game directory (default: current directory) |
 | `--res WxH` | start in this resolution, e.g. `1920x1080`; the in-game menu offers modern sizes too |
 | `--scroll-speed P` | right-drag map scrolling in percent; 100 is the original, 33 moves the map with the mouse |
+| `--fullscreen`, `--window` | start in borderless fullscreen or in a window; Alt+Enter switches and the choice is remembered |
 | `--music M` | `auto` (default), `fm`, `gm` or `off`, see below |
 | `--soundfont FILE` | General MIDI SoundFont (.sf2) for the music |
 | `--nosound` | no sound effects and no music |
@@ -65,7 +67,10 @@ build/s2recomp -g /path/to/settlers2
 | `--script FILE` | timed input (mouse, clicks, keys, screenshots); format in `runtime/platform_sdl.c` |
 | `-- ARGS` | passed to the game as its command line |
 
-Alt+Enter toggles fullscreen, PrintScreen saves a screenshot. Save games
+Alt+Enter switches between a window and borderless fullscreen at the
+desktop resolution; the choice is kept in `settings.ini` in the per-user
+data folder (`~/.local/share/ReSettlered/` on Linux). PrintScreen saves a
+screenshot. Save games
 are written to `SAVE/` inside the game directory, as in DOS.
 
 ### Sound and music
@@ -101,11 +106,14 @@ and needs a SoundFont. `make soundfont` downloads GeneralUser GS to
 the game directory or given with `--soundfont`. Without one, General MIDI
 music stays silent.
 
-### Modern resolutions
+### Modern resolutions and scaling
 
-Optionen > "Bildschirm-Auflösung im Spiel" lists modern sizes next to the
-game's own 640×480, 800×600 and 1024×768: 1280×720 up to 3840×2160, as far as
-they fit the screen, and the screen's own size. The choice is saved like the
+Optionen > "Bildschirm-Auflösung im Spiel" lists your screen at 100%, 125%,
+150%, 200%, 250% and 300% next to the game's own 640×480, 800×600 and
+1024×768. At 200% the game draws at half the screen size and the window
+scales it up, so on a large screen the game looks as big as it did on a
+monitor of its time; at 100% you see the most of the map. Scaling keeps
+pixels sharp and even (SDL's pixel art mode). The choice is saved like the
 game's own (`SAVE\RES.DAT`, plus the size in `SAVE\S2R_RES.TXT`).
 `--res 1920x1080` starts in a size for one run without changing the saved
 choice.
@@ -122,6 +130,15 @@ The frame around the map is a picture the game has in four sizes, from
 640×480 to 1280×1024. For any other size `patches/s2_v151/frame.c` builds
 one from the 1024×768 picture: it keeps both halves and fills the gap with
 copies of the border, cut where the marble pattern matches best.
+
+### Zoom
+
+The mouse wheel zooms the map from 100% to 600% around the pointer.
+Windows, the frame and the pointer keep their size, clicks land where the
+enlarged map shows them, and right-drag scrolling follows the mouse at any
+zoom. The game renders the whole view at its own scale and the enlarged
+part is cut from that, so 100% is the farthest out
+(`patches/s2_v151/zoom.c`). The level is remembered in `settings.ini`.
 
 ### Mods
 

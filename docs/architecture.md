@@ -1,6 +1,6 @@
 # Architecture
 
-ts2ge-recomp turns the DOS executable of Die Siedler II Gold (`S2.EXE`,
+ReSettlered turns the DOS executable of Die Siedler II Gold (`S2.EXE`,
 Watcom C++, DOS/4GW) into C and links it with a native runtime. Nothing is
 emulated at run time: every guest instruction becomes C code before the
 build, and the services the game asked DOS, DOS/4GW, the BIOS and the PC
@@ -8,7 +8,7 @@ hardware for are answered by C functions on top of SDL3.
 
 ```
 S2.EXE ──► tools/recomp.py ──► gen/*.c, image.bin ─┐
-DRIVERS/*.MDI ──────┘                               ├─► cc ─► build/s2recomp
+DRIVERS/*.MDI ──────┘                               ├─► cc ─► build/resettlered
 runtime/*.c, patches/<version>/*.c, mods/*/*.c ─────┘
 ```
 
@@ -128,6 +128,8 @@ original file embedded, registered in `gen/drivers.c`. Helpers are in
 | `music.c` | General MIDI synthesis with TinySoundFont |
 | `opl.c` | The OPL2/OPL3 FM chip, with Nuked OPL3 |
 | `wav.c` | `--wav` recording |
+| `settings.c` | The runtime's own preferences (fullscreen, zoom), `settings.ini` in SDL's per-user folder |
+| `version.c` | Git revision and OS for the main menu line; the Makefile writes `build/version.h` |
 | `mod.c`, `mod.h` | Mod and patch interface |
 | `platform_sdl.c` | Window, presenting frames, input capture, headless mode, input scripts |
 | `png.c` | Screenshots |

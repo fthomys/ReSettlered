@@ -9,7 +9,7 @@
 GAME ?= orig
 GEN := gen
 BUILD := build
-BIN := $(BUILD)/s2recomp
+BIN := $(BUILD)/resettlered
 
 PYTHON ?= python3
 VENV := .venv
@@ -53,6 +53,12 @@ MOD_SRCS := $(foreach m,$(MODS),$(wildcard mods/$(m)/*.c))
 MOD_OBJS := $(MOD_SRCS:mods/%.c=$(BUILD)/mods/%.o)
 MOD_LIST := $(BUILD)/mods.list
 
+# The git revision, shown on the main menu; "+" marks changes not committed.
+# version.h is rewritten only when the text changes.
+REV := $(shell git rev-parse --short HEAD 2>/dev/null)
+REV := $(if $(REV),$(REV)$(if $(shell git status --porcelain --untracked-files=no 2>/dev/null),+),dev)
+VERSION_H := $(BUILD)/version.h
+
 # Targets that do not build skip the generated source list, so they work
 # without a game directory.
 NOBUILD_GOALS := clean distclean setup soundfont
@@ -90,6 +96,13 @@ $(MOD_LIST): FORCE
 	@mkdir -p $(BUILD)
 	@echo '$(strip $(MODS))' | cmp -s - $@ || echo '$(strip $(MODS))' > $@
 	@$(foreach m,$(MODS),test -d mods/$(m) || { echo "MODS: no directory mods/$(m)"; exit 1; };)
+
+$(VERSION_H): FORCE
+	@mkdir -p $(BUILD)
+	@echo '#define RESETTLERED_REV "$(REV)"' | cmp -s - $@ || echo '#define RESETTLERED_REV "$(REV)"' > $@
+
+$(BUILD)/rt/version.o: $(VERSION_H)
+$(BUILD)/rt/version.o: CFLAGS += -I$(BUILD)
 
 $(BUILD)/rt/%.o: runtime/%.c | $(BUILD)/rt
 	$(CC) $(CFLAGS) $(WARN) $(SDL_CFLAGS) -c -o $@ $<

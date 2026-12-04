@@ -4,25 +4,26 @@ What is open, roughly in the order the owner asked for it.
 
 ## Requested
 
-- **Scale.** Play on a large screen without everything getting small:
-  the game renders at a lower resolution (for example 1920x1080 on a
-  3840x2160 screen) and the window shows it scaled up. Scaling already
-  happens (nearest neighbour, letterboxed); missing are a way to choose a
-  scale instead of a resolution (`--scale`, entries like "200%" in the
-  resolution menu) and integer scaling so pixels stay even.
-- **Borderless fullscreen.** Alt+Enter already switches to borderless
-  fullscreen at the desktop resolution. Missing: a start option and
-  remembering the choice.
-- **Camera zoom with the mouse wheel**, as in later Settlers games. The
-  game draws the landscape and its figures at a fixed size. Two routes:
-  1. Change the game's resolution on the fly and scale the output; this
-     zooms the whole screen including windows. Needs the game to rebuild
-     its screen during a running game, which it does when the resolution
-     setting changes; to be checked.
-  2. Zoom only the map: let the landscape renderer draw into a smaller
-     buffer and scale that into the map area before the windows are
-     drawn on top. Needs the renderer's entry points and its target
-     buffer; more reverse engineering, better result.
+- **Scale** and **borderless fullscreen**: done. The resolution menu offers
+  the screen at 100% to 300%, scaled with SDL's pixel art mode;
+  `--fullscreen`/`--window`, Alt+Enter remembered in `settings.ini`.
+- **Camera zoom**: done, 100% to 600% with the wheel, map only.
+- **Name and main menu line**: done. The project is called ReSettlered;
+  `patches/s2_v151/name.c` adds "ReSettlered - Linux - <git revision>"
+  flush left above the copyright line of the main menu. Binary `build/resettlered`, settings in
+  `~/.local/share/ReSettlered/`.
+- **UI scale.** Windows and menus bigger without losing map detail. Today
+  the only way is a lower resolution (the 100% to 300% entries), which
+  scales the map too. A real UI scale would run the game at the lower
+  resolution and let the map view render at the full one, composited at
+  presentation time.
+- **Icon.** A Settlers II icon in the title bar and the task bar. On Wayland
+  the task bar icon comes from a `.desktop` file matching the app ID
+  (`SDL_HINT_APP_ID`); the picture has to come from the player's game files
+  (not committed), e.g. extracted at first start.
+- **Launcher.** Players who download a release should not need make or a
+  terminal: a small program that asks for the game directory, builds or
+  runs ReSettlered for it and remembers the choice.
 - **Windows and macOS builds**, see [porting.md](porting.md).
 
 ## Known gaps

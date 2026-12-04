@@ -63,6 +63,30 @@ The menu "Optionen > Bildschirm-Auflösung im Spiel":
 `patches/s2_v151/resolution.c` adds buttons with item IDs from 0x3a00
 (unused by the game) and maps them to item 0x2db9.
 
+## Menu pages
+
+| Address | What |
+|---|---|
+| 0x45f8da | Builds a menu page (EAX page). The page number is the word at page +0xc8; jump table 0x45f8ae, 11 entries. Page 1 is the main menu (case 0x45fa3d). |
+| 0x47fc90 | Fills a rectangle at EAX: int16 x (EDX), y (EBX), w (ECX), h (stack), `ret 4` |
+| 0x47fba4 | Allocates EAX bytes for a widget; text widgets take 0x1a |
+| 0x44f720 | Text widget from a text ID: EAX this, EDX rectangle, EBX text ID, ECX style, one stack argument, `ret 4` |
+| 0x44fa70 | Text widget from a string: same, EBX the string (copied) |
+| 0x494b7c | Width in pixels of the string in EDX for the text context in EAX (font at +4) |
+| 0x46101f | Adds the widget in EDX to the page in EAX |
+| 0x460fab | Adds buttons from EDX descriptors at EBX (main menu: 9 at 0x5fd6f0) |
+
+On the main menu, text 0x163 ("© BlueByte 1997 - Deutsch - V1.51") is a
+text widget at x 0, y 460, 270 wide, style 0. Text 0x164 ("Datiert am:
+%s - %s") is formatted with the build time and date at 0x571045 and
+0x57104e and shown at x 420. Text widgets centre their text in the
+rectangle (draw method 0x44fb50); the width comes from 0x494b7c, which
+adds up the glyph widths of the style's font (style table 0x5fc702, 34
+bytes per style, font number first; fonts at 0x618b2c).
+`patches/s2_v151/name.c` adds "ReSettlered - Linux - <revision>" at y 440
+with a rectangle exactly as wide as the text, starting where the copyright
+text starts.
+
 ## The frame around the map
 
 | Address | What |
@@ -92,6 +116,27 @@ Pictures of class vtable 0x5cbd14 are run-length coded:
 
 `patches/s2_v151/frame.c` builds masks for other sizes and replaces
 0x4875dc for them with a 32-bit row table.
+
+## The map view
+
+| Address | What |
+|---|---|
+| 0x5b496c | Vtable of the map view window; slot +0x14 draws it, +0x20 handles its events |
+| 0x448b58 | Draws the map view (EAX window): if the word at +0x39 is set, renders through 0x477388 and clears it; then draws some icons on the buffer; 0x48e43c copies it out |
+| 0x477388 | Renders the landscape for a view object (EAX): 0x477611, then 0x47743a (0x477b48, then slots +0xc and +0x10 of the object at view+0x50) |
+| 0x448cd0 | Map view events: EAX window, ECX event, BX type 1-9, `ret 4`. Types 1, 2 and 8 read the pointer's screen position at event +0x11/+0x13; 4 and 5 are the right button (drag scrolling). |
+| 0x4494ac | Screen position → window position (subtracts the window's and its parent's position), then map position |
+
+Window fields: +4 position and size (int16 x, y, w, h; 12, 12, W-24,
+H-24), +0xc parent (the frame window), +0x1b the buffer's bitmap, +0x1f the
+view object, +0x29/+0x2d scroll position in map pixels, +0x39 render flag.
+The bitmap (vtable 0x589a64) has its size at +0x10/+0x12, the row length
+at +0x18 and a pixel data object at +0x14 (vtable 0x5e7960, length at +4,
+data pointer at +9): the map is rendered into its own 8-bit buffer of the
+view's size.
+
+`patches/s2_v151/zoom.c` enlarges part of that buffer after 0x477388 and
+moves the event positions back.
 
 ## Input
 

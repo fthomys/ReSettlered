@@ -29,12 +29,21 @@ int desktop_w, desktop_h;
 void platform_init(void)
 {
     frame_lock = SDL_CreateMutex();
-    if (opt_headless)
+    if (opt_headless) {
+        /* tests can pretend a screen size */
+        const char *d = getenv("S2R_DESKTOP");
+        if (d && sscanf(d, "%dx%d", &desktop_w, &desktop_h) != 2)
+            desktop_w = desktop_h = 0;
         return;
-    SDL_SetHint(SDL_HINT_APP_NAME, "s2recomp");
+    }
+    SDL_SetHint(SDL_HINT_APP_NAME, "ReSettlered");
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS))
         fatal("SDL_Init: %s", SDL_GetError());
-    window = SDL_CreateWindow("Die Siedler II", 1280, 960, SDL_WINDOW_RESIZABLE);
+    bool fullscreen = opt_fullscreen >= 0 ? opt_fullscreen : settings_get("fullscreen", 0);
+    /* SDL's fullscreen without a display mode is borderless at the desktop
+     * resolution; the frame is scaled into it. */
+    window = SDL_CreateWindow("Die Siedler II - ReSettlered", 1280, 960,
+                              SDL_WINDOW_RESIZABLE | (fullscreen ? SDL_WINDOW_FULLSCREEN : 0));
     if (!window)
         fatal("SDL_CreateWindow: %s", SDL_GetError());
     renderer = SDL_CreateRenderer(window, NULL);
@@ -161,7 +170,10 @@ static void present(void)
                 SDL_DestroyTexture(texture);
             texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888,
                                         SDL_TEXTUREACCESS_STREAMING, frame_w, frame_h);
-            SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
+            /* Pixel art scaling keeps pixels even at factors like 1.5;
+             * it is new in SDL 3.4, older versions get nearest. */
+            if (!SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_PIXELART))
+                SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
             SDL_SetRenderLogicalPresentation(renderer, frame_w, frame_h,
                                              SDL_LOGICAL_PRESENTATION_LETTERBOX);
             tex_w = frame_w;
@@ -194,6 +206,7 @@ static void save_shot(const char *name)
  *   3.5 down 320 240 [r]   press (and hold) the left (or right) button
  *   3.9 up 340 240 [r]     release it
  *   4.0 key 1c             press and release a set-1 scancode (hex)
+ *   4.5 wheel 2            turn the mouse wheel two steps away from the player
  *   5.0 shot menu          save <shot dir>/menu.png
  *   9.0 quit */
 typedef struct {
@@ -252,6 +265,8 @@ static bool run_script(double t)
         } else if (!strcmp(st->action, "key")) {
             input_push_key(st->a, true);
             input_push_key(st->a, false);
+        } else if (!strcmp(st->action, "wheel")) {
+            input_push_wheel(st->a);
         } else if (!strcmp(st->action, "shot")) {
             save_shot(st->arg);
         } else if (!strcmp(st->action, "quit")) {
@@ -307,6 +322,7 @@ void platform_run(void)
                     if (ev.type == SDL_EVENT_KEY_DOWN && !ev.key.repeat) {
                         bool fs = (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) != 0;
                         SDL_SetWindowFullscreen(window, !fs);
+                        settings_set("fullscreen", !fs);
                     }
                     break;
                 }
@@ -319,6 +335,17 @@ void platform_run(void)
                 int sc = pc_scancode(ev.key.scancode);
                 if (sc >= 0)
                     input_push_key(sc, ev.type == SDL_EVENT_KEY_DOWN);
+                break;
+            }
+            case SDL_EVENT_MOUSE_WHEEL: {
+                /* whole steps; touchpads deliver fractions */
+                static float acc;
+                acc += ev.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -ev.wheel.y : ev.wheel.y;
+                int steps = (int)acc;
+                if (steps) {
+                    acc -= (float)steps;
+                    input_push_wheel(steps);
+                }
                 break;
             }
             case SDL_EVENT_MOUSE_MOTION:

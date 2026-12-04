@@ -160,14 +160,28 @@ static int clampi(int v, int lo, int hi)
 }
 
 int opt_scroll_speed = 100;
+int input_drag_percent = 100;
+
+/* The DOS mouse driver has no wheel; mods take the steps from here. */
+static int wheel_steps;
+
+void input_push_wheel(int steps)
+{
+    __atomic_add_fetch(&wheel_steps, steps, __ATOMIC_RELAXED);
+}
+
+int input_take_wheel(void)
+{
+    return __atomic_exchange_n(&wheel_steps, 0, __ATOMIC_RELAXED);
+}
 
 /* The game scrolls the map by a multiple of the mickeys while the right
- * button is held; --scroll-speed scales that motion. Fractions carry over
- * so slow movements still scroll. */
-static void scale_drag(int *dx, int *dy)
+ * button is held; --scroll-speed and input_drag_percent scale that motion.
+ * Fractions carry over so slow movements still scroll. */
+static void scale_drag(int *dx, int *dy, int percent)
 {
     static int rx, ry;
-    int sx = *dx * opt_scroll_speed + rx, sy = *dy * opt_scroll_speed + ry;
+    int sx = *dx * percent + rx, sy = *dy * percent + ry;
     *dx = sx / 100;
     *dy = sy / 100;
     rx = sx % 100;
@@ -177,8 +191,9 @@ static void scale_drag(int *dx, int *dy)
 /* nx/ny: driver coordinates; dmx/dmy: raw motion in mickeys. */
 static void mouse_update(int nx, int ny, int nb, int dmx, int dmy)
 {
-    if (((mbuttons | nb) & 2) && opt_scroll_speed != 100)
-        scale_drag(&dmx, &dmy);
+    int drag = opt_scroll_speed * input_drag_percent / 100;
+    if (((mbuttons | nb) & 2) && drag != 100)
+        scale_drag(&dmx, &dmy, drag);
     uint16_t cond = 0;
     if (nx != mx || ny != my || dmx || dmy)
         cond |= 1;

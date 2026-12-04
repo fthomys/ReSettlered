@@ -7,7 +7,12 @@
  * game but never got a button. The runtime gives mode 0x107 the size in
  * video_custom_w/h (config "runtime_imm"); this file adds buttons for
  * modern sizes that all choose index 3, each with its own size. The size
- * is kept in SAVE\S2R_RES.TXT next to the game's digit. */
+ * is kept in SAVE\S2R_RES.TXT next to the game's digit.
+ *
+ * With the screen size known the buttons are the screen at 100% to 300%:
+ * the game draws at the smaller size and the window scales it up, so a
+ * large screen does not make everything tiny. Otherwise (headless) they
+ * are common sizes. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -31,12 +36,15 @@
 
 typedef struct {
     int w, h;
+    int percent;                /* scale of the screen, 0 for a plain size */
     uint32_t label;             /* guest string */
 } Size;
 
 static const Size common[] = {
-    {1280, 720, 0}, {1366, 768, 0}, {1600, 900, 0}, {1920, 1080, 0}, {2560, 1440, 0}, {3840, 2160, 0},
+    {1280, 720, 0, 0}, {1366, 768, 0, 0}, {1600, 900, 0, 0},
+    {1920, 1080, 0, 0}, {2560, 1440, 0, 0}, {3840, 2160, 0, 0},
 };
+static const int scales[] = {100, 125, 150, 200, 250, 300};
 
 /* Up to 5 rows in two columns: the game's three buttons and 7 more */
 #define MAX_SIZES 7
@@ -45,18 +53,24 @@ static int nsizes;
 static uint32_t descs;          /* guest descriptors of the added buttons */
 static uint32_t custom_label, largest_label;
 
-static uint32_t new_label(int w, int h)
+static uint32_t new_label(int w, int h, int percent)
 {
     char s[32];
-    snprintf(s, sizeof s, "%d*%d Pixel", w, h);
+    if (percent)
+        snprintf(s, sizeof s, "%d*%d (%d%%)", w, h, percent);
+    else
+        snprintf(s, sizeof s, "%d*%d Pixel", w, h);
     uint32_t a = mod_alloc(sizeof s);
     memcpy(MEM + a, s, sizeof s);
     return a;
 }
 
-static void set_label(uint32_t a, int w, int h)
+static void set_label(uint32_t a, int w, int h, int percent)
 {
-    snprintf((char *)MEM + a, 32, "%d*%d Pixel", w, h);
+    if (percent)
+        snprintf((char *)MEM + a, 32, "%d*%d (%d%%)", w, h, percent);
+    else
+        snprintf((char *)MEM + a, 32, "%d*%d Pixel", w, h);
 }
 
 static bool valid(int w, int h)
@@ -69,26 +83,22 @@ static bool is_original(int w, int h)
     return (w == 640 && h == 480) || (w == 800 && h == 600) || (w == 1024 && h == 768);
 }
 
-static void add_size(int w, int h)
+static void add_size(int w, int h, int percent)
 {
-    if (!valid(w, h) || is_original(w, h))
+    if (!valid(w, h) || is_original(w, h) || nsizes == MAX_SIZES)
         return;
     for (int i = 0; i < nsizes; i++)
         if (sizes[i].w == w && sizes[i].h == h)
             return;
-    if (nsizes == MAX_SIZES) {
-        /* make room by dropping the smallest common size */
-        int drop = -1;
-        for (int i = 0; i < nsizes; i++)
-            for (unsigned k = 0; k < sizeof common / sizeof common[0]; k++)
-                if (sizes[i].w == common[k].w && sizes[i].h == common[k].h &&
-                    (drop < 0 || sizes[i].w * sizes[i].h < sizes[drop].w * sizes[drop].h))
-                    drop = i;
-        if (drop < 0)
-            return;
-        sizes[drop] = sizes[--nsizes];
-    }
-    sizes[nsizes++] = (Size){w, h, 0};
+    sizes[nsizes++] = (Size){w, h, percent, 0};
+}
+
+/* The screen at a scale. The width stays a multiple of 8 in case the
+ * renderer copies in larger units. */
+static void scaled(int percent, int *w, int *h)
+{
+    *w = desktop_w * 100 / percent & ~7;
+    *h = desktop_h * 100 / percent & ~1;
 }
 
 static int by_area(const void *a, const void *b)
@@ -129,10 +139,14 @@ static void save_size(void)
 
 static void init(void)
 {
+    bool screen = valid(desktop_w, desktop_h);
     if (!opt_res) {
-        if (valid(desktop_w, desktop_h)) {
-            video_custom_w = (uint32_t)desktop_w;
-            video_custom_h = (uint32_t)desktop_h;
+        if (screen) {
+            /* the whole-number scale that comes closest to 1080 lines */
+            int k = desktop_h / 1080 > 1 ? desktop_h / 1080 : 1, w, h;
+            scaled(100 * k, &w, &h);
+            video_custom_w = (uint32_t)w;
+            video_custom_h = (uint32_t)h;
         } else {
             video_custom_w = 1920;
             video_custom_h = 1080;
@@ -140,16 +154,25 @@ static void init(void)
         load_size();
     }
 
-    /* sizes that fit the screen, the screen itself and the current choice */
-    for (unsigned k = 0; k < sizeof common / sizeof common[0]; k++)
-        if (desktop_w <= 0 || (common[k].w <= desktop_w && common[k].h <= desktop_h))
-            add_size(common[k].w, common[k].h);
-    add_size(desktop_w, desktop_h);
-    add_size((int)video_custom_w, (int)video_custom_h);
+    if (screen) {
+        for (unsigned k = 0; k < sizeof scales / sizeof scales[0]; k++) {
+            int w, h;
+            scaled(scales[k], &w, &h);
+            add_size(w, h, scales[k]);
+        }
+    } else {
+        for (unsigned k = 0; k < sizeof common / sizeof common[0]; k++)
+            add_size(common[k].w, common[k].h, 0);
+    }
+    add_size((int)video_custom_w, (int)video_custom_h, 0);
     qsort(sizes, (size_t)nsizes, sizeof sizes[0], by_area);
-    for (int i = 0; i < nsizes; i++)
-        sizes[i].label = new_label(sizes[i].w, sizes[i].h);
-    custom_label = new_label((int)video_custom_w, (int)video_custom_h);
+    int current = 0;
+    for (int i = 0; i < nsizes; i++) {
+        sizes[i].label = new_label(sizes[i].w, sizes[i].h, sizes[i].percent);
+        if (sizes[i].w == (int)video_custom_w && sizes[i].h == (int)video_custom_h)
+            current = sizes[i].percent;
+    }
+    custom_label = new_label((int)video_custom_w, (int)video_custom_h, current);
     largest_label = nsizes ? sizes[nsizes - 1].label : 0;
 
     /* One column at x 220 as in the game while everything fits into five
@@ -233,7 +256,7 @@ MOD_REPLACE(0045ee7a)
     if (k >= 0 && k < nsizes) {
         video_custom_w = (uint32_t)sizes[k].w;
         video_custom_h = (uint32_t)sizes[k].h;
-        set_label(custom_label, sizes[k].w, sizes[k].h);
+        set_label(custom_label, sizes[k].w, sizes[k].h, sizes[k].percent);
         save_size();
         BX = ITEM_CUSTOM;
     }

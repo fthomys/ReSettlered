@@ -12,6 +12,7 @@
 CPU cpu;
 int log_level = LOG_WARN;
 bool opt_res;
+int opt_fullscreen = -1;
 const char *game_dir = ".";
 bool opt_sound = true;
 bool opt_headless;
@@ -140,6 +141,7 @@ static void usage(const char *prog)
             "  -q          errors only\n"
             "  --res WxH   start in WxH, e.g. 1920x1080 (the resolution menu offers modern sizes too)\n"
             "  --scroll-speed P  right-drag map scrolling in percent (default 100 = original)\n"
+            "  --fullscreen, --window  start that way (Alt+Enter switches and is remembered)\n"
             "  --nosound   start without sound and music\n"
             "  --wav FILE  record the game's digital audio to a WAV file\n"
             "  --soundfont F  SoundFont (.sf2) for the music\n"
@@ -161,6 +163,8 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "-v")) log_level++;
         else if (!strcmp(argv[i], "-q")) log_level = LOG_ERR;
         else if (!strcmp(argv[i], "--nosound")) opt_sound = false;
+        else if (!strcmp(argv[i], "--fullscreen")) opt_fullscreen = 1;
+        else if (!strcmp(argv[i], "--window")) opt_fullscreen = 0;
         else if (!strcmp(argv[i], "--scroll-speed") && i + 1 < argc) {
             opt_scroll_speed = atoi(argv[++i]);
             if (opt_scroll_speed < 5 || opt_scroll_speed > 1000)
@@ -213,6 +217,7 @@ int main(int argc, char **argv)
     if (getenv("S2R_LOG"))
         log_level = atoi(getenv("S2R_LOG"));
 
+    settings_load();
     host_fault_handler(fault_report);
     mem_reserve();
     mem_commit(0, LOWMEM_END);

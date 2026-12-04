@@ -34,7 +34,7 @@ These hold for every port:
 | `runtime/music.c` | `opendir` for finding a SoundFont, `$HOME/.local/share/soundfonts`, `/usr/share/soundfonts` | Add `%APPDATA%` and `~/Library/Application Support` style locations. |
 | `runtime/input.c` | `pthread_mutex_t` for the event queue | Replace with `SDL_Mutex`, then it is portable. |
 | `runtime/main.c` | `_exit`, `strncasecmp` | Available in MinGW-w64 (`<unistd.h>`, `<strings.h>`) and macOS. |
-| `Makefile` | stops on Windows; SDL3 from `pkg-config` or `/usr/lib*/libSDL3.so.0`; `.venv/bin/python` | MSYS2 provides `pkg-config sdl3`. A native Windows Python puts the venv interpreter in `.venv/Scripts/python.exe`. The binary is `s2recomp.exe`. |
+| `Makefile` | stops on Windows; SDL3 from `pkg-config` or `/usr/lib*/libSDL3.so.0`; `.venv/bin/python` | MSYS2 provides `pkg-config sdl3`. A native Windows Python puts the venv interpreter in `.venv/Scripts/python.exe`. The binary is `resettlered.exe`. |
 
 SDL3 already handles windows, rendering, input and audio on all three
 platforms. `platform_sdl.c` runs the event loop on the main thread, which

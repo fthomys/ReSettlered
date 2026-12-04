@@ -85,6 +85,15 @@ void rt_log(int level, const char *fmt, ...) __attribute__((format(printf, 2, 3)
 #define TRACE(...) do { if (log_level >= LOG_TRACE) rt_log(LOG_TRACE, __VA_ARGS__); } while (0)
 _Noreturn void fatal(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 
+/* settings.c: the runtime's own preferences (not headless) */
+void settings_load(void);
+int settings_get(const char *key, int fallback);
+void settings_set(const char *key, int value);
+extern int opt_fullscreen;          /* -1 remembered choice, 0 window, 1 fullscreen */
+
+/* version.c: git revision of the build ("+" if it had changes) and OS */
+extern const char rt_revision[], rt_platform[];
+
 /* mod.c: checks the mods' replacements and runs their init hooks */
 void mods_start(void);
 
@@ -186,6 +195,11 @@ void input_push_key(int scancode, bool down);
 void input_push_mouse(int x, int y, int buttons);
 void input_push_mouse_rel(int dx, int dy, int buttons);
 int input_game_pointer(int *x, int *y);
+/* Mouse wheel steps since the last call, positive away from the player */
+void input_push_wheel(int steps);
+int input_take_wheel(void);
+/* Percentage applied to right-drag map scrolling, for zoom */
+extern int input_drag_percent;
 extern int opt_scroll_speed;   /* 0 if unknown for this version */
 
 #endif
