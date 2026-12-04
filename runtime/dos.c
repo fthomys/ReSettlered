@@ -20,6 +20,10 @@
 #define O_BINARY 0
 #endif
 
+#ifdef _WIN32
+#define mkdir(path, mode) mkdir(path)   /* no permission bits on Windows */
+#endif
+
 #define MAX_HANDLES 64
 
 static int handles[MAX_HANDLES];     /* host fd, -1 = closed */
@@ -191,7 +195,7 @@ bool dos_to_host(const char *dos, char *host, size_t hostsz, bool must_exist)
         }
         bool ok = true;
         for (int i = first; i < n; i++) {
-            char real[256];
+            char real[sizeof ((struct dirent *)0)->d_name];
             size_t len = strlen(cur);
             if (find_ci(cur, comp[i], real, sizeof real)) {
                 snprintf(cur + len, sizeof cur - len, "/%s", real);

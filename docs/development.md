@@ -5,7 +5,9 @@
 You need GNU make, a C compiler (GCC or Clang), Python 3, SDL3, and your own
 copy of the game with `S2.EXE` (version 1.51, German or English; the sha256
 values are in `config/`). Put the game anywhere; the repository never holds
-game files.
+game files. On Windows all of it comes from MSYS2 and the commands run in
+its UCRT64 shell, see [porting.md](porting.md#windows-with-msys2); the
+program is then `build/resettlered.exe`.
 
 ```
 make GAME=/path/to/settlers2          # recompile and build build/resettlered
@@ -82,7 +84,7 @@ Add to it whenever you find something.
 | `--res WxH` | start in a resolution without changing the saved choice |
 | `--music auto\|fm\|gm\|off` | music synthesizer |
 | `S2R_DESKTOP=WxH` | headless: pretend a screen size (the resolution menu lists scales of it) |
-| `S2R_DISCORD_DIR=DIR` | look for Discord's socket only in DIR; headless runs talk to Discord only with it |
+| `S2R_DISCORD_DIR=DIR` | look for Discord's socket only in DIR (on Windows a pipe name prefix such as `\\.\pipe\s2r-test-`); headless runs talk to Discord only with it |
 
 A fatal error prints the guest registers and the guest call stack (exact,
 from the shadow stack). `gdb -p $(pgrep resettlered)` shows host frames named
@@ -124,6 +126,17 @@ what it gets:
 python3 tests/discord-standin.py /tmp/dc /tmp/dc.log 25 &
 S2R_DISCORD_DIR=/tmp/dc build/resettlered -g $GAME --headless --nosound \
     --user-dir /tmp/user --script tests/scripts/discord.txt
+```
+
+On Windows Discord listens on named pipes, whose names cannot contain a
+backslash, so there the stand-in and `S2R_DISCORD_DIR` take a prefix for
+the pipe name instead of a folder:
+
+```
+PIPE='\\.\pipe\s2r-test-'
+python3 tests/discord-standin.py "$PIPE" dc.log 25 &
+S2R_DISCORD_DIR="$PIPE" build/resettlered.exe -g $GAME --headless --nosound \
+    --user-dir user --script tests/scripts/discord.txt
 ```
 
 Lines starting with `#` are comments.

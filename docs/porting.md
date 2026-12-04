@@ -1,8 +1,8 @@
-# Porting to Windows and macOS
+# Porting
 
-Only Linux on x86-64 is tested. This page lists what ties the code to it
-and what a port has to change. Estimate: one to two days per platform for
-someone who can build and test there.
+Linux and Windows 11 on x86-64 are tested. This page lists what ties the
+code to a platform, what the Windows port changed, and what a macOS port
+still has to do.
 
 ## Requirements of the design
 
@@ -24,49 +24,54 @@ These hold for every port:
   `__builtin_expect`, weak aliases and `-fwrapv`/`-fno-strict-aliasing`
   semantics. Use GCC or Clang, not MSVC.
 
-## What is platform-specific today
+## Platform-specific code
 
-| Place | Linux specifics | Port |
-|---|---|---|
-| `runtime/host_posix.c` | `mmap`, `mprotect`, pthreads, `sigaction` for SIGSEGV/SIGBUS, `clock_gettime` | Already covers macOS. Windows needs `host_win32.c` with the six functions of `runtime/host.h`: `VirtualAlloc(MEM_RESERVE)` at the fixed base, `VirtualAlloc(MEM_COMMIT)`, `CreateThread` with a 256 MB stack, `AddVectoredExceptionHandler`, `QueryPerformanceCounter`, a high-resolution waitable timer for sleeping. |
-| `gen/imagedata.S` (written by `tools/recomp.py`) | ELF: `.section .rodata`, `.section .note.GNU-stack`, symbol `image_data` | Mach-O: `.section __TEXT,__const`, symbol `_image_data`, no `.note.GNU-stack`. Windows x64 (COFF): `.section .rdata,"dr"`, symbol `image_data`, no `.note.GNU-stack`. Have `recomp.py` write the variant for the target, or generate `image.c` as a byte array (slower to compile). |
-| `runtime/dos.c` | `open`/`read`/`lseek`/`ftruncate`, `opendir`/`readdir`, `mkdir(path, mode)`, `localtime_r`, `strcasecmp` | MinGW-w64 has most of these; `mkdir` takes one argument there, and `localtime_r` needs `_POSIX_THREAD_SAFE_FUNCTIONS` or `localtime_s`. `dos_to_host` builds paths with `/`, which Windows accepts. Case-insensitive file systems need no change. |
-| `runtime/music.c` | `opendir` for finding a SoundFont, `$HOME/.local/share/soundfonts`, `/usr/share/soundfonts` | Add `%APPDATA%` and `~/Library/Application Support` style locations. |
-| `runtime/input.c` | `pthread_mutex_t` for the event queue | Replace with `SDL_Mutex`, then it is portable. |
-| `runtime/discord.c` | Unix domain socket `discord-ipc-N` in `$XDG_RUNTIME_DIR`, `$TMPDIR` or `/tmp` | macOS: the same in `$TMPDIR`, already covered. Windows: the named pipe `\\.\pipe\discord-ipc-N` with `CreateFile`, `ReadFile`, `WriteFile` and `PeekNamedPipe` in place of `poll`. |
-| `runtime/main.c` | `_exit`, `strncasecmp` | Available in MinGW-w64 (`<unistd.h>`, `<strings.h>`) and macOS. |
-| `Makefile` | stops on Windows; SDL3 from `pkg-config` or `/usr/lib*/libSDL3.so.0`; `.venv/bin/python` | MSYS2 provides `pkg-config sdl3`. A native Windows Python puts the venv interpreter in `.venv/Scripts/python.exe`. The binary is `resettlered.exe`. |
+| Place | What differs |
+|---|---|
+| `runtime/host_posix.c`, `runtime/host_win32.c` | The six functions of `runtime/host.h`. POSIX: `mmap`, `mprotect`, pthreads, `sigaction`, `clock_gettime`. Windows: `VirtualAlloc` (reserve, then commit), `CreateThread` with the stack size as a reservation, a vectored exception handler for faults in guest memory plus an unhandled-exception filter for the rest, `QueryPerformanceCounter`, a high-resolution waitable timer for sleeping. The Makefile builds one of the two. |
+| `gen/imagedata.S` (written by `tools/recomp.py`) | Picks the section and symbol name for ELF, COFF and Mach-O with the preprocessor, so `gen/` does not depend on the system that ran the recompiler. |
+| `gen/files.mk` | Written with `/` and LF on every host; make cannot match `gen\code_000.c` against `$(GEN)/%.c`. |
+| `runtime/dos.c` | MinGW-w64 has `open`/`opendir`/`strcasecmp`; `mkdir` takes no mode there (a macro drops it), and `localtime_r` needs `-D_POSIX_THREAD_SAFE_FUNCTIONS` (set by the Makefile). |
+| `runtime/discord.c` | A small connection layer: a Unix domain socket `discord-ipc-N` in `$XDG_RUNTIME_DIR`, `$TMPDIR` or `/tmp`, or on Windows the named pipe `\\.\pipe\discord-ipc-N` (`CreateFile`, `ReadFile`, `WriteFile`, `PeekNamedPipe` in place of `poll`). Pipe names cannot contain `\`, so on Windows `S2R_DISCORD_DIR` is a prefix for the pipe name, not a folder. |
+| `runtime/music.c` | SoundFonts are looked for in the game directory, in `soundfonts/` next to the program (all systems; `make soundfont` puts it there on Windows), then in the XDG locations. |
+| `Makefile` | Windows is recognised by the compiler's target (`$(CC) -dumpmachine` contains `mingw`), not by `$(OS)`, which an MSYS2 login shell may not pass on. There it builds `host_win32.c`, links without `-lpthread`, names the program `resettlered.exe`, copies `SDL3.dll` into `build/` and makes the venv with `--system-site-packages`. |
 
-SDL3 already handles windows, rendering, input and audio on all three
-platforms. `platform_sdl.c` runs the event loop on the main thread, which
-macOS requires.
+The input queue uses an `SDL_Mutex` and the rest goes through SDL3
+(windows, rendering, input, audio, the data and Pictures folders), which
+covers all three platforms. `platform_sdl.c` runs the event loop on the
+main thread, which macOS requires.
 
 ## Windows with MSYS2
 
-1. Install MSYS2 and open the UCRT64 shell.
-2. `pacman -S make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-SDL3 mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-python`
-3. Write `runtime/host_win32.c`, let the Makefile pick it instead of
-   `host_posix.c` when `$(OS)` is `Windows_NT`, and remove the `$(error)`.
-4. Make `imagedata.S` COFF-compatible (see the table).
-5. Fix the remaining compile errors in `dos.c` and `input.c`.
-6. `make GAME=/c/Games/Siedler2` and run the checks from
+1. Install MSYS2 (`winget install MSYS2.MSYS2`) and open the UCRT64 shell.
+2. `pacman -S make diffutils git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-sdl3 mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-capstone`
+3. `make -j GAME=/c/Games/Siedler2` and run the checks from
    [development.md](development.md#before-committing).
 
-Faults: Windows reports access violations through the vectored handler
-with the address in `ExceptionInformation[1]`; pass it to the report
-callback like the signal handler does.
+`diffutils` brings `cmp`, which the Makefile uses to rewrite stamp files
+only when they change; without `git` the main menu shows the revision
+`dev`. Capstone comes from pacman because pip finds no wheel for MSYS2's
+Python and would need CMake to compile it.
+
+The program is a console program, so starting it by double-click opens a
+console window next to the game, which shows the log. A build for players
+would link with `-mwindows` and write the log to a file instead.
+
+Not tried on Windows yet: the English and GOG builds, `tools/dsmaps.py`
+with a cartridge image, a General MIDI SoundFont, and fullscreen with
+Alt+Enter.
 
 ## macOS
 
 1. Install the Xcode command line tools and Homebrew, then
    `brew install sdl3 python pkgconf make`. Apple's make is 3.81; use
    `gmake` from Homebrew.
-2. Make `imagedata.S` Mach-O compatible (see the table).
-3. On Apple Silicon, either build for x86-64 and run under Rosetta 2
+2. On Apple Silicon, either build for x86-64 and run under Rosetta 2
    (`CFLAGS="-arch x86_64"`, an x86-64 SDL3), where `long double` is
    80-bit, or convert in `FLD80`/`FST80` for a native arm64 build.
-4. `gmake GAME=~/Games/Siedler2`.
+3. `gmake GAME=~/Games/Siedler2`.
 
 `host_posix.c` asks `mmap` for the address as a hint on macOS (there is no
 `MAP_FIXED_NOREPLACE`) and fails if it gets another one; that has not been
-tried there yet.
+tried there yet. `discord.c` already looks in `$TMPDIR`, where Discord
+keeps its socket on macOS.

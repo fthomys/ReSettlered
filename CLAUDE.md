@@ -60,6 +60,12 @@ python3 tests/discord-standin.py $SCRATCH/dc $SCRATCH/dc.log 30 &             # 
 python3 tools/logo.py                              # redraw assets/ (needs Pillow)
 ```
 
+On Windows (`docs/porting.md`) the same commands run in an MSYS2 UCRT64
+shell and the program is `build/resettlered.exe`. From another shell:
+`MSYSTEM=UCRT64 /c/msys64/usr/bin/bash.exe -lc "cd $PWD && make -j GAME=orig"`.
+The Discord stand-in there takes a pipe name prefix instead of a folder:
+`S2R_DISCORD_DIR='\\.\pipe\s2r-test-'`.
+
 The game directories used for testing, all ignored by git:
 
 | Directory | Game |

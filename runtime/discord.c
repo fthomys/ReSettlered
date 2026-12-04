@@ -2,7 +2,8 @@
  * says what they play.
  *
  * The Discord client listens on a local socket, discord-ipc-0 to -9 in the
- * runtime directory (or in the folder of its Flatpak or Snap sandbox). A
+ * runtime directory (or in the folder of its Flatpak or Snap sandbox), on
+ * Windows on the named pipe \\.\pipe\discord-ipc-0 to -9. A
  * program connects, names its Discord application (the client ID from the
  * developer portal) and sends its activity as JSON in small frames. The
  * Discord SDKs do the same over the same socket; talking to it directly
@@ -14,15 +15,22 @@
  * not running it looks for the socket again every 20 seconds, quietly.
  *
  * Headless runs leave Discord alone unless S2R_DISCORD_DIR names a folder
- * to look for the socket in, which the tests use for a stand-in. */
+ * to look for the socket in, which the tests use for a stand-in. Pipe
+ * names cannot hold a backslash, so on Windows it is a prefix put before
+ * "discord-ipc-N" instead, such as \\.\pipe\s2r-test-. */
 #include <errno.h>
-#include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#else
+#include <poll.h>
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
+#endif
 
 #include <SDL3/SDL.h>
 
@@ -58,72 +66,66 @@ void discord_show(const char *details, const char *state, int64_t start)
     SDL_UnlockMutex(lock);
 }
 
-static bool send_frame(int fd, uint32_t op, const char *json, size_t len)
+#ifdef _WIN32
+typedef HANDLE Conn;
+#define NO_CONN INVALID_HANDLE_VALUE
+
+static Conn conn_open(const char *path)
 {
-    uint8_t buf[2048];
-    if (len + 8 > sizeof buf)
-        return false;
-    memcpy(buf, &op, 4);            /* little endian, as Discord wants it */
-    uint32_t n = (uint32_t)len;
-    memcpy(buf + 4, &n, 4);
-    memcpy(buf + 8, json, len);
-    size_t done = 0;
-    while (done < len + 8) {
-#ifdef MSG_NOSIGNAL
-        ssize_t w = send(fd, buf + done, len + 8 - done, MSG_NOSIGNAL);
-#else
-        ssize_t w = send(fd, buf + done, len + 8 - done, 0);
-#endif
-        if (w < 0 && errno == EINTR)
-            continue;
-        if (w <= 0)
-            return false;
-        done += (size_t)w;
-    }
-    return true;
+    return CreateFileA(path, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, 0, NULL);
 }
 
-static bool read_all(int fd, void *p, size_t n)
+static void conn_close(Conn c)
+{
+    CloseHandle(c);
+}
+
+static bool conn_write(Conn c, const void *p, size_t n)
+{
+    DWORD w;
+    return WriteFile(c, p, (DWORD)n, &w, NULL) && w == n;
+}
+
+/* A pipe read returns what is there, which may be less than asked for */
+static bool conn_read(Conn c, void *p, size_t n)
 {
     uint8_t *b = p;
     while (n) {
-        ssize_t r = read(fd, b, n);
-        if (r < 0 && errno == EINTR)
-            continue;
-        if (r <= 0)
+        DWORD r;
+        if (!ReadFile(c, b, (DWORD)n, &r, NULL) || r == 0)
             return false;
         b += r;
-        n -= (size_t)r;
+        n -= r;
     }
     return true;
 }
 
-/* One frame within timeout_ms: 1 read, 0 nothing came, -1 connection gone.
- * Payloads longer than the buffer are cut. */
-static int read_frame(int fd, int timeout_ms, uint32_t *op, char *json, size_t size)
+/* 1 when data waits, 0 after timeout_ms without, -1 when the pipe broke.
+ * Pipes opened without overlapped I/O cannot be waited on, so this peeks. */
+static int conn_wait(Conn c, int timeout_ms)
 {
-    struct pollfd p = {fd, POLLIN, 0};
-    int r = poll(&p, 1, timeout_ms);
-    if (r == 0)
-        return 0;
-    uint32_t head[2];
-    if (r < 0 || !read_all(fd, head, sizeof head))
-        return -1;
-    *op = head[0];
-    size_t len = head[1], keep = len < size - 1 ? len : size - 1;
-    if (!read_all(fd, json, keep))
-        return -1;
-    json[keep] = 0;
-    for (char skip[256]; len > keep;) {
-        size_t n = len - keep < sizeof skip ? len - keep : sizeof skip;
-        if (!read_all(fd, skip, n))
+    uint64_t end = SDL_GetTicks() + (uint64_t)timeout_ms;
+    for (;;) {
+        DWORD avail;
+        if (!PeekNamedPipe(c, NULL, 0, NULL, &avail, NULL))
             return -1;
-        keep += n;
+        if (avail)
+            return 1;
+        if (SDL_GetTicks() >= end)
+            return 0;
+        SDL_Delay(5);
     }
-    return 1;
 }
 
-static int connect_to(const char *path)
+static int self_pid(void)
+{
+    return (int)GetCurrentProcessId();
+}
+#else
+typedef int Conn;
+#define NO_CONN (-1)
+
+static Conn conn_open(const char *path)
 {
     struct sockaddr_un a = {.sun_family = AF_UNIX};
     if (strlen(path) >= sizeof a.sun_path)
@@ -143,10 +145,109 @@ static int connect_to(const char *path)
     return fd;
 }
 
+static void conn_close(Conn c)
+{
+    close(c);
+}
+
+static bool conn_write(Conn fd, const void *p, size_t n)
+{
+    const uint8_t *b = p;
+    while (n) {
+#ifdef MSG_NOSIGNAL
+        ssize_t w = send(fd, b, n, MSG_NOSIGNAL);
+#else
+        ssize_t w = send(fd, b, n, 0);
+#endif
+        if (w < 0 && errno == EINTR)
+            continue;
+        if (w <= 0)
+            return false;
+        b += w;
+        n -= (size_t)w;
+    }
+    return true;
+}
+
+static bool conn_read(Conn fd, void *p, size_t n)
+{
+    uint8_t *b = p;
+    while (n) {
+        ssize_t r = read(fd, b, n);
+        if (r < 0 && errno == EINTR)
+            continue;
+        if (r <= 0)
+            return false;
+        b += r;
+        n -= (size_t)r;
+    }
+    return true;
+}
+
+static int conn_wait(Conn fd, int timeout_ms)
+{
+    struct pollfd p = {fd, POLLIN, 0};
+    int r = poll(&p, 1, timeout_ms);
+    return r < 0 ? -1 : r > 0;
+}
+
+static int self_pid(void)
+{
+    return (int)getpid();
+}
+#endif
+
+static bool send_frame(Conn fd, uint32_t op, const char *json, size_t len)
+{
+    uint8_t buf[2048];
+    if (len + 8 > sizeof buf)
+        return false;
+    memcpy(buf, &op, 4);            /* little endian, as Discord wants it */
+    uint32_t n = (uint32_t)len;
+    memcpy(buf + 4, &n, 4);
+    memcpy(buf + 8, json, len);
+    /* in one write: a message-mode pipe keeps it one message */
+    return conn_write(fd, buf, len + 8);
+}
+
+/* One frame within timeout_ms: 1 read, 0 nothing came, -1 connection gone.
+ * Payloads longer than the buffer are cut. */
+static int read_frame(Conn fd, int timeout_ms, uint32_t *op, char *json, size_t size)
+{
+    int r = conn_wait(fd, timeout_ms);
+    if (r == 0)
+        return 0;
+    uint32_t head[2];
+    if (r < 0 || !conn_read(fd, head, sizeof head))
+        return -1;
+    *op = head[0];
+    size_t len = head[1], keep = len < size - 1 ? len : size - 1;
+    if (!conn_read(fd, json, keep))
+        return -1;
+    json[keep] = 0;
+    for (char skip[256]; len > keep;) {
+        size_t n = len - keep < sizeof skip ? len - keep : sizeof skip;
+        if (!conn_read(fd, skip, n))
+            return -1;
+        keep += n;
+    }
+    return 1;
+}
+
 /* Discord's socket, wherever this system's Discord keeps it */
-static int find_discord(void)
+static Conn find_discord(void)
 {
     const char *test = getenv("S2R_DISCORD_DIR");
+#ifdef _WIN32
+    for (int i = 0; i < 10; i++) {
+        char path[512];
+        snprintf(path, sizeof path, "%sdiscord-ipc-%d", test ? test : "\\\\.\\pipe\\", i);
+        Conn c = conn_open(path);
+        if (c != NO_CONN)
+            return c;
+    }
+    return NO_CONN;
+#else
     const char *bases[] = {test, test ? NULL : getenv("XDG_RUNTIME_DIR"),
                            test ? NULL : getenv("TMPDIR"), test ? NULL : "/tmp"};
     static const char *const sandboxes[] = {
@@ -160,20 +261,21 @@ static int find_discord(void)
             for (int i = 0; i < 10; i++) {
                 char path[512];
                 snprintf(path, sizeof path, "%s/%sdiscord-ipc-%d", bases[b], sandboxes[s], i);
-                int fd = connect_to(path);
-                if (fd >= 0)
-                    return fd;
+                Conn c = conn_open(path);
+                if (c != NO_CONN)
+                    return c;
             }
     }
-    return -1;
+    return NO_CONN;
+#endif
 }
 
 /* Connect and introduce ourselves; -1 when Discord is not there or refuses */
-static int open_discord(void)
+static Conn open_discord(void)
 {
-    int fd = find_discord();
-    if (fd < 0)
-        return -1;
+    Conn fd = find_discord();
+    if (fd == NO_CONN)
+        return NO_CONN;
     const char *hello = "{\"v\":1,\"client_id\":\"" CLIENT_ID "\"}";
     char reply[1024];
     uint32_t op;
@@ -181,8 +283,8 @@ static int open_discord(void)
         || read_frame(fd, 3000, &op, reply, sizeof reply) != 1
         || op != OP_FRAME || !strstr(reply, "\"READY\"")) {
         INFO("discord: no handshake");
-        close(fd);
-        return -1;
+        conn_close(fd);
+        return NO_CONN;
     }
     INFO("discord: connected");
     return fd;
@@ -211,7 +313,7 @@ static size_t json_string(char *out, size_t size, const char *s)
     return n;
 }
 
-static bool send_activity(int fd, const Activity *a)
+static bool send_activity(Conn fd, const Activity *a)
 {
     static unsigned nonce;
     char json[1536], details[2 * TEXT_SIZE + 8], state[2 * TEXT_SIZE + 8], times[64] = "";
@@ -226,13 +328,13 @@ static bool send_activity(int fd, const Activity *a)
                      "\"details\":%s%s%s%s,"
                      "\"assets\":{\"large_image\":\"logo\",\"large_text\":\"ReSettlered\"}}},"
                      "\"nonce\":\"%u\"}",
-                     (int)getpid(), details, has_state ? ",\"state\":" : "",
+                     self_pid(), details, has_state ? ",\"state\":" : "",
                      has_state ? state : "", times, ++nonce);
     return n > 0 && (size_t)n < sizeof json && send_frame(fd, OP_FRAME, json, (size_t)n);
 }
 
 /* Answers and pings that came in; false when Discord closed the connection */
-static bool read_replies(int fd)
+static bool read_replies(Conn fd)
 {
     char json[2048];
     uint32_t op;
@@ -251,7 +353,7 @@ static bool read_replies(int fd)
 static int run(void *unused)
 {
     (void)unused;
-    int fd = -1;
+    Conn fd = NO_CONN;
     unsigned sent = 0;
     uint64_t next_try = 0;
     for (;;) {
@@ -262,20 +364,20 @@ static int run(void *unused)
         SDL_UnlockMutex(lock);
         if (!a.on) {
             /* closing the connection is what clears it in Discord */
-            if (fd >= 0) {
-                close(fd);
-                fd = -1;
+            if (fd != NO_CONN) {
+                conn_close(fd);
+                fd = NO_CONN;
                 INFO("discord: disconnected");
             }
             next_try = 0;           /* switched on again, connect at once */
             continue;
         }
-        if (fd < 0) {
+        if (fd == NO_CONN) {
             if (SDL_GetTicks() < next_try)
                 continue;
             next_try = SDL_GetTicks() + RETRY_MS;
             fd = open_discord();
-            if (fd < 0)
+            if (fd == NO_CONN)
                 continue;
             sent = a.version - 1;
         }
@@ -285,8 +387,8 @@ static int run(void *unused)
             sent = a.version;
         }
         if (!ok) {
-            close(fd);
-            fd = -1;
+            conn_close(fd);
+            fd = NO_CONN;
             INFO("discord: connection lost");
         }
     }

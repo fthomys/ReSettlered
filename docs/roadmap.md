@@ -60,7 +60,7 @@ What is open, roughly in the order the owner asked for it.
 - **Gameplay mods** that can be switched on on the ReSettlered page; the
   original rules stay the default.
 - **Fixes for known bugs of 1.51**, once they are collected.
-- **Discord presence**: done for Linux (application ID
+- **Discord presence**: done for Linux and Windows (application ID
   1578418827870347360). The Discord client's local socket, no SDK (the
   owner chose that: the SDKs are closed source and add nothing for a
   status line). Shows the main menu, or free game, Roman campaign or
@@ -68,8 +68,10 @@ What is open, roughly in the order the owner asked for it.
   was loaded, in the game's language; on by default, switched off on the
   ReSettlered page (owner's choice). Tested against a stand-in socket on
   all three versions; with the real Discord the owner checks it, and the
-  campaign and loaded games are not tried yet. Next: statistics that
-  change during play; Windows needs the named pipe. Not the speed.
+  campaign and loaded games are not tried yet. On Windows it uses the
+  named pipe `\\.\pipe\discord-ipc-N`; the real Discord accepted the
+  handshake there. Next: statistics that change during play. Not the
+  speed.
 - **Logo and icon**: done. Our own logo, a gold blackletter R in the
   style of the game's title (the owner asked for that lettering; the
   game's own belongs to Blue Byte), drawn by `tools/logo.py` in
@@ -86,7 +88,13 @@ What is open, roughly in the order the owner asked for it.
 - **Launcher.** Players who download a release should not need make or a
   terminal: a small program that asks for the game directory, builds or
   runs ReSettlered for it and remembers the choice.
-- **Windows and macOS builds**, see [porting.md](porting.md).
+- **Windows build**: done, with MSYS2 UCRT64 (gcc, SDL3, Python with
+  Capstone from pacman). Tested on Windows 11 with the German 1.51: the
+  test scripts, sound, a custom resolution, a window and Discord. The
+  English and GOG builds are not tried on Windows yet. Next: a build
+  without the console window for players (`-mwindows`), which needs the
+  log written somewhere else.
+- **macOS build**, see [porting.md](porting.md).
 
 ## Known gaps
 

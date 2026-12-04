@@ -3,8 +3,10 @@
  * The platform thread queues events; the guest thread drains the queue in
  * input_service() and turns them into IRQ1 deliveries and mouse driver
  * state, exactly where a hardware interrupt could have arrived. */
-#include <pthread.h>
 #include <string.h>
+
+#include <SDL3/SDL_error.h>
+#include <SDL3/SDL_mutex.h>
 
 #include "image.h"
 #include "rt.h"
@@ -16,7 +18,7 @@ typedef struct {
     int a, b, c;
 } Event;
 
-static pthread_mutex_t qlock = PTHREAD_MUTEX_INITIALIZER;
+static SDL_Mutex *qlock;
 static Event queue[QSIZE];
 static int qhead, qtail;
 
@@ -39,17 +41,22 @@ static uint16_t cb_sel;
 static uint32_t cb_off;
 static int cursor_shown = -1;
 
-void input_init(void) {}
+void input_init(void)
+{
+    qlock = SDL_CreateMutex();
+    if (!qlock)
+        fatal("cannot create the input queue lock: %s", SDL_GetError());
+}
 
 static void qpush(Event e)
 {
-    pthread_mutex_lock(&qlock);
+    SDL_LockMutex(qlock);
     int n = (qtail + 1) % QSIZE;
     if (n != qhead) {
         queue[qtail] = e;
         qtail = n;
     }
-    pthread_mutex_unlock(&qlock);
+    SDL_UnlockMutex(qlock);
     rt_irq_pending = 1;
 }
 
@@ -97,13 +104,13 @@ void input_push_mouse_rel(int dx, int dy, int buttons)
 static bool qpop(Event *e)
 {
     bool ok = false;
-    pthread_mutex_lock(&qlock);
+    SDL_LockMutex(qlock);
     if (qhead != qtail) {
         *e = queue[qhead];
         qhead = (qhead + 1) % QSIZE;
         ok = true;
     }
-    pthread_mutex_unlock(&qlock);
+    SDL_UnlockMutex(qlock);
     return ok;
 }
 

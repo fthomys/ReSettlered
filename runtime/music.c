@@ -58,6 +58,14 @@ static bool find_soundfont(char *out, size_t outsz)
     char dir[1024];
     if (find_sf2_in(game_dir, out, outsz))
         return true;
+    /* next to the program: where a release would carry one, and where
+     * "make soundfont" puts it on Windows */
+    const char *base = SDL_GetBasePath();
+    if (base) {
+        snprintf(dir, sizeof dir, "%ssoundfonts", base);
+        if (find_sf2_in(dir, out, outsz))
+            return true;
+    }
     const char *xdg = getenv("XDG_DATA_HOME");
     const char *home = getenv("HOME");
     if (xdg && *xdg) {

@@ -30,7 +30,8 @@ The repository holds no game files. You need your own copy.
 | Mods (C code that replaces or wraps game functions) | works, see [mods/README.md](mods/README.md) |
 | Map editor (S2EDIT.EXE) | not supported |
 | Linux | tested |
-| macOS, Windows | not ported yet |
+| Windows 11 (x86-64, built with MSYS2) | tested with the German 1.51 |
+| macOS | not ported yet |
 
 Supported executables, all version 1.51 of the Gold Edition:
 
@@ -69,6 +70,23 @@ make -j GAME=/path/to/english/settlers2 GEN=gen/en BUILD=build/en
 build/en/resettlered -g /path/to/english/settlers2
 ```
 
+### Windows
+
+Build in the UCRT64 shell of [MSYS2](https://www.msys2.org/), which
+brings GNU make, gcc, SDL3 and a Python with Capstone:
+
+```
+pacman -S make diffutils git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-sdl3 \
+    mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-python \
+    mingw-w64-ucrt-x86_64-python-capstone
+make -j GAME=/c/Games/Siedler2
+build/resettlered.exe -g /c/Games/Siedler2
+```
+
+The build copies `SDL3.dll` next to `resettlered.exe`, so `build/` runs on
+its own, outside MSYS2 too. `make soundfont` puts the SoundFont into
+`build/soundfonts/`, where the program looks for it.
+
 The GOG installer (unpacked with `innoextract`, for example) puts the
 game's `SAVE` folder under `__support/save/SAVE`; ReSettlered takes it
 from there on the first start (see below).
@@ -104,8 +122,8 @@ desktop resolution. PrintScreen saves a screenshot to
 
 ReSettlered only reads the game directory. Everything that changes lives
 in the player's data folder: `~/.local/share/ReSettlered/` on Linux,
-`~/Library/Application Support/ReSettlered/` on macOS, the AppData
-folder on Windows (`--user-dir` picks another one):
+`~/Library/Application Support/ReSettlered/` on macOS,
+`%APPDATA%\ReSettlered\` on Windows (`--user-dir` picks another one):
 
 | Path | What |
 |---|---|
@@ -228,13 +246,13 @@ While Discord runs on the same computer, it shows under the player's name
 what they play: "In the main menu", or the kind of game ("Free game",
 "Roman campaign") with the map's title and the time since the game
 started or was loaded, in the game's language. ReSettlered talks to the
-Discord client over its local socket (`runtime/discord.c`), without
-Discord's SDK; the Flatpak and Snap versions of Discord work too. Without
+Discord client over its local socket, on Windows its named pipe
+(`runtime/discord.c`), without Discord's SDK; the Flatpak and Snap
+versions of Discord work too. Without
 Discord nothing happens, and switching "Discord status" off on the
 ReSettlered page takes ReSettlered out of Discord at once. The picture next
 to it is the ReSettlered logo, `assets/logo.png`, uploaded as the art asset
 "logo" of the ReSettlered application in Discord's developer portal.
-Windows needs a named pipe instead of the socket and is not done yet.
 
 ### Seafaring in free games
 

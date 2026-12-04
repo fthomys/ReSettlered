@@ -37,15 +37,27 @@ SDL_CFLAGS := -Ithird_party/SDL3/include
 SDL_LIBS := $(firstword $(wildcard /usr/lib64/libSDL3.so.0 /usr/lib/x86_64-linux-gnu/libSDL3.so.0 /usr/lib/libSDL3.so.0) -lSDL3)
 endif
 
-UNAME := $(shell uname -s 2>/dev/null)
-ifeq ($(OS),Windows_NT)
-$(error Windows is not supported yet: runtime/host_posix.c needs a Windows counterpart)
-endif
+RT_SRCS := $(wildcard runtime/*.c)
+ifneq ($(findstring mingw,$(shell $(CC) -dumpmachine 2>/dev/null)),)
+# MSYS2 UCRT64 (docs/porting.md). Its Python comes with capstone from
+# pacman, which pip would have to compile, so the venv sees system packages.
+RT_SRCS := $(filter-out runtime/host_posix.c,$(RT_SRCS))
+LIBS := $(SDL_LIBS)
+# localtime_r
+CFLAGS += -D_POSIX_THREAD_SAFE_FUNCTIONS
+VENV_FLAGS := --system-site-packages
+SDL_DLL := $(BUILD)/SDL3.dll
+SDL_DLL_SRC := $(firstword $(wildcard $(shell pkg-config --variable=prefix sdl3 2>/dev/null)/bin/SDL3.dll))
+BIN := $(BIN).exe
+# next to the program, where runtime/music.c looks
+SOUNDFONT_DIR ?= $(BUILD)/soundfonts
+else
+RT_SRCS := $(filter-out runtime/host_win32.c,$(RT_SRCS))
 LIBS := $(SDL_LIBS) -lm -lpthread
+endif
 
 GAME_EXE := $(firstword $(wildcard $(GAME)/S2.EXE $(GAME)/s2.exe $(GAME)/S2.exe))
 
-RT_SRCS := $(wildcard runtime/*.c)
 RT_OBJS := $(RT_SRCS:runtime/%.c=$(BUILD)/rt/%.o)
 # Nuked OPL3 (LGPL 2.1), the FM synthesizer
 OPL_OBJ := $(BUILD)/third_party/opl3.o
@@ -87,7 +99,13 @@ MAP_SRCS := $(wildcard maps/*.SWD)
 MAP_OUT := $(MAP_SRCS:maps/%=$(BUILD)/maps/%)
 
 .PHONY: all run clean distclean setup soundfont FORCE
-all: $(BIN) $(MAP_OUT)
+all: $(BIN) $(MAP_OUT) $(SDL_DLL)
+
+# Windows looks for DLLs next to the program first
+$(SDL_DLL): $(SDL_DLL_SRC)
+	@test -n "$<" || { echo "SDL3.dll not found; install mingw-w64-ucrt-x86_64-sdl3"; exit 1; }
+	@mkdir -p $(dir $@)
+	cp $< $@
 
 $(BUILD)/maps/%: maps/%
 	@mkdir -p $(dir $@)
@@ -96,7 +114,7 @@ $(BUILD)/maps/%: maps/%
 setup: $(VENV_STAMP)
 
 $(VENV_STAMP):
-	$(PYTHON) -m venv $(VENV)
+	$(PYTHON) -m venv $(VENV_FLAGS) $(VENV)
 	$(VENV)/bin/pip install --quiet capstone
 	touch $@
 

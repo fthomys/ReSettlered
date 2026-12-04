@@ -132,7 +132,7 @@ original file embedded, registered in `gen/drivers.c`. Helpers are in
 | `music.c` | General MIDI synthesis with TinySoundFont |
 | `opl.c` | The OPL2/OPL3 FM chip, with Nuked OPL3 |
 | `wav.c` | `--wav` recording |
-| `discord.c` | Discord's Rich Presence over the Discord client's local socket, on a thread of its own; the patches say what to show (`discord_show`) |
+| `discord.c` | Discord's Rich Presence over the Discord client's local socket (a named pipe on Windows), on a thread of its own; the patches say what to show (`discord_show`) |
 | `icon.h` | The window icon in several sizes, from `build/icon.c`; `platform_sdl.c` sets it |
 | `userdata.c` | The player's data folder (SDL's pref path or `--user-dir`): mounts what the game writes there (config `user_data`) and fills a new save directory from the game's |
 | `settings.c` | The runtime's own preferences, `settings.ini` in the player's data folder; the ReSettlered page and the patches read and write them, from any thread |
@@ -140,7 +140,7 @@ original file embedded, registered in `gen/drivers.c`. Helpers are in
 | `mod.c`, `mod.h` | Mod and patch interface |
 | `platform_sdl.c` | Window, presenting frames (pixel art or smooth scaling), fullscreen, screenshots, input capture, headless mode, input scripts |
 | `png.c` | Screenshots |
-| `host.h`, `host_posix.c` | Operating system services: address space, threads, faults, time |
+| `host.h`, `host_posix.c`, `host_win32.c` | Operating system services: address space, threads, faults, time; POSIX for Linux and macOS, Win32 for Windows |
 | `cpu.h`, `fpu.h` | CPU state and helpers used by the generated code |
 | `rt.h`, `image.h` | Shared declarations, memory map |
 
