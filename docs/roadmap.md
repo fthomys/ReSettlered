@@ -20,9 +20,16 @@ What is open, roughly in the order the owner asked for it.
 - **Game speed**: done, 1x/2x/4x with V or on the page (`speed.c`).
 - **Camera**: done, smooth scrolling with the arrows and W, A, S, D, and
   dragging with the middle button (`camera.c`).
-- **Observation window zoom (bug).** The game's observation window
-  ("Beobachtungsfenster") is another map view, so `zoom.c` enlarges it as
-  well and it shows everything far too close. Next.
+- **Observation window zoom (bug)**: fixed. The observation window
+  ("Beobachtungsfenster") is another map view, which `zoom.c` enlarged on
+  top of the game's own magnification. Only the game window's map view is
+  zoomed now (`tests/scripts/observation-window.txt`).
+- **Second game version** (next). The owner's other copy (another
+  `S2.EXE`, sha256 starting `38ad44d1`) goes into a game directory inside
+  the checkout, named `orig*` so git ignores it. It needs its own config,
+  and the patches in `patches/s2_v151/` are written against 1.51's
+  addresses, so each one needs that version's addresses; see
+  [development.md](development.md#supporting-another-game-version).
 - **Ships and harbours in free games** (analysis asked for). The owner
   sees the shipyard build only small boats in a free game, while large
   ships and harbours seem to be campaign-only. Find what decides it
@@ -60,9 +67,6 @@ What is open, roughly in the order the owner asked for it.
 
 ## Known gaps
 
-- The second game copy the owner has (another `S2.EXE`, sha256 starting
-  `38ad44d1`) needs its own config; see
-  [development.md](development.md#supporting-another-game-version).
 - C++ exceptions that unwind into a `catch` block are not supported. The
   only known case is the game running out of heap, which the large
   `HEAP_MAX_SIZE` avoids.

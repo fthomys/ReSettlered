@@ -165,6 +165,26 @@ view's size.
 `patches/s2_v151/zoom.c` enlarges part of that buffer after 0x477388 and
 moves the event positions back.
 
+### Map views besides the main one
+
+| Address | What |
+|---|---|
+| 0x4489a8 | Map view constructor: EAX the 0x3d-byte object, EDX its rectangle, BX a mode stored at +0x27, CX a word stored at +0x25; 0x448a20 does the rest |
+| 0x44a170 | Map view destructor (vtable slot 0) |
+| 0x443a58 | Game window constructor (vtable 0x575010, set by its three callers at 0x4133ea, 0x41362b and 0x413863): its map view goes to +0xd9 with mode 0 and +0x25 = 1 |
+| 0x4499bc | Observation window ("Beobachtungsfenster", frame window vtable 0x5b4904, method +0x60): creates its map view at +0x6f with mode = word +0x6b and +0x25 = 0 |
+| 0x458c1c | A dialog with two 40×40 map views (mode 2) at +0x73 and +0x77; which dialog is not known yet |
+
+The observation window opens from the action window's magnifier tab (left
+button). Its frame window measured 262×192 at 1360×768 and its map view
+240×160 at (11, 21) inside it. The game draws that view enlarged (about
+twice the main view) and its own magnifier button enlarges it further.
+Window fields +4/+6/+8/+0xa are x, y, w, h relative to the parent at +0xc.
+
+`zoom.c` treats a map view as the main one only if its parent has vtable
+0x575010 and holds it at +0xd9; all others are drawn as the game draws
+them.
+
 ## Input
 
 | Address | What |

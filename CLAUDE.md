@@ -17,7 +17,8 @@ The files linked there are the project memory carried between machines
   DOS/4GW, BIOS and hardware services are native C in `runtime/`.
 - Never commit game files or anything derived from them: `orig/`, `gen/`,
   `build/`, `*.EXE`, `*.DAT` and the rest in `.gitignore`. Every player
-  supplies their own copy.
+  supplies their own copy. Game directories inside the checkout are named
+  `orig*` so git ignores them.
 - Commit only when the owner asks. Commit messages describe the change.
 - Answer in the owner's language (German or English).
 - Before writing code, comments or docs, load the `antislop` and

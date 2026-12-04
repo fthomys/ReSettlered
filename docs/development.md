@@ -95,7 +95,10 @@ pixels (the menus are 640x480):
 ```
 
 `tests/scripts/free-game.txt` starts a free game and scrolls the map;
-`tests/scripts/resolution-menu.txt` opens the resolution menu:
+`tests/scripts/resolution-menu.txt` opens the resolution menu;
+`tests/scripts/observation-window.txt` (with `--res 1360x768`, its clicks
+need that size) zooms the map and checks that an observation window keeps
+the game's own scale. Lines starting with `#` are comments.
 
 ```
 build/resettlered -g $GAME --headless --nosound --shots /tmp/shots \
@@ -136,9 +139,11 @@ which is how the FM and General MIDI paths were compared.
    (generated code is compiled with `-w`).
 2. `tests/scripts/free-game.txt` reaches the map at 1024x768 and at a
    custom size (`--res 1920x1080`); look at the screenshots.
-3. For sound changes, record with `--wav` and check that both files have
+3. For changes to the map view (`zoom.c`, `camera.c`), also run
+   `tests/scripts/observation-window.txt`.
+4. For sound changes, record with `--wav` and check that both files have
    signal.
-4. No game files, nothing from `gen/` or `build/`.
+5. No game files, nothing from `gen/` or `build/`.
 
 ## Conventions
 

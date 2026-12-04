@@ -141,6 +141,8 @@ enlarged map shows them, and right-drag scrolling follows the mouse at any
 zoom. The game renders the whole view at its own scale and the enlarged
 part is cut from that, so 100% is the farthest out
 (`patches/s2_v151/zoom.c`). The level is remembered in `settings.ini`.
+Observation windows keep the game's own scale and magnifier; over them the
+wheel and the middle button leave the map alone.
 
 ### The ReSettlered page
 

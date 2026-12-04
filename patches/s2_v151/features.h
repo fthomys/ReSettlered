@@ -15,8 +15,9 @@ void speed_after_key(int key, int before);
 /* camera.c */
 /* A key event of the game window `game`: true if the game must not see it */
 bool camera_key(uint32_t game, int key);
-/* Once per drawing of a map view: percent is its zoom, inside says whether
- * the pointer is over it */
+/* Once per drawing of the game window's map view: percent is its zoom,
+ * inside says whether the pointer is over it and not over an observation
+ * window */
 void camera_frame(uint32_t window, int percent, bool inside);
 
 #endif

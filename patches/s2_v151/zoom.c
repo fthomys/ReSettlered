@@ -14,11 +14,21 @@
  * are moved to the spot the enlarged picture shows under the pointer, and
  * right-drag scrolling slows down by the zoom so the map still follows the
  * mouse. Zoom is per map view (split screen has two); the last level used
- * is remembered in the runtime's settings.ini. */
+ * is remembered in the runtime's settings.ini.
+ *
+ * Only the game window's own map view is zoomed. The observation window
+ * and one other dialog have map views of the same class, and the game already
+ * enlarges the observation window by itself (it has its own magnifier), so
+ * zooming it as well showed everything far too close. Those views are left
+ * as the game draws them, and while the pointer is on one of their windows
+ * the wheel and the middle button do nothing to the map behind it. */
 #include <stdlib.h>
 #include <string.h>
 
 #include "features.h"
+#include "host.h"
+
+#define GAME_WINDOW_VTABLE 0x575010u
 
 MOD("zoom", NULL);
 
@@ -38,6 +48,7 @@ typedef struct {
 static View views[2];
 static View *cur;               /* the view being drawn */
 static int pending;             /* wheel steps not applied yet */
+static uint64_t covered_us;     /* when the pointer was last on another view's window */
 
 static int percent(const View *v)
 {
@@ -51,6 +62,43 @@ static int saved_level(void)
         if (levels[i] <= p)
             best = i;
     return best;
+}
+
+/* The game window (vtable 0x575010) keeps its map view at +0xd9, the
+ * observation window at +0x6f of its own frame window. */
+static bool is_main(uint32_t window)
+{
+    uint32_t parent = RD(window + 0xc);
+    return parent && RD(parent) == GAME_WINDOW_VTABLE && RD(parent + 0xd9) == window;
+}
+
+/* Window positions count from the parent's, up to the game window. */
+static void screen_pos(uint32_t window, int *x, int *y)
+{
+    *x = *y = 0;
+    for (int depth = 0; window && depth < 8; depth++, window = RD(window + 0xc)) {
+        *x += (int16_t)RW(window + 4);
+        *y += (int16_t)RW(window + 6);
+    }
+}
+
+/* Called while the game draws another map view: notes whether the pointer
+ * is on the window around it (title, buttons and all). The note lapses
+ * once the window is no longer drawn, that is, once it is closed. */
+static void note_other(uint32_t window)
+{
+    uint32_t frame = RD(window + 0xc);
+    int x, y, px, py;
+    if (!frame || !input_game_pointer(&px, &py))
+        return;
+    screen_pos(frame, &x, &y);
+    if (px >= x && py >= y && px < x + (int16_t)RW(frame + 8) && py < y + (int16_t)RW(frame + 0xa))
+        covered_us = host_time_us();
+}
+
+static bool pointer_on_other(void)
+{
+    return covered_us && host_time_us() - covered_us < 200000;
 }
 
 /* At most two map views exist at a time. A window the table does not know
@@ -163,7 +211,7 @@ static void apply_wheel(View *v, int steps)
 static bool has_pointer(const View *v)
 {
     int x0, y0, px, py;
-    if (!v->window || !input_game_pointer(&px, &py))
+    if (!v->window || pointer_on_other() || !input_game_pointer(&px, &py))
         return false;
     origin(v, &x0, &y0);
     return px >= x0 && py >= y0 && px < x0 + v->w && py < y0 + v->h;
@@ -172,6 +220,14 @@ static bool has_pointer(const View *v)
 /* Map view drawing: renders if +0x39 says so, adds icons, copies out */
 MOD_REPLACE(00448b58)
 {
+    if (!is_main(EAX)) {
+        note_other(EAX);
+        View *saved = cur;
+        cur = NULL;
+        MOD_ORIGINAL(00448b58);
+        cur = saved;
+        return;
+    }
     View *v = find(EAX, true);
     update_geometry(v);
     if (v->w > 0)
@@ -180,6 +236,8 @@ MOD_REPLACE(00448b58)
      * pointer is on neither; switched off on the ReSettlered page it
      * leaves the view at 100% */
     pending += input_take_wheel();
+    if (pointer_on_other())
+        pending = 0;
     if (!settings_get("wheel_zoom", 1)) {
         pending = 0;
         if (v->level && v->w > 0)
