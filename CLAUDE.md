@@ -60,9 +60,11 @@ The game directories used for testing, all ignored by git:
 | `orig/` | German 1.51 |
 | `orig-theotherversion/Settlr2G/SETTLER2/` | English (UK) 1.51; the `Settlr2G/` level above it is another German copy |
 | `orig-unknown/Settlr2G/SETTLER2/` | the same English (UK) 1.51 again |
-| `orig-gog/extracted/` | GOG's English (US) 1.51, unpacked from the installer; has no `SAVE/` (it is in `__support/save/SAVE`) |
+| `orig-gog/extracted/` | GOG's English (US) 1.51, unpacked from the installer; has no `SAVE/` (it is in `__support/save/SAVE`, which the runtime fills the data folder from) |
 
-Scripts that click settings change files in their `SAVE/`; use a copy of
-the game directory for those. Patch changes are tested on all three
+Headless runs without `--user-dir` write into the game directory (its
+`SAVE/`, `DATA/REMAP.DAT`); scripts that click settings run on a copy of
+the game directory or with `--user-dir` pointing into the scratchpad, never
+at the owner's real data folder. Patch changes are tested on all three
 versions. Look at screenshots before calling a visual change
 done.

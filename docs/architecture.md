@@ -129,7 +129,8 @@ original file embedded, registered in `gen/drivers.c`. Helpers are in
 | `music.c` | General MIDI synthesis with TinySoundFont |
 | `opl.c` | The OPL2/OPL3 FM chip, with Nuked OPL3 |
 | `wav.c` | `--wav` recording |
-| `settings.c` | The runtime's own preferences, `settings.ini` in SDL's per-user folder; the ReSettlered page and the patches read and write them, from any thread |
+| `userdata.c` | The player's data folder (SDL's pref path or `--user-dir`): mounts what the game writes there (config `user_data`) and fills a new save directory from the game's |
+| `settings.c` | The runtime's own preferences, `settings.ini` in the player's data folder; the ReSettlered page and the patches read and write them, from any thread |
 | `version.c` | Git revision, OS and CPU for the main menu line; the Makefile writes `build/version.h` |
 | `mod.c`, `mod.h` | Mod and patch interface |
 | `platform_sdl.c` | Window, presenting frames (pixel art or smooth scaling), fullscreen, screenshots, input capture, headless mode, input scripts |

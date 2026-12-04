@@ -280,6 +280,17 @@ when the game ends. The free game's own map list reads headers
 with 0x415660; the game loads a map as an archive of blocks with
 0x41463d (`[0x601230]`).
 
+## Files the game writes
+
+| Path | When |
+|---|---|
+| `SAVE\` | saved games (slots `*900.DAT` and up: `WORLD`, `TRANS`, `COMPY`, `CONTI`, `CNTRL`, `DESKT`, `MAILS`), `DIR.DAT`, `MISSION.DAT` (campaign progress; the game stops at start without it), `RES.DAT` (resolution digit), `S2R_RES.TXT` (ours) |
+| `DATA\REMAP.DAT` | created anew at every start, not read before |
+| `HEAP.LOG`, `SYSTEM.LOG` | in the root, on errors |
+
+The configs list these under `user_data`, and `runtime/userdata.c` keeps
+them in the player's data folder.
+
 ## The map chooser
 
 The free game's "Szenario" button opens a window (0x4521e4, built by the

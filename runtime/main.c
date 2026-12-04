@@ -149,6 +149,8 @@ static void usage(const char *prog)
             "  --soundfont F  SoundFont (.sf2) for the music\n"
             "  --music M   auto (default), fm, gm or off; auto follows DRIVERS\\MDI.INI\n"
             "  --headless  no window; use with --shots/--script for tests\n"
+            "  --user-dir DIR  data folder for saved games and settings (default: the\n"
+            "              platform's, e.g. ~/.local/share/ReSettlered; none headless)\n"
             "  --shots DIR save screenshots to DIR (PrintScreen, script, --shot-ms)\n"
             "  --shot-ms N in headless mode, save a screenshot every N ms\n"
             "  --script F  timed input script (see runtime/platform_sdl.c)\n"
@@ -227,6 +229,7 @@ int main(int argc, char **argv)
             opt_res = true;
         }
         else if (!strcmp(argv[i], "--headless")) opt_headless = true;
+        else if (!strcmp(argv[i], "--user-dir") && i + 1 < argc) opt_user_dir = argv[++i];
         else if (!strcmp(argv[i], "--shots") && i + 1 < argc) opt_shot_dir = argv[++i];
         else if (!strcmp(argv[i], "--shot-ms") && i + 1 < argc) opt_shot_ms = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--script") && i + 1 < argc) opt_script = argv[++i];
@@ -275,6 +278,7 @@ int main(int argc, char **argv)
     dispatch_init();
     dpmi_init();
     dos_init(guest_argc, guest_argv);
+    user_data_init();
     video_init();
     input_init();
     platform_init();

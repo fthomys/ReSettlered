@@ -24,13 +24,11 @@ static SDL_Mutex *lock;
 void settings_load(void)
 {
     lock = SDL_CreateMutex();
-    if (opt_headless)
-        return;
-    char *dir = SDL_GetPrefPath("", "ReSettlered");
+    /* headless runs without --user-dir keep settings in memory */
+    const char *dir = user_dir();
     if (!dir)
         return;
     snprintf(path, sizeof path, "%ssettings.ini", dir);
-    SDL_free(dir);
     FILE *f = fopen(path, "r");
     if (!f)
         return;

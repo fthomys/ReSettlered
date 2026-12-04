@@ -119,9 +119,12 @@ build/resettlered -g $GAME --headless --nosound --shots /tmp/shots \
     --script tests/scripts/free-game.txt
 ```
 
-Menu clicks change the game's settings files in `SAVE\` (the resolution
-buttons write `RES.DAT` and `S2R_RES.TXT`). Run scripts that click settings
-on a copy of the game directory.
+Headless runs do not touch the player's data folder: without
+`--user-dir` the game writes into the game directory as in DOS (the
+resolution buttons write `SAVE\RES.DAT` and `S2R_RES.TXT`, every start
+`DATA\REMAP.DAT`) and settings stay in memory. Run scripts that click
+settings either on a copy of the game directory or with `--user-dir` set
+to a scratch folder, which also tests the data folder itself.
 
 ### Temporary debug mods
 

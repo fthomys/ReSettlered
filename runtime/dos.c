@@ -102,23 +102,45 @@ static bool hidden_file(const char *dos)
     return !strcasecmp(base, "DIG.INI") || !strcasecmp(base, "MDI.INI");
 }
 
-/* Directories that do not live in the game directory but show up in its
- * root under a DOS name, for files that come with ReSettlered. */
+/* Paths of the game directory that live elsewhere: what ReSettlered
+ * brings (its maps) and what the game writes (kept in the player's data
+ * folder, runtime/userdata.c). A mount is a directory or a file. */
 typedef struct {
-    char name[16];
+    char path[64];
+    char *comp[8];
+    int n;
     char host[1024];
 } Mount;
-static Mount mounts[4];
+static Mount mounts[16];
 static int nmounts;
 
-void dos_mount(const char *name, const char *host)
+void dos_mount(const char *path, const char *host)
 {
     if (nmounts == (int)(sizeof mounts / sizeof mounts[0]))
         fatal("too many DOS mounts");
     Mount *m = &mounts[nmounts++];
-    snprintf(m->name, sizeof m->name, "%s", name);
+    snprintf(m->path, sizeof m->path, "%s", path);
     snprintf(m->host, sizeof m->host, "%s", host);
-    INFO("DOS directory %s is %s", name, host);
+    m->n = 0;
+    for (char *tok = strtok(m->path, "\\/"); tok && m->n < 8; tok = strtok(NULL, "\\/"))
+        m->comp[m->n++] = tok;
+    INFO("%s is %s", path, host);
+}
+
+/* The mount a path's first components name, and how many they are */
+static const Mount *find_mount(char **comp, int n)
+{
+    for (int m = 0; m < nmounts; m++) {
+        const Mount *mt = &mounts[m];
+        if (mt->n == 0 || mt->n > n)
+            continue;
+        int i = 0;
+        while (i < mt->n && !strcasecmp(comp[i], mt->comp[i]))
+            i++;
+        if (i == mt->n)
+            return mt;
+    }
+    return NULL;
 }
 
 bool dos_to_host(const char *dos, char *host, size_t hostsz, bool must_exist)
@@ -162,11 +184,11 @@ bool dos_to_host(const char *dos, char *host, size_t hostsz, bool must_exist)
         }
         char cur[1024];
         snprintf(cur, sizeof cur, "%s", game_dir);
-        for (int m = 0; m < nmounts && attempt == 0; m++)
-            if (n > 0 && !strcasecmp(comp[0], mounts[m].name)) {
-                snprintf(cur, sizeof cur, "%s", mounts[m].host);
-                first = 1;
-            }
+        const Mount *mt = attempt == 0 ? find_mount(comp, n) : NULL;
+        if (mt) {
+            snprintf(cur, sizeof cur, "%s", mt->host);
+            first = mt->n;
+        }
         bool ok = true;
         for (int i = first; i < n; i++) {
             char real[256];

@@ -1,0 +1,125 @@
+/* The player's data folder.
+ *
+ * DOS games write into their own directory: saved games, the chosen
+ * resolution and campaign progress in SAVE\, and some files they rebuild
+ * at every start. A game directory then changes with every session, and
+ * one that is read-only (a package, a shared install) cannot be played.
+ * Here everything the game writes goes to the player's data folder, the
+ * one SDL names for the platform (~/.local/share/ReSettlered on Linux,
+ * Application Support on macOS, AppData on Windows), in a folder per game
+ * version, since saved games of one build may not suit another. The config
+ * says what that is (image_save_dir, image_user_files); the game
+ * directory is then only read.
+ *
+ * On the first start the save directory is filled from the game's own, so
+ * existing saved games and the campaign progress come along; GOG's
+ * installer keeps that folder elsewhere, hence a list of places. The
+ * game directory keeps its copy. */
+#include <stdio.h>
+#include <string.h>
+
+#include <SDL3/SDL.h>
+
+#include "image.h"
+#include "rt.h"
+
+const char *opt_user_dir;
+
+const char *user_dir(void)
+{
+    static char base[1024];
+    if (base[0])
+        return base;
+    if (opt_user_dir) {
+        snprintf(base, sizeof base, "%s/", opt_user_dir);
+    } else if (opt_headless) {
+        return NULL;
+    } else {
+        char *pref = SDL_GetPrefPath("", "ReSettlered");
+        if (!pref)
+            return NULL;
+        snprintf(base, sizeof base, "%s", pref);
+        SDL_free(pref);
+    }
+    if (!SDL_CreateDirectory(base)) {
+        WARN("cannot create %s: %s", base, SDL_GetError());
+        base[0] = 0;
+        return NULL;
+    }
+    return base;
+}
+
+typedef struct {
+    const char *to;
+    int files;
+} Copy;
+
+static SDL_EnumerationResult copy_one(void *data, const char *dir, const char *name)
+{
+    Copy *c = data;
+    char from[1024], to[1024];
+    snprintf(from, sizeof from, "%s%s", dir, name);
+    snprintf(to, sizeof to, "%s/%s", c->to, name);
+    SDL_PathInfo info;
+    if (SDL_GetPathInfo(from, &info) && info.type == SDL_PATHTYPE_FILE) {
+        if (SDL_CopyFile(from, to))
+            c->files++;
+        else
+            WARN("cannot copy %s to %s: %s", from, to, SDL_GetError());
+    }
+    return SDL_ENUM_CONTINUE;
+}
+
+/* A new save directory gets the files of the first place that exists */
+static void fill_save_dir(const char *save)
+{
+    for (const char *const *p = image_save_from; *p; p++) {
+        char from[1024];
+        SDL_PathInfo info;
+        if (!dos_to_host(*p, from, sizeof from, true) || !SDL_GetPathInfo(from, &info)
+            || info.type != SDL_PATHTYPE_DIRECTORY)
+            continue;
+        Copy c = {save, 0};
+        SDL_EnumerateDirectory(from, copy_one, &c);
+        INFO("filled %s with %d files from %s", save, c.files, from);
+        return;
+    }
+    WARN("no save directory in the game directory to fill %s from", save);
+}
+
+void user_data_init(void)
+{
+    if (!image_user_dir[0])
+        return;
+    const char *base = user_dir();
+    if (!base) {
+        INFO("headless without --user-dir: the game writes into its own directory");
+        return;
+    }
+    char dir[1024];
+    snprintf(dir, sizeof dir, "%s%s", base, image_user_dir);
+    if (!SDL_CreateDirectory(dir)) {
+        WARN("cannot create %s: %s; the game writes into its own directory", dir, SDL_GetError());
+        return;
+    }
+    if (image_save_dir[0]) {
+        char save[1536];
+        snprintf(save, sizeof save, "%s/%s", dir, image_save_dir);
+        SDL_PathInfo info;
+        if (!SDL_GetPathInfo(save, &info)) {
+            if (!SDL_CreateDirectory(save)) {
+                WARN("cannot create %s: %s", save, SDL_GetError());
+                return;
+            }
+            fill_save_dir(save);
+        }
+        dos_mount(image_save_dir, save);
+    }
+    for (const char *const *f = image_user_files; *f; f++) {
+        const char *name = strrchr(*f, '\\');
+        name = name ? name + 1 : *f;
+        char host[1536];
+        snprintf(host, sizeof host, "%s/%s", dir, name);
+        dos_mount(*f, host);
+    }
+}

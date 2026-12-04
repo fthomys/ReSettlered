@@ -132,9 +132,18 @@ void dos_int21(Regs *r);
 /* Host path of a DOS path in the game directory, matched case-insensitively.
  * With must_exist false only the directories have to exist. */
 bool dos_to_host(const char *dos, char *host, size_t hostsz, bool must_exist);
-/* Show the host directory `host` as the DOS directory `name` in the game
- * directory's root (one path component, at most 15 characters) */
-void dos_mount(const char *name, const char *host);
+/* Let the DOS path `path` below the game directory (a directory or a
+ * file, such as "SAVE" or "DATA\REMAP.DAT") stand for the host path `host` */
+void dos_mount(const char *path, const char *host);
+
+/* runtime/userdata.c: the player's data folder for ReSettlered, ending in
+ * a slash (SDL's pref path, or --user-dir); NULL when headless without
+ * --user-dir, so tests do not touch it */
+extern const char *opt_user_dir;
+const char *user_dir(void);
+/* Mounts what the game writes (config "user_data") into the data folder,
+ * filling a new save directory from the game's own */
+void user_data_init(void);
 void dos_int2f(Regs *r);
 
 /* video.c */

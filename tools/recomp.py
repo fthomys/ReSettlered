@@ -217,6 +217,16 @@ def main():
     # game-specific addresses the runtime uses for better integration
     mouse_xy = parse_int(cfg['mouse_xy']) if 'mouse_xy' in cfg else 0
     img += [f'const uint32_t game_mouse_xy = {mouse_xy:#x}u;', '']
+    # what the game writes, kept in the player's data folder (runtime/userdata.c)
+    ud = cfg.get('user_data', {})
+    def c_str(s):
+        return '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"'
+    def c_list(name, items):
+        return [f'const char *const {name}[] = {{'] + [f'    {c_str(i)},' for i in items] + ['    0,', '};']
+    img += [f'const char image_user_dir[] = {c_str(ud.get("dir", ""))};']
+    img += [f'const char image_save_dir[] = {c_str(ud.get("save", ""))};']
+    img += c_list('image_save_from', ud.get('save_from', []))
+    img += c_list('image_user_files', ud.get('files', [])) + ['']
     write_if_changed(os.path.join(args.out, 'image.c'), '\n'.join(img))
     write_if_changed(os.path.join(args.out, 'imagedata.S'),
                      '    .section .rodata\n    .balign 16\n    .globl image_data\n'

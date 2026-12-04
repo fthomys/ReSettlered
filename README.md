@@ -67,8 +67,8 @@ build/en/resettlered -g /path/to/english/settlers2
 ```
 
 The GOG installer (unpacked with `innoextract`, for example) puts the
-game's `SAVE` folder under `__support/save/SAVE`. The game stops at
-start without it, so copy that folder next to `S2.EXE` for now.
+game's `SAVE` folder under `__support/save/SAVE`; ReSettlered takes it
+from there on the first start (see below).
 
 ## Running
 
@@ -90,14 +90,32 @@ build/resettlered -g /path/to/settlers2
 | `--shots DIR` | where PrintScreen saves PNG screenshots (default: `Pictures/ReSettlered`) |
 | `--headless` | no window, for automated tests |
 | `--script FILE` | timed input (mouse, clicks, keys, screenshots); format in `runtime/platform_sdl.c` |
+| `--user-dir DIR` | data folder for saved games and settings instead of the platform's |
 | `-- ARGS` | passed to the game as its command line |
 
 Alt+Enter switches between a window and borderless fullscreen at the
-desktop resolution. This and the other choices of the ReSettlered page are
-kept in `settings.ini` in the per-user data folder
-(`~/.local/share/ReSettlered/` on Linux). PrintScreen saves a screenshot to
-`Pictures/ReSettlered/`. Save games are written to `SAVE/` inside the game
-directory, as in DOS.
+desktop resolution. PrintScreen saves a screenshot to
+`Pictures/ReSettlered/`.
+
+### Saved games and settings
+
+ReSettlered only reads the game directory. Everything that changes lives
+in the player's data folder: `~/.local/share/ReSettlered/` on Linux,
+`~/Library/Application Support/ReSettlered/` on macOS, the AppData
+folder on Windows (`--user-dir` picks another one):
+
+| Path | What |
+|---|---|
+| `settings.ini` | the choices of the ReSettlered page, fullscreen, zoom level |
+| `s2_v151/SAVE/` | the German game's saved games, campaign progress and resolution |
+| `s2_v151_en/`, `s2_v151_gog/` | the same for the English and GOG builds |
+| `s2_v151/REMAP.DAT`, `HEAP.LOG`, `SYSTEM.LOG` | a colour table the game rebuilds at every start, and its error logs |
+
+On the first start of a version its `SAVE` folder is filled from the game
+directory's (for GOG from `__support/save/SAVE`), so saved games and
+campaign progress come along; the game directory keeps its copy. Each
+version has its own folder: whether saved games carry over between builds
+is not tested. Which paths go there is set in the config (`user_data`).
 
 ### Sound and music
 

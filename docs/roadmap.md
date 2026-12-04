@@ -11,7 +11,8 @@ What is open, roughly in the order the owner asked for it.
 - **Name and main menu line**: done. The project is called ReSettlered;
   `patches/s2/name.c` adds "ReSettlered - Linux x86-64 - <git
   revision>" flush left above the copyright line of the main menu. Binary
-  `build/resettlered`, settings in `~/.local/share/ReSettlered/`.
+  `build/resettlered`, settings and saved games in the player's data
+  folder (`~/.local/share/ReSettlered/` on Linux).
 - **ReSettlered page**: done. Options has a "ReSettlered" button that
   opens a page in the game's style with game speed, fullscreen, sharp or
   smooth scaling, keyboard scrolling and its speed, middle-button dragging,
@@ -45,14 +46,11 @@ What is open, roughly in the order the owner asked for it.
 - **ReSettlered maps**: done. `maps/` holds maps that come with
   ReSettlered (Korobo by the owner, 7 players, with harbour sites), and
   the map chooser lists them under a "ReSettlered" button (`maps.c`).
-- **Saves and settings outside the game folder** (asked for; after the
-  ships). The game writes its saved games, `RES.DAT` and `S2R_RES.TXT`
-  into `SAVE\` of the game directory. They should go to the player's data
-  folder instead: `~/.local/share/ReSettlered`
-  on Linux, Application Support on macOS, the matching folder on Windows,
-  one subfolder per game version. `dos.c` would map `SAVE\` there and fill
-  it from the game's own `SAVE\` (or GOG's `__support/save/SAVE`) on the
-  first start, which also removes the copying step for GOG.
+- **Saves and settings outside the game folder**: done. The game
+  directory is only read; saved games, the game's settings and the files
+  it rebuilds live in the player's data folder (SDL's pref path, a folder
+  per version, `runtime/userdata.c`, config `user_data`), filled from the
+  game's `SAVE` (or GOG's `__support/save/SAVE`) on the first start.
 - **Gameplay mods** that can be switched on on the ReSettlered page; the
   original rules stay the default.
 - **Fixes for known bugs of 1.51**, once they are collected.
