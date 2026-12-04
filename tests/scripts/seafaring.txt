@@ -1,0 +1,25 @@
+# ReSettlered page: switch "Seefahrt im freien Spiel" on, then start a free
+# game on the first map. Run with -v: the log says how many harbour sites
+# the map got (8 on "Der Ring") and that the ship pictures were loaded;
+# sites.png shows the building sites (Space), harbour sites with an anchor.
+3.0 mouse 320 240
+3.5 click 320 240
+5.5 mouse 160 300
+6.0 click 160 300
+7.5 mouse 320 380
+8.0 click 320 380
+9.0 mouse 320 284
+9.5 click 320 284
+10.5 shot page
+11.0 mouse 320 450
+11.5 click 320 450
+12.5 mouse 320 450
+13.0 click 320 450
+14.5 mouse 160 270
+15.0 click 160 270
+17.0 mouse 125 423
+17.5 click 125 423
+23.0 mouse 700 500
+23.5 key 39
+24.5 shot sites
+25.0 quit

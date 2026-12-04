@@ -226,6 +226,7 @@ MOD_REPLACE(FN_MAP_DRAW)
         cur = saved;
         return;
     }
+    seafaring_frame();
     View *v = find(EAX, true);
     update_geometry(v);
     if (v->w > 0)

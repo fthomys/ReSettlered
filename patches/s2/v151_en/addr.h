@@ -37,6 +37,11 @@
 #define FN_FRAME_PICTURES   00491702    /* picks the frame pictures for the screen */
 #define FN_TEXT_WIDTH       00494b4c    /* width of a string in a font */
 
+/* Seafaring (seafaring.c) */
+#define FN_MAP_LOAD         0041463d    /* loads the map of a new game from MAP_FILE */
+#define FN_BUILDING_WINDOW  0045633b    /* builds a building's window */
+#define FN_ARCHIVE_LOAD     004815bb    /* loads a picture archive, file name in EAX */
+
 /* Return addresses that tell callers apart */
 #define RET_STARTUP_MAX     0x41042fu   /* FN_RES_MAX after reading RES.DAT */
 #define RET_MENU_MAX        0x460cd6u   /* FN_RES_MAX building the resolution menu */
@@ -53,5 +58,20 @@
 #define SCREEN              0x6189f4u   /* screen object: int16 width at +4, height at +6 */
 #define FRAME_SIZE          0x618b08u   /* byte: 0-3 for the 640/800/1024/1280 pictures */
 #define FONTS               0x618b14u   /* font objects by number */
+
+/* Game, map and graphics (seafaring.c) */
+#define GAME_TYPE           0x5f7c5eu   /* word: 0 free game, 1 Roman campaign, 2 probably the world campaign */
+#define MAP_FILE            0x5f7db5u   /* file name of the map being loaded */
+#define MAP_AREAS           0x601320u   /* 250 areas of 9 bytes: type (1 land, 2 water), x, y, size */
+#define MAP_WIDTH           0x618adcu   /* word: nodes per row */
+#define MAP_HEIGHT          0x618adau   /* word: rows */
+#define LAYER_QUALITY       0x618aa8u   /* pointer: building quality per node (& 7 == 4: castle) */
+#define LAYER_AREA          0x618ac0u   /* pointer: area number per node */
+#define LAYER_TERRAIN       0x618ad4u   /* pointer: first terrain byte per node, 0x40 a harbour site */
+#define GRAPHICS            0x601222u   /* pointer: the graphics object of the game, ship archive at +0x140 */
+#define SHIP_GRAPHICS       0x60122au   /* pointer: the ship archive, 0 when not loaded */
+#define PICTURE_SET_Y       0x601270u   /* word: nonzero picks the Y set of pictures (BOOT_Y, MAP_n_Y) */
+#define SHIP_FILE_Y         0x5705c7u   /* "DATA\BOOT_Y.LST" */
+#define SHIP_FILE_Z         0x5705d7u   /* "DATA\BOOT_Z.LST" */
 
 #endif

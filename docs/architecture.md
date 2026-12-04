@@ -248,6 +248,7 @@ The patches:
 | `zoom.c` | Wheel zoom of the map view |
 | `camera.c`, `keys.c` | Keyboard scrolling and middle-button dragging; `keys.c` owns the game window's key handler |
 | `speed.c` | Game speed |
+| `seafaring.c` | Harbours and ships in free games: ship pictures always, the shipyard's button on maps with harbour sites, generated harbour sites when switched on |
 | `features.h` | What these files call in each other |
 
 ## Configuration (config/*.json)

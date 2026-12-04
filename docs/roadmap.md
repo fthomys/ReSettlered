@@ -35,25 +35,13 @@ What is open, roughly in the order the owner asked for it.
   resolution buttons follow the game's language (`LANGUAGE` in the
   address table), from one UTF-8 file per language (`patches/s2/lang_de.c`,
   `lang_en.c`), with English as the fallback.
-- **Ships and harbours in free games** (analysis done, see
-  [game-notes.md](game-notes.md#seafaring); implementation next, after
-  the owner's decisions below). Three things keep seafaring out of a free
-  game: free maps have no harbour sites, the ship graphics are loaded only
-  in the Roman campaign, and the shipyard's ships/boats button appears only
-  there. Plan:
-  1. Load the ship graphics in every game type (wrap 0x416518).
-  2. Show the shipyard's button in every game type (run the building
-     window 0x45633b with the game type reading 1; it checks the type only
-     for that button).
-  3. Give free maps harbour sites at load: castle sites next to open water,
-     spread out and capped at what the campaign maps have, unless the map
-     brings its own (maps from other editors may). The game checks the
-     coast itself before offering a harbour.
-  4. A switch on the ReSettlered page.
-
-  Open before step 3: the limits the README hints at (how many seas and
-  harbours the game's tables hold), so generated sites cannot overflow
-  them; and a longer test with a harbour, ships and an expedition.
+- **Ships and harbours in free games**: switchable on the ReSettlered
+  page ("Seefahrt im freien Spiel", off by default; `seafaring.c`). The
+  ship pictures are always loaded, the shipyard's ships/boats button shows
+  on maps with harbour sites, and with the switch on a new free game gets
+  generated harbour sites. Tested headless: sites appear and the harbour
+  is offered at one. Not yet tested in play: building a harbour and ships,
+  ships sailing between harbours, expeditions; the owner plays that.
 - **Saves and settings outside the game folder** (asked for; after the
   ships). The game writes its saved games, `RES.DAT` and `S2R_RES.TXT`
   into `SAVE\` of the game directory. They should go to the player's data

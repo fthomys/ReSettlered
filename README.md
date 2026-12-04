@@ -22,6 +22,7 @@ The repository holds no game files. You need your own copy.
 | Music, FM synthesis (AdLib/Sound Blaster sound) | works; the drivers are recompiled from the game's `DRIVERS/` |
 | Map zoom with the mouse wheel (100% to 600%) | works |
 | ReSettlered page: game speed, smooth camera, display and music settings | works |
+| Harbours and ships in free games | can be switched on; the harbour is offered, ships and expeditions are not tested in play yet |
 | Mods (C code that replaces or wraps game functions) | works, see [mods/README.md](mods/README.md) |
 | Map editor (S2EDIT.EXE) | not supported |
 | Linux | tested |
@@ -181,6 +182,7 @@ game's own style (`patches/s2/options.c`), in the game's language:
 | Middle button drags the map / Mittlere Maustaste zieht Karte | drag the map with the middle button |
 | Wheel zoom / Mausrad-Zoom | on, off |
 | Music (after a restart) / Musik (ab Neustart) | automatic, FM, General MIDI, off |
+| Seafaring in free games / Seefahrt im freien Spiel | off (default), on; see below |
 
 "Controls" ("Tastenbelegung") lists the keys. The texts are in one file
 per language, `patches/s2/lang_en.c` and `lang_de.c`; a text a language
@@ -195,6 +197,20 @@ while it is above 1x (`patches/s2/speed.c`). The original scrolls 96
 pixels per arrow key press; with "Move the map with keys" on, the arrows
 and W, A, S, D scroll smoothly instead and S no longer reaches the game
 (`patches/s2/camera.c`).
+
+### Seafaring in free games
+
+The game has harbours, ships and expeditions, but only in a few chapters
+of the Roman campaign: only those maps mark harbour sites, the ship
+pictures are loaded only there, and only there does the shipyard have its
+button to switch from boats to ships. `patches/s2/seafaring.c` always
+loads the ship pictures and gives the shipyard its button on any map with
+harbour sites, so maps that bring their own sites work in free games.
+With "Seafaring in free games" on, a new free game on a map without sites
+gets them where the campaign maps have theirs: castle sites whose
+neighbours are land, with open sea two steps away, at least 10 nodes
+apart and at most 32. Maps without such coast (Afrika, Grönland, several
+of the Mission CD maps) get none.
 
 ### Mods
 

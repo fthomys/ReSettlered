@@ -20,6 +20,7 @@ const char *const lang_de[L_COUNT] = {
     [L_WHEEL_ZOOM] = "Mausrad-Zoom",
     [L_MUSIC] = "Musik (ab Neustart)",
     [L_MUSIC_AUTO] = "Automatisch",
+    [L_SEAFARING] = "Seefahrt im freien Spiel",
     [L_KEY_SPEED] = "V: Spieltempo 1x, 2x, 4x",
     [L_KEY_ARROWS] = "Pfeiltasten, W A S D: Karte bewegen",
     [L_KEY_MIDDLE] = "Mittlere Maustaste ziehen: Karte bewegen",

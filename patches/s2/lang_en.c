@@ -25,6 +25,7 @@ const char *const lang_en[L_COUNT] = {
     [L_MUSIC_AUTO] = "Automatic",
     [L_MUSIC_FM] = "FM",
     [L_MUSIC_GM] = "General MIDI",
+    [L_SEAFARING] = "Seafaring in free games",
     [L_KEY_SPEED] = "V: game speed 1x, 2x, 4x",
     [L_KEY_ARROWS] = "Arrow keys, W A S D: move the map",
     [L_KEY_MIDDLE] = "Drag with the middle button: move the map",

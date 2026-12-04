@@ -35,6 +35,7 @@ typedef enum {
     L_MUSIC_AUTO,
     L_MUSIC_FM,
     L_MUSIC_GM,
+    L_SEAFARING,
     /* the key overview, one line each */
     L_KEY_SPEED,
     L_KEY_ARROWS,

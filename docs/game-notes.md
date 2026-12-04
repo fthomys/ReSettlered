@@ -242,7 +242,41 @@ the HQ picture of a mission (0x41a562).
 Tested in a free game (game type 0) with the chapter IV map in place of
 `KARTE01.WLD` and the ship graphics loaded: the anchor symbols show at the
 harbour sites, and at a coastal one the large buildings tab offers the
-harbour as a fifth building. The free game's own map list reads headers
+harbour as a fifth building.
+
+How the game checks a harbour site: the action window's list of
+buildings (0x45adf1) offers type 0x17 when 0x419b1d sees the mark at the
+clicked node; with the large tab that needs a castle site. It does not
+look for water, so a mark inland offers a harbour no ship can reach. The
+anchor symbol shows wherever a castle site has the mark. The building
+quality is recomputed when the game starts (a site next to the HQ's
+territory can drop from castle to flag), so a mark on a site that is no
+castle any more stays unused.
+
+The map's layers after loading, all `width * height` bytes, one per
+node (pointers set by 0x492ea1 from the map object, block i of the WLD
+file at +0xc + 4i): 0x618ae8 heights (block 0), 0x618aec first terrain
+(1), 0x618acc second terrain (2), 0x618ac0 building quality (8),
+0x618ad8 area numbers (13); width word 0x618af4, height 0x618af2. The
+header's area table (250 entries of 9 bytes: type 1 land or 2 water, x,
+y, size in nodes) is at 0x601338, the file name of the map being loaded
+at 0x5f7dd1. The 250 areas are the island limit the README mentions; the
+editor computes them, so every map has them.
+
+The 36 campaign sites share a pattern: castle site, all six neighbours
+in land areas, nodes of a water area two steps away (1 to 8 of them).
+`patches/s2/seafaring.c` generates sites by that rule (water area of at
+least 300 nodes, at least 2 such nodes, 10 nodes apart, at most 32); it
+finds 33 of the 36 campaign sites. Node neighbours: odd rows sit half a
+node to the right, so for (x, y) they are (x±1, y) and (x-1+o, y±1),
+(x+o, y±1) with o = y & 1. Maps wrap at the edges.
+
+GOG's build loads the ship pictures inline in the graphics object's
+constructor (0x415a5c there) instead of through 0x416518, so
+`seafaring.c` loads them itself the way the game does: the archive loader 0x4815eb with
+`DATA\BOOT_Z.LST` (or `BOOT_Y` when the word 0x60128a is set) into
+0x601244 and the graphics object (0x60123c) +0x140, which the game frees
+when the game ends. The free game's own map list reads headers
 with 0x415660; the game loads a map as an archive of blocks with
 0x41463d (`[0x601230]`).
 
