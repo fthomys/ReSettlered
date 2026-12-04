@@ -14,6 +14,14 @@
     }
   ],
   "noreturn": [],
+  "fixes": [
+    {
+      "addr": "0x4666c2",
+      "old": "b7",
+      "new": "bf",
+      "why": "Widget draw 0x4665f9: movzx eax, word [eax+0x12] then cmp eax, -1, so the 'none' index 0xFFFF never matches and 0xFFFF * 0x1b indexes the 27-byte table at [0x601d08] 1.7 MB too far (a text ID from garbage under DOS, a fault here; seen in the message window after a geologist report). movsx makes the -1 check work."
+    }
+  ],
   "notes": {
     "0x4a9064": "float formatting helper passed as pointer (mov edx, imm); its call tree falls into a powers-of-ten table",
     "mouse_xy": "int16 x, y of the game pointer (mouse object 0x61784f + 0x16); the game moves it 1 pixel per mickey from the int 33h handler SI/DI",

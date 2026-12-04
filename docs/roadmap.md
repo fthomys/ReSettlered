@@ -59,7 +59,12 @@ What is open, roughly in the order the owner asked for it.
   game's `SAVE` (or GOG's `__support/save/SAVE`) on the first start.
 - **Gameplay mods** that can be switched on on the ReSettlered page; the
   original rules stay the default.
-- **Fixes for known bugs of 1.51**, once they are collected.
+- **Fixes for known bugs of 1.51**: the config's `fixes` swap bytes of
+  the game before the recompile. First one: the message window read far
+  past a table for a "none" index (see [game-notes.md](game-notes.md#bugs-of-the-game)),
+  which crashed ReSettlered after a geologist's report. In the German
+  config only: the English and GOG addresses need `tools/addrmap.py` on a
+  machine with those files, and a test in play on all three.
 - **Discord presence**: done for Linux and Windows (application ID
   1578418827870347360). The Discord client's local socket, no SDK (the
   owner chose that: the SDKs are closed source and add nothing for a

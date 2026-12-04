@@ -431,6 +431,17 @@ German and English Gold Edition executables (1997).
 |---|---|
 | 0x630084-0x636084 | Per-scanline table of the landscape renderer, sized for 1024 lines. The config moves it to a new object at 0x700000 with room for 4608 lines (`relocate`, scale 6). Splitting it at referenced addresses broke the renderer, so it moves as one piece. |
 
+## Bugs of the game
+
+Under DOS/4GW every address below the end of memory reads something, so a
+wrong index only gave the game a wrong value. ReSettlered maps only what
+the game uses, and the same read faults. The config's `fixes` swap the
+bytes before the recompile.
+
+| Address | Bug | Fix |
+|---|---|---|
+| 0x4666c1 | Widget draw 0x4665f9 loads a 16-bit index with `movzx eax, word [eax+0x12]` and checks it with `cmp eax, -1`, which can never match: the "none" value 0xFFFF goes on as 0xFFFF * 0x1b into the table of 27-byte records at `[0x601d08]` (0x5fb00c) and reads 1.7 MB past it, for a text ID (`0xfa + word * 5`). Seen as a fault at guest 0x7aaff2 in the message window after a geologist's report. | `movsx` (0F B7 to 0F BF at 0x4666c2): 0xFFFF becomes -1 and the check skips the table, keeping the default text. German build only so far. |
+
 ## Sound (Miles AIL 3.03)
 
 AIL reads `DRIVERS\DIG.INI` and `DRIVERS\MDI.INI`, loads the named driver

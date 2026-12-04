@@ -137,6 +137,18 @@ def main():
                                           split=bool(r.get('split', False)))
         print(f'relocated {r["start"]}-{r["end"]} to {obj.base:#x} ({n} pieces, '
               f'{moved} references, x{r["scale"]})')
+    # Bugs of the game that DOS forgave: each entry swaps a few bytes before
+    # the analysis, checked against the bytes the fix expects to replace
+    for fx in cfg.get('fixes', []):
+        addr = parse_int(fx['addr'])
+        old, new = bytes.fromhex(fx['old']), bytes.fromhex(fx['new'])
+        if len(old) != len(new):
+            sys.exit(f'error: fix at {addr:#x} changes the length')
+        if le.read(addr, len(old)) != old:
+            sys.exit(f'error: fix at {addr:#x} expects {old.hex()}, the image has '
+                     f'{le.read(addr, len(old)).hex()}')
+        o = le.object_at(addr)
+        o.data[addr - o.base:addr - o.base + len(new)] = new
     extra = [parse_int(a) for a in cfg.get('extra_entries', [])]
     for r in cfg.get('extra_entry_ranges', []):
         start, count, stride = parse_int(r['start']), parse_int(r['count']), parse_int(r['stride'])

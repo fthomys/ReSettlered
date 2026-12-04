@@ -272,6 +272,7 @@ One file per supported executable, matched by sha256.
 | `mouse_xy` | Address of the game's pointer position |
 | `runtime_imm` | Instruction address → runtime variable for its immediate |
 | `relocate` | Tables moved to a larger object |
+| `fixes` | Bytes of the game swapped before the analysis (`addr`, `old`, `new`, `why`), for bugs DOS forgave; `recomp.py` stops if the image does not hold `old` there |
 | `patches` | Directory of C fixes for this executable |
 | `music_drivers` | Miles FM drivers to recompile from `DRIVERS/` |
 | `notes` | Why each entry exists |
