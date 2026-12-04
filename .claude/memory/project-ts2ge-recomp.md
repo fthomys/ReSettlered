@@ -5,7 +5,7 @@ metadata:
   type: project
 ---
 
-Goal: a static recompiler for "Die Siedler II Gold Edition" v1.51, played natively on Linux first, Windows and macOS later. S2.EXE is a Watcom C++32 DOS/4GW LE binary; supported: German (sha256 9af818e8…1392, config/s2_v151.json) and English UK (sha256 38ad44d1…7613, config/s2_v151_en.json).
+Goal: a static recompiler for "Die Siedler II Gold Edition" v1.51, played natively on Linux first, Windows and macOS later. S2.EXE is a Watcom C++32 DOS/4GW LE binary; supported: German (sha256 9af818e8…1392, config/s2_v151.json) English UK (sha256 38ad44d1…7613, config/s2_v151_en.json) and GOG's English US (sha256 2ca89f36…66d5, config/s2_v151_gog.json).
 
 **Hard requirement:** no DOSBox and no DOS emulation of any kind. Game code is recompiled to C; OS and hardware services (int 21h/31h/10h/33h, VGA ports) are answered by a native runtime on SDL.
 

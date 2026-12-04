@@ -225,7 +225,8 @@ is linked in.
 - `patches/s2/` holds fixes and features that come with the recompiler,
   selected by the config's `patches` key. They name game addresses only
   through the table the config's `patch_addresses` points to
-  (`patches/s2/v151_de/addr.h`, `v151_en/addr.h`), which the Makefile puts
+  (`patches/s2/v151_de/addr.h`, `v151_en/addr.h`, `v151_gog/addr.h`),
+  which the Makefile puts
   on the include path. `MOD_REPLACE(FN_MAP_DRAW)` works because the mod.h
   macros expand their argument before pasting it into `f_<address>`.
 

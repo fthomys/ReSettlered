@@ -236,6 +236,27 @@ pairs the two:
   are English ("Back", "Unlimited play"); text IDs and item numbers are
   the same.
 
+## The GOG build
+
+GOG sells the English (US) 1.51 with `S2.EXE` sha256 `2ca89f36...`, 4608
+bytes smaller than the others. It calls itself "The Settlers II Mission
+CD. V1.51. Copyright BlueByte 1996": an earlier build of 1.51 than the
+German and English Gold Edition executables (1997).
+
+- The code differs in small amounts in 58 places between 0x413202 and
+  0x4797d7 (German addresses) and ends up 0x4f0 bytes shorter; it has
+  4568 functions where the Gold builds have 4571.
+- The game window's key handler (0x443ffc) does not yet check the pause
+  word 0x601282 before most keys, so keys act during a pause, and lacks
+  the case for key code 0x19 with Alt, which calls 0x446d50 in the Gold
+  builds. V and the cheat's speed keys are the same.
+- The language word is at 0x601154 and starts at 0, as in the English
+  Gold build.
+- The main menu is laid out as in the English Gold build.
+- The GOG installer keeps the initial `SAVE` folder (with `MISSION.DAT`,
+  which the game needs at start) in `__support/save/SAVE`; GOG's DOSBox
+  setup puts it in place.
+
 ## Rendering
 
 | Address | What |

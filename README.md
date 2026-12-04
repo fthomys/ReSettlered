@@ -27,14 +27,15 @@ The repository holds no game files. You need your own copy.
 | Linux | tested |
 | macOS, Windows | not ported yet |
 
-Supported executables, both version 1.51 of the Gold Edition:
+Supported executables, all version 1.51 of the Gold Edition:
 
 | Version | `S2.EXE` sha256 | Config |
 |---|---|---|
 | German | `9af818e837b1b34db72fe2e055e54f111a5258465d347915835488ad73051392` | `config/s2_v151.json` |
 | English (UK) | `38ad44d1d10313f5527771cdf7a11aab6cc7eaecc35e2753f3995f1fe9137613` | `config/s2_v151_en.json` |
+| English (US), GOG | `2ca89f363618ff012e29d21d064e39f5b0980b63c93306941ff5232c2cf066d5` | `config/s2_v151_gog.json` |
 
-Every feature works in both. The texts on the ReSettlered pages are German
+Every feature works in all three. The texts on the ReSettlered pages are German
 so far. Other versions need their own config and address table, see
 [Adding a game version](#adding-a-game-version).
 
@@ -62,6 +63,10 @@ its own directories:
 make -j GAME=/path/to/english/settlers2 GEN=gen/en BUILD=build/en
 build/en/resettlered -g /path/to/english/settlers2
 ```
+
+The GOG installer (unpacked with `innoextract`, for example) puts the
+game's `SAVE` folder under `__support/save/SAVE`. The game stops at
+start without it, so copy that folder next to `S2.EXE` for now.
 
 ## Running
 
@@ -193,7 +198,8 @@ and after. [mods/README.md](mods/README.md) describes the interface;
 `examples/mods/video-log` is a small mod to start from. Fixes that come
 with the recompiler, such as the frame for modern resolutions, use the same
 interface and live in `patches/s2/`, with the game addresses they need in
-one table per version (`patches/s2/v151_de/addr.h`, `v151_en/addr.h`).
+one table per version (`patches/s2/v151_de/addr.h`, `v151_en/addr.h`,
+`v151_gog/addr.h`).
 
 ## How it works
 
@@ -236,8 +242,8 @@ calls them with the registers of the game's `int 66h` requests.
 A build of the game from the same sources (another language, for example)
 needs a config and an address table. `tools/addrmap.py` finds the
 addresses of the German 1.51 in the other executable and checks each one
-against the bytes at both places; the English config and table were made
-that way. The steps are in
+against the bytes at both places; the English and GOG configs and tables
+were made that way. The steps are in
 [docs/development.md](docs/development.md#supporting-another-game-version).
 
 ## Third-party code

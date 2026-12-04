@@ -24,23 +24,32 @@ What is open, roughly in the order the owner asked for it.
   ("Beobachtungsfenster") is another map view, which `zoom.c` enlarged on
   top of the game's own magnification. Only the game window's map view is
   zoomed now (`tests/scripts/observation-window.txt`).
-- **Second game version**: done. The English (UK) 1.51 runs with every
-  feature (`config/s2_v151_en.json`). The patches are shared
-  (`patches/s2/`) and take their addresses from one table per version;
-  `tools/addrmap.py` made the English table from the German one.
-  Builds for both versions live side by side (`GEN=gen/en BUILD=build/en`),
-  and a binary refuses the other version's game directory.
+- **Other game versions**: done. The English (UK) 1.51 and GOG's English
+  (US) 1.51 run with every feature (`config/s2_v151_en.json`,
+  `s2_v151_gog.json`). The patches are shared (`patches/s2/`) and take
+  their addresses from one table per version; `tools/addrmap.py` made the
+  English and GOG tables from the German one. Builds for each version
+  live side by side (`GEN=gen/en BUILD=build/en`), and a binary refuses
+  another version's game directory.
+- **German and English texts** (next). The ReSettlered texts follow the
+  game's language (`LANGUAGE` in the address table: 1 German, else
+  English), with English as the fallback, from one table per language.
+  Since the English builds run, their players see German texts on the
+  ReSettlered pages and in the added resolution buttons ("1920*1080
+  Pixel").
 - **Ships and harbours in free games** (analysis asked for). The owner
   sees the shipyard build only small boats in a free game, while large
   ships and harbours seem to be campaign-only. Find what decides it
   (harbour sites on the map, the shipyard's mode, a campaign flag) and
   enable seafaring in free games if the game allows it.
-- **German and English texts.** The ReSettlered texts follow the game's
-  language (`LANGUAGE` in the address table: 1 German, else English), with
-  English as the fallback, from one table per language. Since the English
-  build runs, its players see German texts on the ReSettlered pages and in
-  the added resolution buttons ("1920*1080 Pixel"), so this matters more
-  now.
+- **Saves and settings outside the game folder** (asked for; after the
+  ships). The game writes its saved games, `RES.DAT` and `S2R_RES.TXT`
+  into `SAVE\` of the game directory. They should go to the player's data
+  folder instead: `~/.local/share/ReSettlered`
+  on Linux, Application Support on macOS, the matching folder on Windows,
+  one subfolder per game version. `dos.c` would map `SAVE\` there and fill
+  it from the game's own `SAVE\` (or GOG's `__support/save/SAVE`) on the
+  first start, which also removes the copying step for GOG.
 - **Gameplay mods** that can be switched on on the ReSettlered page; the
   original rules stay the default.
 - **Fixes for known bugs of 1.51**, once they are collected.

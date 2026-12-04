@@ -169,7 +169,7 @@ which is how the FM and General MIDI paths were compared.
 
 ## Supporting another game version
 
-The English 1.51 was added this way. Builds of the game from the same
+The English (UK) and GOG builds of 1.51 were added this way. Builds of the game from the same
 sources keep the code and differ in where things are, so the work is
 finding addresses, not rewriting patches.
 

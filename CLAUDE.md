@@ -1,6 +1,6 @@
 # ReSettlered
 
-Static recompiler for Die Siedler II Gold (1.51, German and English
+Static recompiler for Die Siedler II Gold (1.51: German, English and GOG
 `S2.EXE`, Watcom C++ under DOS/4GW): the game's x86 code is translated to C
 before the build and linked with a native SDL3 runtime. Start with
 `docs/README.md`.
@@ -28,7 +28,7 @@ The files linked there are the project memory carried between machines
 - Game-specific addresses go into `config/<version>.json` or
   `patches/s2/<version>/addr.h`, never into `runtime/` or the patch code.
   A new address goes into every version's table (map it with
-  `tools/addrmap.py`), and patch changes are tested on both versions.
+  `tools/addrmap.py`), and patch changes are tested on every version.
   Addresses in docs and comments are the German 1.51's. New findings
   about the game go into `docs/game-notes.md`.
 - Keep `docs/`, `README.md`, this file and `.claude/` up to date with
@@ -45,12 +45,20 @@ build/resettlered -g orig --headless --nosound --shots /tmp/s \
     --script tests/scripts/free-game.txt          # headless check with screenshots
 tools/peek.py 0x5fd7cc 40 --width 20               # bytes of the image at a guest address
 make -j GAME=orig-theotherversion/Settlr2G/SETTLER2 GEN=gen/en BUILD=build/en
+make -j GAME=orig-gog/extracted GEN=gen/gog BUILD=build/gog
 .venv/bin/python tools/addrmap.py orig/S2.EXE orig-theotherversion/Settlr2G/SETTLER2/S2.EXE 0x5f7928
 ```
 
-The game directories used for testing are `orig/` (German 1.51) and
-`orig-theotherversion/Settlr2G/SETTLER2/` (English 1.51; the `Settlr2G/`
-level above it is another copy of the German one), both ignored by git.
+The game directories used for testing, all ignored by git:
+
+| Directory | Game |
+|---|---|
+| `orig/` | German 1.51 |
+| `orig-theotherversion/Settlr2G/SETTLER2/` | English (UK) 1.51; the `Settlr2G/` level above it is another German copy |
+| `orig-unknown/Settlr2G/SETTLER2/` | the same English (UK) 1.51 again |
+| `orig-gog/extracted/` | GOG's English (US) 1.51, unpacked from the installer; has no `SAVE/` (it is in `__support/save/SAVE`) |
+
 Scripts that click settings change files in their `SAVE/`; use a copy of
-the game directory for those. Look at screenshots before calling a visual change
+the game directory for those. Patch changes are tested on all three
+versions. Look at screenshots before calling a visual change
 done.
