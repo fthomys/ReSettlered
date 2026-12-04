@@ -24,7 +24,7 @@ static void built(uint32_t page, int number)
     if (number != PAGE_MAIN)
         return;
     EAX = TEXT_COPYRIGHT;
-    MOD_CALL(004508a8);
+    MOD_CALL(FN_TEXT);
     int theirs = menu_text_width(EAX, STYLE_TEXT);
     int ours = menu_text_width(text, STYLE_TEXT);
     int x = LINE_X, w = LINE_W;

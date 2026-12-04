@@ -1,0 +1,47 @@
+{
+  "comment": "Settlers II Gold Edition 1.51 (English / UK), S2.EXE. Same sources as the German 1.51; addresses found with tools/addrmap.py from config/s2_v151.json.",
+  "sha256": "38ad44d1d10313f5527771cdf7a11aab6cc7eaecc35e2753f3995f1fe9137613",
+  "delta": "0x400000",
+  "extra_entries": [
+    "0x4a9034"
+  ],
+  "extra_entry_ranges": [
+    {
+      "comment": "int386 helper: 256 'int N; ret' stubs",
+      "start": "0x4a885a",
+      "count": 256,
+      "stride": 3
+    }
+  ],
+  "noreturn": [],
+  "notes": {
+    "mouse_xy": "int16 x, y of the game pointer (mouse object 0x617837 + 0x16); the game moves it 1 pixel per mickey from the int 33h handler SI/DI",
+    "runtime_imm": "0x490ccc maps the VESA mode to the screen size. Its mode 0x107 entry (1280x1024: mov ecx,0x500 / push 0x400), which the game never offers, reads the size from the runtime instead; patches/s2/resolution.c puts modern sizes into the resolution menu on top of it.",
+    "relocate": "The landscape renderer (object 3, 0x4d0000) fills one 32-byte record per screen line at 0x630084 (mov edi, 0x630084), room for 768 lines. Moved as one block to a 6x copy (4608 lines) so taller resolutions do not overwrite the variables behind it.",
+    "patches": "C fixes and features written with runtime/mod.h, shared by every version that has an address table (patch_addresses, patches/s2/<version>/addr.h)",
+    "music_drivers": "Miles FM drivers recompiled from DRIVERS/ for FM music; they drive the OPL chip core in runtime/opl.c. ADLIBG.MDI is left out: it looks for the AdLib Gold control chip, which opl.c does not model, so that setting falls back to General MIDI.",
+    "0x4a9034": "float formatting helper passed as pointer (mov edx, imm); its call tree falls into a powers-of-ten table"
+  },
+  "mouse_xy": "0x61784d",
+  "runtime_imm": {
+    "0x490d0a": "video_custom_w",
+    "0x490d05": "video_custom_h"
+  },
+  "relocate": [
+    {
+      "start": "0x630084",
+      "end": "0x636084",
+      "scale": "6",
+      "new_base": "0x700000"
+    }
+  ],
+  "patches": "patches/s2",
+  "patch_addresses": "patches/s2/v151_en",
+  "music_drivers": [
+    "SBPRO2.MDI",
+    "OPL3.MDI",
+    "ADLIB.MDI",
+    "SBPRO1.MDI",
+    "SBLASTER.MDI"
+  ]
+}

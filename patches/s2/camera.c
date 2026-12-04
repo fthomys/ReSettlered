@@ -60,7 +60,7 @@ static void scroll(uint32_t window, int dx, int dy)
     EAX = window;
     EDX = (uint32_t)dx;
     EBX = (uint32_t)dy;
-    MOD_CALL(004491ac);
+    MOD_CALL(FN_MAP_SCROLL);
     WW(window + 0x39, 1);   /* render again */
 }
 

@@ -1,8 +1,9 @@
 # ReSettlered
 
-Static recompiler for Die Siedler II Gold (German 1.51, `S2.EXE`, Watcom
-C++ under DOS/4GW): the game's x86 code is translated to C before the build
-and linked with a native SDL3 runtime. Start with `docs/README.md`.
+Static recompiler for Die Siedler II Gold (1.51, German and English
+`S2.EXE`, Watcom C++ under DOS/4GW): the game's x86 code is translated to C
+before the build and linked with a native SDL3 runtime. Start with
+`docs/README.md`.
 
 @.claude/memory/MEMORY.md
 
@@ -25,8 +26,11 @@ The files linked there are the project memory carried between machines
   `antislop-copywriting` skills (mode DURING) if you have them. Comments
   explain why, not what. No em dashes anywhere.
 - Game-specific addresses go into `config/<version>.json` or
-  `patches/<version>/`, never into `runtime/`. New findings about the game
-  go into `docs/game-notes.md`.
+  `patches/s2/<version>/addr.h`, never into `runtime/` or the patch code.
+  A new address goes into every version's table (map it with
+  `tools/addrmap.py`), and patch changes are tested on both versions.
+  Addresses in docs and comments are the German 1.51's. New findings
+  about the game go into `docs/game-notes.md`.
 - Keep `docs/`, `README.md`, this file and `.claude/` up to date with
   every change, in the same commit as the change: new features, options,
   files, findings, decisions and the state in `.claude/memory/`. A change
@@ -40,9 +44,13 @@ make run GAME=orig
 build/resettlered -g orig --headless --nosound --shots /tmp/s \
     --script tests/scripts/free-game.txt          # headless check with screenshots
 tools/peek.py 0x5fd7cc 40 --width 20               # bytes of the image at a guest address
+make -j GAME=orig-theotherversion/Settlr2G/SETTLER2 GEN=gen/en BUILD=build/en
+.venv/bin/python tools/addrmap.py orig/S2.EXE orig-theotherversion/Settlr2G/SETTLER2/S2.EXE 0x5f7928
 ```
 
-The game directory used for testing is `orig/` (ignored by git). Scripts
-that click settings change files in `orig/SAVE/`; use a copy of the game
-directory for those. Look at screenshots before calling a visual change
+The game directories used for testing are `orig/` (German 1.51) and
+`orig-theotherversion/Settlr2G/SETTLER2/` (English 1.51; the `Settlr2G/`
+level above it is another copy of the German one), both ignored by git.
+Scripts that click settings change files in their `SAVE/`; use a copy of
+the game directory for those. Look at screenshots before calling a visual change
 done.

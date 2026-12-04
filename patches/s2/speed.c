@@ -8,7 +8,6 @@
  * offers the same values, and the choice is kept in settings.ini. */
 #include "features.h"
 
-#define SPEED       0x5f7928u   /* word */
 #define KEY_V       0x2f
 
 static const int steps[] = {1, 2, 4};

@@ -5,10 +5,14 @@
 #
 # GAME must contain S2.EXE and the game data (DATA/, GFX/, ...). Nothing
 # from the game is part of this repository.
+#
+# The binary holds the code of one S2.EXE. To keep builds of two game
+# versions side by side, give the second its own directories:
+#   make GAME=orig-en GEN=gen/en BUILD=build/en
 
 GAME ?= orig
-GEN := gen
-BUILD := build
+GEN ?= gen
+BUILD ?= build
 BIN := $(BUILD)/resettlered
 
 PYTHON ?= python3
@@ -84,8 +88,15 @@ $(VENV_STAMP):
 	$(VENV)/bin/pip install --quiet capstone
 	touch $@
 
+# Which S2.EXE gen/ was made from. An executable from another directory may
+# be older than gen/, so its date alone would not trigger a new recompile.
+GAME_STAMP := $(GEN)/game.path
+$(GAME_STAMP): FORCE
+	@mkdir -p $(GEN)
+	@echo '$(abspath $(GAME_EXE))' | cmp -s - $@ || echo '$(abspath $(GAME_EXE))' > $@
+
 # Rebuilding files.mk makes GNU make restart with the new source list.
-$(GEN)/files.mk: $(VENV_STAMP) $(wildcard tools/*.py) $(wildcard config/*.json) $(GAME_EXE)
+$(GEN)/files.mk: $(VENV_STAMP) $(wildcard tools/*.py) $(wildcard config/*.json) $(GAME_EXE) $(GAME_STAMP)
 	@test -n "$(GAME_EXE)" || { echo "No S2.EXE in GAME=$(GAME). Run: make GAME=/path/to/settlers2"; exit 1; }
 	$(PY) tools/recomp.py $(GAME) -o $(GEN)
 
@@ -112,11 +123,11 @@ $(BUILD)/gen/%.o: $(GEN)/%.c | $(BUILD)/gen
 
 $(BUILD)/mods/%.o: mods/%.c $(GEN)/files.mk
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) $(WARN) -I$(GEN) -c -o $@ $<
+	$(CC) $(CFLAGS) $(WARN) -I$(GEN) $(if $(PATCH_ADDR),-I$(PATCH_ADDR)) -c -o $@ $<
 
 $(BUILD)/patches/%.o: patches/%.c $(GEN)/files.mk
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) $(WARN) -I$(GEN) -c -o $@ $<
+	$(CC) $(CFLAGS) $(WARN) -I$(GEN) $(if $(PATCH_ADDR),-I$(PATCH_ADDR)) -c -o $@ $<
 
 $(OPL_OBJ): third_party/nuked-opl3/opl3.c | $(BUILD)/third_party
 	$(CC) $(CFLAGS) -w -c -o $@ $<

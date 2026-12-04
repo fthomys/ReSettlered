@@ -4,7 +4,9 @@ What is known about `S2.EXE` with sha256
 `9af818e837b1b34db72fe2e055e54f111a5258465d347915835488ad73051392`.
 Addresses are after relocation by 0x400000, as in `gen/code_*.c`,
 `config/s2_v151.json` and `tools/peek.py`. Another executable has other
-addresses; the findings carry over, the numbers do not.
+addresses; the findings carry over, the numbers do not. For the English
+1.51 see [The English build](#the-english-build); the addresses the
+patches use are in `patches/s2/v151_de/addr.h` and `v151_en/addr.h`.
 
 ## Conventions of the code
 
@@ -60,7 +62,7 @@ The menu "Optionen > Bildschirm-Auflösung im Spiel":
 | 0xd4-0xd7 | Texts "640*480 Pixel" to "1280*1024 Pixel" in `DATA\TXT\ONGAME.GER` |
 | 0x188 | Format of the line "... Bytes alloziert. Maximale Auflösung: %s" |
 
-`patches/s2_v151/resolution.c` adds buttons with item IDs from 0x3a00
+`patches/s2/resolution.c` adds buttons with item IDs from 0x3a00
 (unused by the game) and maps them to item 0x2db9.
 
 ## Menu pages
@@ -80,8 +82,8 @@ The menu "Optionen > Bildschirm-Auflösung im Spiel":
 | 0x44e258 | Button from a descriptor (EDX), 0x23 bytes; descriptor layout as at 0x5fd7cc |
 
 The event handler 0x45ee7a returns 0 for items it handled. Text and item
-IDs from 0x3a00 are free: `patches/s2_v151/resolution.c` uses 0x3a00 up,
-`patches/s2_v151/options.c` 0x3b00 up, and page numbers from 12
+IDs from 0x3a00 are free: `patches/s2/resolution.c` uses 0x3a00 up,
+`patches/s2/options.c` 0x3b00 up, and page numbers from 12
 (`menu.h`). Texts are in code page 437 (ü 0x81, ö 0x94, ß 0xe1).
 
 On the main menu, text 0x163 ("© BlueByte 1997 - Deutsch - V1.51") is a
@@ -91,7 +93,7 @@ text widget at x 0, y 460, 270 wide, style 0. Text 0x164 ("Datiert am:
 rectangle (draw method 0x44fb50); the width comes from 0x494b7c, which
 adds up the glyph widths of the style's font (style table 0x5fc702, 34
 bytes per style, font number first; fonts at 0x618b2c).
-`patches/s2_v151/name.c` adds "ReSettlered - Linux x86-64 - <revision>" at y 440
+`patches/s2/name.c` adds "ReSettlered - Linux x86-64 - <revision>" at y 440
 with a rectangle exactly as wide as the text, starting where the copyright
 text starts.
 
@@ -112,7 +114,7 @@ The language is the word at 0x5f7924: 1 for German (`.GER` text files,
 
 In the original, V toggles the speed factor between 1 and 2; with the
 cheat on, Alt+1 to Alt+6 set 1, 2, 5, 10, 25 and 100.
-`patches/s2_v151/speed.c` makes V step through 1, 2 and 4.
+`patches/s2/speed.c` makes V step through 1, 2 and 4.
 
 ## The frame around the map
 
@@ -141,7 +143,7 @@ Pictures of class vtable 0x5cbd14 are run-length coded:
   blitter 0x550081 then reads the following rows in sequence. Offsets are
   16 bits, which limits a picture to about 64 KB.
 
-`patches/s2_v151/frame.c` builds masks for other sizes and replaces
+`patches/s2/frame.c` builds masks for other sizes and replaces
 0x4875dc for them with a 32-bit row table.
 
 ## The map view
@@ -162,7 +164,7 @@ at +0x18 and a pixel data object at +0x14 (vtable 0x5e7960, length at +4,
 data pointer at +9): the map is rendered into its own 8-bit buffer of the
 view's size.
 
-`patches/s2_v151/zoom.c` enlarges part of that buffer after 0x477388 and
+`patches/s2/zoom.c` enlarges part of that buffer after 0x477388 and
 moves the event positions back.
 
 ### Map views besides the main one
@@ -203,8 +205,36 @@ the mickeys; `--scroll-speed 33` makes it 1:1.
 
 Keys the game window uses: 1 to 6 with Alt (speed, with the cheat), Q,
 Y/Z, I, P, S, H, L, C, V, B, N, M, Space, F1, F2, F6 to F12, the arrows,
-End, Page Down and keypad 5. `patches/s2_v151/camera.c` keeps S and the
+End, Page Down and keypad 5. `patches/s2/camera.c` keeps S and the
 arrows from the game while keyboard scrolling is on.
+
+## The English build
+
+`S2.EXE` English (UK) 1.51, sha256 `38ad44d1...`, is built from the same
+sources as the German one and has the same size. `tools/addrmap.py`
+pairs the two:
+
+- Code up to 0x45fac6 is at the same addresses. From there to 0x4623c2
+  (the menu page builder and its helpers) the code is the same but laid
+  out differently: blocks in another order, other stack offsets. Behind
+  0x4623c2 everything is 0x30 bytes lower.
+- Data moves by 0x18, 0x1a or 0x1c bytes depending on the area, because
+  some strings and variables differ in length or place.
+- The language word: both builds read the command line options `DT`
+  ("Benutze deutsche Sprache.") and `ENG` ("Using english language.",
+  strings at 0x570004 and 0x570022) and support both languages. The
+  German build starts the word at 1 and keeps it in initialised data at
+  0x5f7924; the English one starts it at 0 and keeps it with the zeroed
+  variables at 0x601210. A few instructions read the word after it with
+  `mov eax, [0x5f7924]; sar eax, 16`, which is why addrmap.py could not
+  map 0x5f7924 on its own.
+- The English main menu shows text 0x154 ("The Settlers II Gold
+  Edition") in a widget at (0, 16, 320, 100) where the German one has its
+  logo, and has no date line (text 0x164). The copyright line is in the
+  same place.
+- Menu texts come from the game's own text files, so the game's buttons
+  are English ("Back", "Unlimited play"); text IDs and item numbers are
+  the same.
 
 ## Rendering
 

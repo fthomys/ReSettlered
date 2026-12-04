@@ -6,7 +6,7 @@
  * always returns 0, after handing the window's queue to 0x486f40. */
 #include "features.h"
 
-MOD_REPLACE(00443ffc)
+MOD_REPLACE(FN_GAME_KEY)
 {
     uint32_t game = EAX;
     int key = RB(EDX + 0xa);
@@ -15,11 +15,11 @@ MOD_REPLACE(00443ffc)
     cpu = saved;
     if (swallow) {
         EAX = game;
-        MOD_CALL(00486f40);
+        MOD_CALL(FN_WINDOW_QUEUE);
         EAX = 0;
         MOD_RETURN(0);
     }
     int before = speed_get();
-    MOD_ORIGINAL(00443ffc);
+    MOD_ORIGINAL(FN_GAME_KEY);
     speed_after_key(key, before);
 }

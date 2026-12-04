@@ -18,9 +18,21 @@ make GAME=/path/to/settlers2 run
 ```
 
 It prints a line for every screen mode the game switches to.
-`patches/s2_v151/frame.c`, which fits the map frame to any screen size, is
+`patches/s2/frame.c`, which fits the map frame to any screen size, is
 a larger example: it replaces three game functions and builds a picture in
 guest memory with `mod_alloc`.
+
+## Game versions
+
+Each build of the game has its functions and variables at its own
+addresses: 0x490c75 in the German 1.51 is 0x490c45 in the English one. A
+mod that writes addresses as digits works on one build only. To work on
+every supported build, include `addr.h` and use its names, as
+`examples/mods/video-log` does; `make` puts the table of the game being
+built on the include path (`patches/s2/<version>/addr.h`). An address the
+table lacks goes into every version's table; `tools/addrmap.py` finds it in
+the other builds (see [docs/development.md](../docs/development.md#supporting-another-game-version)).
+The addresses in the docs are the German 1.51's.
 
 ## Writing a mod
 
@@ -43,7 +55,7 @@ its first instruction, which is the place to change game data.
 
 `MOD_REPLACE(address)` replaces the game function at that address. Write the
 address as 8 hex digits without `0x`, as in the function names in
-`gen/funcs.h`. The replacement has to return to the game in one of two ways:
+`gen/funcs.h`, or as a name from `addr.h` (see [Game versions](#game-versions)). The replacement has to return to the game in one of two ways:
 
 | Macro | Effect |
 |---|---|

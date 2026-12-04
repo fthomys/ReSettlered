@@ -4,6 +4,7 @@
 #ifndef S2R_FEATURES_H
 #define S2R_FEATURES_H
 
+#include "addr.h"
 #include "mod.h"
 
 /* speed.c */

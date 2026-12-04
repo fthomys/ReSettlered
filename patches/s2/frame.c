@@ -18,13 +18,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "addr.h"
 #include "mod.h"
 
 MOD("frame", NULL);
 
-#define SCREEN         0x618a0cu    /* screen object: int16 width at +4, height at +6 */
-#define RES_INDEX      0x618b20u    /* byte: 0-3 for the 640/800/1024/1280 pictures */
-#define MASK_NAMES     0x5ff1b8u    /* 4 sizes x 3 names of 10 bytes, then msk12_1r */
 #define MASK_NAMES_END (MASK_NAMES + 13 * 10)
 
 /* Bitmap object: +0 vtable, +4/+6 position, +8/+10 size, +12 pixel data
@@ -249,27 +247,27 @@ static uint32_t fit(uint32_t name, uint32_t obj)
 /* Sets the picture size index from the screen width and loads the
  * corners; a width it does not know leaves the index alone. The 1024x768
  * pictures are the best start for fitting. */
-MOD_REPLACE(00491732)
+MOD_REPLACE(FN_FRAME_PICTURES)
 {
     uint32_t s = RD(SCREEN);
     int w = s ? (int16_t)RW(s + 4) : 640;
     if (w != 640 && w != 800 && w != 1024 && w != 1280)
-        WB(RES_INDEX, 2);
-    MOD_ORIGINAL(00491732);
+        WB(FRAME_SIZE, 2);
+    MOD_ORIGINAL(FN_FRAME_PICTURES);
 }
 
 /* Picture by name (EDX) from an archive (EAX) */
-MOD_REPLACE(0048efb5)
+MOD_REPLACE(FN_PICTURE)
 {
     uint32_t name = EDX;
-    MOD_ORIGINAL(0048efb5);
+    MOD_ORIGINAL(FN_PICTURE);
     if (name >= MASK_NAMES && name < MASK_NAMES_END && EAX)
         EAX = fit(name, EAX);
 }
 
 /* Row lookup of the run-length bitmap class: EAX = bitmap, DX = row,
  * returns a pointer to the row's data */
-MOD_REPLACE(004875dc)
+MOD_REPLACE(FN_MASK_ROW)
 {
     for (int i = 0; i < nfitted; i++) {
         const Fitted *f = &fitted[i];
@@ -280,5 +278,5 @@ MOD_REPLACE(004875dc)
             MOD_RETURN(0);
         }
     }
-    MOD_ORIGINAL(004875dc);
+    MOD_ORIGINAL(FN_MASK_ROW);
 }

@@ -1,5 +1,7 @@
 /* Process setup: guest address space, image load, guest thread start. */
+#include <dirent.h>
 #include <stdarg.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
@@ -154,6 +156,40 @@ static void usage(const char *prog)
     exit(2);
 }
 
+/* The binary carries one build of the game's code, so it only fits the
+ * S2.EXE it was made from: another build (another language, say) has its
+ * code and data at other addresses and would crash or misbehave. */
+static void check_game_exe(void)
+{
+    DIR *d = opendir(game_dir);
+    if (!d)
+        fatal("cannot open the game directory %s", game_dir);
+    char path[4096] = "";
+    struct dirent *e;
+    while ((e = readdir(d)))
+        if (!strcasecmp(e->d_name, "S2.EXE")) {
+            snprintf(path, sizeof path, "%s/%s", game_dir, e->d_name);
+            break;
+        }
+    closedir(d);
+    if (!path[0]) {
+        WARN("no S2.EXE in %s, cannot check that it is the game this binary was built for", game_dir);
+        return;
+    }
+    FILE *f = fopen(path, "rb");
+    if (!f)
+        fatal("cannot read %s", path);
+    uint64_t h = 0xcbf29ce484222325ull;
+    int c;
+    while ((c = getc(f)) != EOF)
+        h = (h ^ (uint8_t)c) * 0x100000001b3ull;
+    fclose(f);
+    if (h != image_exe_fnv)
+        fatal("%s is another build of the game than the one this binary was made from "
+              "(S2.EXE with sha256 %.16s...). Build it for this game: make GAME=%s",
+              path, image_sha256, game_dir);
+}
+
 int main(int argc, char **argv)
 {
     bool music_given = false;
@@ -219,6 +255,7 @@ int main(int argc, char **argv)
     if (getenv("S2R_LOG"))
         log_level = atoi(getenv("S2R_LOG"));
 
+    check_game_exe();
     settings_load();
     if (!music_given) {
         /* the ReSettlered page stores the choice for the next start */

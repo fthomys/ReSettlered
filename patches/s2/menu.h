@@ -8,6 +8,7 @@
 #ifndef S2R_MENU_H
 #define S2R_MENU_H
 
+#include "addr.h"
 #include "mod.h"
 
 #define PAGE_MAIN        1

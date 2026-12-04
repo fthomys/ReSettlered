@@ -15,6 +15,7 @@ typedef struct {
 } GuestFunc;
 
 extern const char image_sha256[];
+extern const uint64_t image_exe_fnv;       /* FNV-1a 64 of the S2.EXE file */
 extern const uint32_t image_entry, image_esp, image_delta;
 extern const ImageObject image_objects[];
 extern const unsigned image_object_count;

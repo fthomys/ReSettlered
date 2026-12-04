@@ -28,8 +28,6 @@
 #include "features.h"
 #include "host.h"
 
-#define GAME_WINDOW_VTABLE 0x575010u
-
 MOD("zoom", NULL);
 
 static const int levels[] = {100, 125, 150, 175, 200, 250, 300, 400, 500, 600};
@@ -218,13 +216,13 @@ static bool has_pointer(const View *v)
 }
 
 /* Map view drawing: renders if +0x39 says so, adds icons, copies out */
-MOD_REPLACE(00448b58)
+MOD_REPLACE(FN_MAP_DRAW)
 {
     if (!is_main(EAX)) {
         note_other(EAX);
         View *saved = cur;
         cur = NULL;
-        MOD_ORIGINAL(00448b58);
+        MOD_ORIGINAL(FN_MAP_DRAW);
         cur = saved;
         return;
     }
@@ -250,17 +248,17 @@ MOD_REPLACE(00448b58)
     }
     View *saved = cur;
     cur = v;
-    MOD_ORIGINAL(00448b58);
+    MOD_ORIGINAL(FN_MAP_DRAW);
     cur = saved;
 }
 
 /* The landscape renderer, called by 0x448b58 */
-MOD_REPLACE(00477388)
+MOD_REPLACE(FN_RENDER_MAP)
 {
     View *v = cur;
     if (v && v->zoomed)
         memcpy(MEM + v->pixels, v->copy, (size_t)v->pitch * v->h);
-    MOD_ORIGINAL(00477388);
+    MOD_ORIGINAL(FN_RENDER_MAP);
     if (!v || !v->copy)
         return;
     v->zoomed = false;
@@ -273,13 +271,13 @@ MOD_REPLACE(00477388)
 
 /* Map view events: EAX window, ECX event, BX type. Types 1, 2 and 8 carry
  * the pointer's screen position at +0x11/+0x13. */
-MOD_REPLACE(00448cd0)
+MOD_REPLACE(FN_MAP_EVENT)
 {
     View *v = find(EAX, false);
     uint32_t ev = ECX;
     int type = BX;
     if (!v || percent(v) == 100 || (type != 1 && type != 2 && type != 8)) {
-        MOD_ORIGINAL(00448cd0);
+        MOD_ORIGINAL(FN_MAP_EVENT);
         return;
     }
     int x0, y0;
@@ -288,7 +286,7 @@ MOD_REPLACE(00448cd0)
     double rx = (int16_t)sx - x0, ry = (int16_t)sy - y0;
     WW(ev + 0x11, (uint16_t)(x0 + (int)(v->ox + rx * 100.0 / percent(v))));
     WW(ev + 0x13, (uint16_t)(y0 + (int)(v->oy + ry * 100.0 / percent(v))));
-    MOD_ORIGINAL(00448cd0);
+    MOD_ORIGINAL(FN_MAP_EVENT);
     WW(ev + 0x11, sx);
     WW(ev + 0x13, sy);
 }

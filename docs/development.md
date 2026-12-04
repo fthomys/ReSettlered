@@ -3,8 +3,8 @@
 ## Setup
 
 You need GNU make, a C compiler (GCC or Clang), Python 3, SDL3, and your own
-copy of the game with `S2.EXE` (German version 1.51, see the sha256 in
-`config/s2_v151.json`). Put the game anywhere; the repository never holds
+copy of the game with `S2.EXE` (version 1.51, German or English; the sha256
+values are in `config/`). Put the game anywhere; the repository never holds
 game files.
 
 ```
@@ -14,21 +14,31 @@ make soundfont                        # optional: a General MIDI SoundFont
 ```
 
 The first `make` creates `.venv/` with capstone. `gen/files.mk` depends on
-`tools/*.py`, `config/*.json` and `S2.EXE`, so editing the recompiler or the
-config regenerates `gen/` on the next `make`. `make clean` removes `build/`,
-`make distclean` also `gen/` and `.venv/`.
+`tools/*.py`, `config/*.json`, `S2.EXE` and the path of the game directory
+(`gen/game.path`), so editing the recompiler or the config, or pointing
+`GAME` elsewhere, regenerates `gen/` on the next `make`. `make clean`
+removes `build/`, `make distclean` also `gen/` and `.venv/` (with
+`BUILD=`/`GEN=` the given directories).
 
 For a game directory other than `orig/`, pass `GAME=` every time or export
-it. Inside the repository, `orig/` is ignored by git and is the default.
+it. Inside the repository, game directories named `orig*` are ignored by
+git; `orig/` is the default. A binary holds one `S2.EXE` and refuses to
+start with another (`check_game_exe` in `runtime/main.c`), so a second
+version gets its own directories:
+
+```
+make -j GAME=orig-en GEN=gen/en BUILD=build/en
+build/en/resettlered -g orig-en
+```
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
-| `tools/` | The recompiler (Python) and `peek.py` |
+| `tools/` | The recompiler (Python), `peek.py` and `addrmap.py` |
 | `runtime/` | The native runtime (C) |
 | `config/` | One JSON file per supported executable |
-| `patches/<version>/` | C fixes for one executable, written against `runtime/mod.h` |
+| `patches/s2/` | Fixes and features for `S2.EXE`, written against `runtime/mod.h`; `<version>/addr.h` has the addresses for each version |
 | `mods/` | The player's mods; `mods/README.md` is the guide |
 | `examples/mods/` | Example mods |
 | `tests/scripts/` | Input scripts for headless test runs |
@@ -153,18 +163,41 @@ which is how the FM and General MIDI paths were compared.
   exists, what a game structure means. No banner comments.
 - Plain, factual prose in docs and comments. No em dashes.
 - Game-specific addresses belong in `config/<version>.json` or
-  `patches/<version>/`, never in `runtime/`.
+  `patches/s2/<version>/addr.h`, never in `runtime/` or in the patch
+  code itself.
 - Commit messages describe the change.
 
 ## Supporting another game version
 
-1. Copy `config/s2_v151.json` to a new file, set `sha256` to the new
-   executable's hash, and remove the address-based entries
-   (`extra_entries`, `extra_entry_ranges`, `mouse_xy`, `runtime_imm`,
-   `relocate`, `patches`).
-2. `make GAME=...` and run it. Missing code shows up as fatal errors naming
-   the address; add `extra_entries` where needed.
-3. Find the version's addresses for the entries you removed. The functions
-   are the same code at other places: search `gen/` for the instruction
-   patterns listed in [game-notes.md](game-notes.md).
-4. Copy `patches/s2_v151/` to a new directory and update the addresses.
+The English 1.51 was added this way. Builds of the game from the same
+sources keep the code and differ in where things are, so the work is
+finding addresses, not rewriting patches.
+
+1. Map the addresses from the German build to the new one:
+
+   ```
+   .venv/bin/python tools/addrmap.py orig/S2.EXE NEW/S2.EXE 0x4a9064 0x617865 ...
+   .venv/bin/python tools/addrmap.py orig/S2.EXE NEW/S2.EXE \
+       --header patches/s2/v151_de/addr.h > patches/s2/NEW/addr.h
+   ```
+
+   `addrmap.py` pairs the relocation records of both files. Data maps
+   through the instructions that use it, code through how far each stretch
+   of code moved; every result is checked against the bytes at both
+   places. A value marked `CHECK` needs a look by hand: compare the code
+   that uses it in both builds (capstone in `.venv` disassembles either
+   file). In the English build that was the language word, see
+   [game-notes.md](game-notes.md#the-english-build).
+2. Copy `config/s2_v151.json`, set `sha256`, replace the addresses in
+   `extra_entries`, `extra_entry_ranges`, `mouse_xy`, `runtime_imm` and
+   `relocate` with the mapped ones, and point `patch_addresses` at the new
+   table.
+3. Build in separate directories (`GEN=gen/x BUILD=build/x`) and run the
+   test scripts with screenshots. Menus may be laid out differently in
+   another language (the English main menu has a title text and no date
+   line), so look at every page the patches touch.
+
+For a build from other sources (another patch level), `addrmap.py` will
+mark much more as `CHECK`. Then the functions have to be found by their
+instruction patterns (see [game-notes.md](game-notes.md)), and a patch
+whose function changed may need its own code for that version.

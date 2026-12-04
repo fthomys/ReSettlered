@@ -6,8 +6,6 @@
 
 #include "menu.h"
 
-#define FONTS   0x618b2cu   /* font objects by number */
-#define STYLES  0x5fc702u   /* 34 bytes per text style, font number first */
 
 static MenuHook *hooks;
 static uint32_t rect, measure;
@@ -51,17 +49,17 @@ void menu_add_text(uint32_t page, int x, int y, int w, int h, int style, uint32_
     WW(rect + 4, (uint16_t)w);
     WW(rect + 6, (uint16_t)h);
     EAX = 0x1a;
-    MOD_CALL(0047fba4);
+    MOD_CALL(FN_WIDGET_ALLOC);
     if (!EAX)
         return;
     EDX = rect;
     EBX = str;
     ECX = (uint32_t)style;
     PUSH32(0);
-    MOD_CALL(0044fa70);
+    MOD_CALL(FN_TEXT_NEW);
     EDX = EAX;
     EAX = page;
-    MOD_CALL(0046101f);
+    MOD_CALL(FN_MENU_ADD);
 }
 
 /* Descriptor layout as at 0x5fd7cc: x, y, w, h, text ID (32 bits),
@@ -84,7 +82,7 @@ void menu_add_buttons(uint32_t page, uint32_t descs, int count)
     EAX = page;
     EDX = (uint32_t)count;
     EBX = descs;
-    MOD_CALL(00460fab);
+    MOD_CALL(FN_MENU_BUTTONS);
 }
 
 /* 0x494b7c measures with a text context of which only the font matters.
@@ -92,14 +90,14 @@ void menu_add_buttons(uint32_t page, uint32_t descs, int count)
  * lookup. */
 int menu_text_width(uint32_t str, int style)
 {
-    uint32_t font = RD(FONTS + 4u * RW(STYLES + 34u * (uint32_t)style));
+    uint32_t font = RD(FONTS + 4u * RW(TEXT_STYLES + 34u * (uint32_t)style));
     if (!font)
         return -1;
     memset(MEM + measure, 0, 0x18);
     WD(measure + 4, font);
     EAX = measure;
     EDX = str;
-    MOD_CALL(00494b7c);
+    MOD_CALL(FN_TEXT_WIDTH);
     return (int16_t)AX;
 }
 
@@ -107,15 +105,15 @@ void menu_show(uint32_t page, int number)
 {
     EAX = page;
     EDX = (uint32_t)number;
-    MOD_CALL(00461338);
+    MOD_CALL(FN_MENU_SHOW);
 }
 
 /* Builds the page in EAX; its number is at +0xc8 */
-MOD_REPLACE(0045f8da)
+MOD_REPLACE(FN_MENU_BUILD)
 {
     uint32_t page = EAX;
     int number = RW(page + 0xc8);
-    MOD_ORIGINAL(0045f8da);
+    MOD_ORIGINAL(FN_MENU_BUILD);
     CPU saved = cpu;
     for (MenuHook *h = hooks; h; h = h->next)
         if (h->built)
@@ -124,7 +122,7 @@ MOD_REPLACE(0045f8da)
 }
 
 /* Menu events: EAX page, BX item, one stack argument, EAX 0 when handled */
-MOD_REPLACE(0045ee7a)
+MOD_REPLACE(FN_MENU_EVENT)
 {
     uint32_t page = EAX;
     uint16_t item = BX;
@@ -138,11 +136,11 @@ MOD_REPLACE(0045ee7a)
     }
     cpu = saved;
     BX = item;
-    MOD_ORIGINAL(0045ee7a);
+    MOD_ORIGINAL(FN_MENU_EVENT);
 }
 
 /* Text by ID (EAX), returns a string */
-MOD_REPLACE(004508a8)
+MOD_REPLACE(FN_TEXT)
 {
     uint32_t id = EAX, ret = RD(ESP);
     for (MenuHook *h = hooks; h; h = h->next) {
@@ -152,19 +150,19 @@ MOD_REPLACE(004508a8)
             MOD_RETURN(0);
         }
     }
-    MOD_ORIGINAL(004508a8);
+    MOD_ORIGINAL(FN_TEXT);
 }
 
 /* Loads the background picture that goes with the page number in EAX */
-MOD_REPLACE(004610a9)
+MOD_REPLACE(FN_MENU_BACKGROUND)
 {
     uint32_t page = EAX;
     uint16_t number = RW(page + 0xc8);
     if (number < PAGE_FIRST_OURS) {
-        MOD_ORIGINAL(004610a9);
+        MOD_ORIGINAL(FN_MENU_BACKGROUND);
         return;
     }
     WW(page + 0xc8, PAGE_OPTIONS);
-    MOD_ORIGINAL(004610a9);
+    MOD_ORIGINAL(FN_MENU_BACKGROUND);
     WW(page + 0xc8, number);
 }

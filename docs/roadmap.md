@@ -9,14 +9,14 @@ What is open, roughly in the order the owner asked for it.
   `--fullscreen`/`--window`, Alt+Enter remembered in `settings.ini`.
 - **Camera zoom**: done, 100% to 600% with the wheel, map only.
 - **Name and main menu line**: done. The project is called ReSettlered;
-  `patches/s2_v151/name.c` adds "ReSettlered - Linux x86-64 - <git
+  `patches/s2/name.c` adds "ReSettlered - Linux x86-64 - <git
   revision>" flush left above the copyright line of the main menu. Binary
   `build/resettlered`, settings in `~/.local/share/ReSettlered/`.
 - **ReSettlered page**: done. Options has a "ReSettlered" button that
   opens a page in the game's style with game speed, fullscreen, sharp or
   smooth scaling, keyboard scrolling and its speed, middle-button dragging,
   wheel zoom, the music synthesizer and a key overview
-  (`patches/s2_v151/options.c`, `menu.c`).
+  (`patches/s2/options.c`, `menu.c`).
 - **Game speed**: done, 1x/2x/4x with V or on the page (`speed.c`).
 - **Camera**: done, smooth scrolling with the arrows and W, A, S, D, and
   dragging with the middle button (`camera.c`).
@@ -24,20 +24,23 @@ What is open, roughly in the order the owner asked for it.
   ("Beobachtungsfenster") is another map view, which `zoom.c` enlarged on
   top of the game's own magnification. Only the game window's map view is
   zoomed now (`tests/scripts/observation-window.txt`).
-- **Second game version** (next). The owner's other copy (another
-  `S2.EXE`, sha256 starting `38ad44d1`) goes into a game directory inside
-  the checkout, named `orig*` so git ignores it. It needs its own config,
-  and the patches in `patches/s2_v151/` are written against 1.51's
-  addresses, so each one needs that version's addresses; see
-  [development.md](development.md#supporting-another-game-version).
+- **Second game version**: done. The English (UK) 1.51 runs with every
+  feature (`config/s2_v151_en.json`). The patches are shared
+  (`patches/s2/`) and take their addresses from one table per version;
+  `tools/addrmap.py` made the English table from the German one.
+  Builds for both versions live side by side (`GEN=gen/en BUILD=build/en`),
+  and a binary refuses the other version's game directory.
 - **Ships and harbours in free games** (analysis asked for). The owner
   sees the shipyard build only small boats in a free game, while large
   ships and harbours seem to be campaign-only. Find what decides it
   (harbour sites on the map, the shipyard's mode, a campaign flag) and
   enable seafaring in free games if the game allows it.
 - **German and English texts.** The ReSettlered texts follow the game's
-  language (word 0x5f7924: 1 German, else English), with English as the
-  fallback, from one table per language.
+  language (`LANGUAGE` in the address table: 1 German, else English), with
+  English as the fallback, from one table per language. Since the English
+  build runs, its players see German texts on the ReSettlered pages and in
+  the added resolution buttons ("1920*1080 Pixel"), so this matters more
+  now.
 - **Gameplay mods** that can be switched on on the ReSettlered page; the
   original rules stay the default.
 - **Fixes for known bugs of 1.51**, once they are collected.

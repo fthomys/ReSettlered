@@ -27,9 +27,16 @@ The repository holds no game files. You need your own copy.
 | Linux | tested |
 | macOS, Windows | not ported yet |
 
-Supported executable: German version 1.51,
-`S2.EXE` sha256 `9af818e837b1b34db72fe2e055e54f111a5258465d347915835488ad73051392`.
-Other versions need their own file in `config/`.
+Supported executables, both version 1.51 of the Gold Edition:
+
+| Version | `S2.EXE` sha256 | Config |
+|---|---|---|
+| German | `9af818e837b1b34db72fe2e055e54f111a5258465d347915835488ad73051392` | `config/s2_v151.json` |
+| English (UK) | `38ad44d1d10313f5527771cdf7a11aab6cc7eaecc35e2753f3995f1fe9137613` | `config/s2_v151_en.json` |
+
+Every feature works in both. The texts on the ReSettlered pages are German
+so far. Other versions need their own config and address table, see
+[Adding a game version](#adding-a-game-version).
 
 ## Build
 
@@ -44,7 +51,17 @@ make run GAME=/path/to/settlers2
 `GAME` is the installed game directory with `S2.EXE`, `DATA/`, `GFX/` and so
 on. The first `make` creates a Python virtual environment with Capstone,
 translates `S2.EXE` into `gen/` and compiles everything into
-`build/resettlered`. A full build takes about half a minute on 14 cores.
+`build/resettlered`. A full build takes about 40 seconds on 14 cores
+(`make -j`).
+
+The binary holds the code of one `S2.EXE` and refuses to start with
+another. To keep a build for a second version next to the first, give it
+its own directories:
+
+```
+make -j GAME=/path/to/english/settlers2 GEN=gen/en BUILD=build/en
+build/en/resettlered -g /path/to/english/settlers2
+```
 
 ## Running
 
@@ -123,13 +140,13 @@ choice.
 The game has a fourth screen mode, 1280×1024, that it never offers. The
 runtime gives that mode the chosen size and the game reads it from the
 same place, so the map view uses the whole screen
-(`patches/s2_v151/resolution.c`). Two engine limits are lifted for large
+(`patches/s2/resolution.c`). Two engine limits are lifted for large
 sizes, both described in `config/s2_v151.json`: the landscape renderer's
 per-line table gets room for 4608 lines, and the game heap is sized for
 3840×2160.
 
 The frame around the map is a picture the game has in four sizes, from
-640×480 to 1280×1024. For any other size `patches/s2_v151/frame.c` builds
+640×480 to 1280×1024. For any other size `patches/s2/frame.c` builds
 one from the 1024×768 picture: it keeps both halves and fills the gap with
 copies of the border, cut where the marble pattern matches best.
 
@@ -140,14 +157,14 @@ Windows, the frame and the pointer keep their size, clicks land where the
 enlarged map shows them, and right-drag scrolling follows the mouse at any
 zoom. The game renders the whole view at its own scale and the enlarged
 part is cut from that, so 100% is the farthest out
-(`patches/s2_v151/zoom.c`). The level is remembered in `settings.ini`.
+(`patches/s2/zoom.c`). The level is remembered in `settings.ini`.
 Observation windows keep the game's own scale and magnifier; over them the
 wheel and the middle button leave the map alone.
 
 ### The ReSettlered page
 
 Optionen has a green "ReSettlered" button that opens a page in the game's
-own style (`patches/s2_v151/options.c`):
+own style (`patches/s2/options.c`):
 
 | Setting | Values |
 |---|---|
@@ -163,10 +180,10 @@ own style (`patches/s2_v151/options.c`):
 "Tastenbelegung" lists the keys. Game speed uses the factor the game
 already has: V switched between normal and double speed in the original,
 here it steps through 1x, 2x and 4x, and the map shows the game's own marker
-while it is above 1x (`patches/s2_v151/speed.c`). The original scrolls 96
+while it is above 1x (`patches/s2/speed.c`). The original scrolls 96
 pixels per arrow key press; with "Karte mit Tasten bewegen" on, the arrows
 and W, A, S, D scroll smoothly instead and S no longer reaches the game
-(`patches/s2_v151/camera.c`).
+(`patches/s2/camera.c`).
 
 ### Mods
 
@@ -175,7 +192,8 @@ replace any recompiled game function or wrap it with code that runs before
 and after. [mods/README.md](mods/README.md) describes the interface;
 `examples/mods/video-log` is a small mod to start from. Fixes that come
 with the recompiler, such as the frame for modern resolutions, use the same
-interface and live in `patches/<version>/`.
+interface and live in `patches/s2/`, with the game addresses they need in
+one table per version (`patches/s2/v151_de/addr.h`, `v151_en/addr.h`).
 
 ## How it works
 
@@ -215,11 +233,12 @@ calls them with the registers of the game's `int 66h` requests.
 
 ## Adding a game version
 
-Copy `config/s2_v151.json`, set `sha256` to the new executable's hash and run
-`make`. Addresses in the config (extra entry points, the mouse pointer
-position) are version-specific; leave them out at first and add what the
-runtime reports as missing. The same goes for `patches`, the directory of
-C fixes for one executable (written like mods, see below).
+A build of the game from the same sources (another language, for example)
+needs a config and an address table. `tools/addrmap.py` finds the
+addresses of the German 1.51 in the other executable and checks each one
+against the bytes at both places; the English config and table were made
+that way. The steps are in
+[docs/development.md](docs/development.md#supporting-another-game-version).
 
 ## Third-party code
 

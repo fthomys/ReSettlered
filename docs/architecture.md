@@ -9,7 +9,7 @@ hardware for are answered by C functions on top of SDL3.
 ```
 S2.EXE ──► tools/recomp.py ──► gen/*.c, image.bin ─┐
 DRIVERS/*.MDI ──────┘                               ├─► cc ─► build/resettlered
-runtime/*.c, patches/<version>/*.c, mods/*/*.c ─────┘
+runtime/*.c, patches/s2/*.c, mods/*/*.c ───────────┘
 ```
 
 `make GAME=dir` runs the whole chain. `gen/` and `build/` are derived from
@@ -24,6 +24,7 @@ the player's game files and never committed.
 | `codegen.py` | Writes one C function per guest function. |
 | `recomp.py` | Command line driver: picks the config by the executable's sha256, runs analysis and code generation, recompiles the FM music drivers, writes `gen/`. |
 | `peek.py` | Prints bytes or strings of the relocated image at a guest address, for reading the game's tables. |
+| `addrmap.py` | Finds the addresses of one build of the game in another (German and English 1.51, for example) by pairing their relocation records, and checks each result against the bytes. Not part of the build. |
 
 ### Finding code
 
@@ -221,10 +222,19 @@ is linked in.
 
 - `mods/<name>/` holds the player's mods; [mods/README.md](../mods/README.md)
   is the guide.
-- `patches/<version>/` holds fixes and features that come with the
-  recompiler for one executable, selected by the config's `patches` key.
+- `patches/s2/` holds fixes and features that come with the recompiler,
+  selected by the config's `patches` key. They name game addresses only
+  through the table the config's `patch_addresses` points to
+  (`patches/s2/v151_de/addr.h`, `v151_en/addr.h`), which the Makefile puts
+  on the include path. `MOD_REPLACE(FN_MAP_DRAW)` works because the mod.h
+  macros expand their argument before pasting it into `f_<address>`.
 
-The patches of 1.51:
+The binary carries one `S2.EXE`. `recomp.py` stores an FNV-1a hash of the
+file in `gen/image.c`, and `check_game_exe` in `runtime/main.c` refuses a
+game directory whose `S2.EXE` differs, since another build has its code
+and data elsewhere.
+
+The patches:
 
 | File | What |
 |---|---|

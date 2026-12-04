@@ -19,18 +19,11 @@
 
 #include "menu.h"
 
-#define RES_INDEX    0x60126cu  /* word: chosen index 0-3 */
-#define RES_BUTTONS  0x5fd7ccu  /* descriptors: 640, 800, 1024, then "Zurück" */
 #define DESC_SIZE    20         /* x, y, w, h, text, pad, style, item, help text */
 #define ITEM_CUSTOM  0x2db9     /* menu item of index 3 */
 #define TEXT_FIRST   0xd4       /* "640*480 Pixel"; index 3 shows TEXT_FIRST + 3 */
 #define ITEM_OURS    0x3a00     /* menu items of the added buttons, unused by the game */
 #define TEXT_OURS    0x3a00     /* their label text IDs */
-
-/* return addresses that tell the callers of 0x4236f4 and 0x4508a8 apart */
-#define RET_STARTUP_MAX  0x41042fu  /* after reading RES.DAT */
-#define RET_MENU_MAX     0x460d0cu  /* building the menu, buttons are in place */
-#define RET_MENU_INFO    0x460d38u  /* "Maximale Auflösung: %s" */
 
 #define SAVE_FILE "\\SAVE\\S2R_RES.TXT"
 
@@ -231,29 +224,29 @@ static void add_buttons(uint32_t page)
     CPU saved = cpu;
     for (int i = 0; i < nsizes; i++) {
         EAX = 0x23;
-        MOD_CALL(0047fba4);
+        MOD_CALL(FN_WIDGET_ALLOC);
         if (!EAX)
             break;
         EDX = descs + DESC_SIZE * i;
-        MOD_CALL(0044e258);
+        MOD_CALL(FN_BUTTON_NEW);
         EDX = EAX;
         EAX = page;
-        MOD_CALL(0046101f);
+        MOD_CALL(FN_MENU_ADD);
     }
     cpu = saved;
 }
 
 /* Highest index the free memory allows, 2 at most */
-MOD_REPLACE(004236f4)
+MOD_REPLACE(FN_RES_MAX)
 {
     uint32_t ret = RD(ESP);
     if (ret == RET_MENU_MAX)
         add_buttons(ESI);
-    MOD_ORIGINAL(004236f4);
+    MOD_ORIGINAL(FN_RES_MAX);
     if (ret == RET_STARTUP_MAX) {
         /* keep a saved index 3 instead of lowering it */
         if (opt_res)
-            WW(RES_INDEX, 3);
+            WW(RES_CHOICE, 3);
         EAX = 3;
     }
 }

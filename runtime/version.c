@@ -1,4 +1,4 @@
-/* What the main menu shows about this build (patches/<version>/name.c) */
+/* What the main menu shows about this build (patches/s2/name.c) */
 #include "rt.h"
 #include "version.h"
 
