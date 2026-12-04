@@ -135,6 +135,9 @@ bool dos_to_host(const char *dos, char *host, size_t hostsz, bool must_exist);
 /* Let the DOS path `path` below the game directory (a directory or a
  * file, such as "SAVE" or "DATA\REMAP.DAT") stand for the host path `host` */
 void dos_mount(const char *path, const char *host);
+/* Files in the DOS directory `dir` matching the 8.3 pattern, as the
+ * game's own search would find them */
+int dos_count(const char *dir, const char *pattern);
 
 /* runtime/userdata.c: the player's data folder for ReSettlered, ending in
  * a slash (SDL's pref path, or --user-dir); NULL when headless without

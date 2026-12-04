@@ -313,9 +313,53 @@ steps of 0x16, 0x53 by 0x14; they are made with 0x44e1d4 (EAX memory of
 to 0x452bbc (vtable 0x5cbcd0, BX item, `ret 4`), which hands items it does
 not know to its base class. `.swd` and `.wld` are the same format.
 
-`patches/s2/maps.c` adds a fourth button at y 0x19 + 3 × 0x16 that runs
-section 0 with "worlds" replaced by "RSMAPS" for the call; the runtime
-mounts `maps/` next to the program as `RSMAPS` (`dos_mount`).
+Ok sits at x 0x72, y 0x85, 0x53 by 0x1e, so below "Neue" there is room
+for one button at the game's size, or for two at 0x13 pixels high with
+the game's two-pixel gaps.
+
+The window shows the width and height from the map's header (offsets 30
+and 32), the game plays the size of the map data. A map whose header
+disagrees (LAVALND1 from Die Siedler DS says 32 wide and is 128) is
+listed with the wrong size and plays fine.
+
+`patches/s2/maps.c` adds a button that runs section 0 with "worlds"
+replaced by "RSMAPS" for the call; the runtime mounts `maps/` next to the
+program as `RSMAPS` (`dos_mount`). When the data folder's `dsmaps/` holds
+maps, a second one, "Siedler DS", does the same with `DSMAPS`, and both
+become 0x13 high.
+
+The DOS directory search (`runtime/dos.c`) sees only 8.3 names, as DOS
+does, so a map called `4FUERSTEN.SWD` is not listed. Since the list
+stays empty, and Ok starts the preselected default map ("Der Ring").
+
+## Die Siedler DS
+
+The Nintendo DS version (cartridge title "THE SETTLERS", code AUZP for
+the European one) is the PC game ported, and its NitroFS file system
+holds the PC's `DATA` tree, unpacked: `data/maps`, `maps2`, `maps3`,
+`maps4`, `missions`, `txt`, and so on. The NDS header gives the name
+table at 0x40 and the allocation table at 0x48.
+
+| Folder | Content |
+|---|---|
+| `data/maps` | MISS200 to MISS209, the same bytes as the PC's |
+| `data/maps2` | the world campaign, six maps cut down (Europa 144×144 instead of 224×224), Grönland's title without the umlaut |
+| `data/maps3`, `maps4` | 11 and 10 of the PC's 18 and 12; AKARTE08 has the header shift of the PC file repaired, AKARTE15 small terrain edits |
+| `data/worlds` | 73 `.swd` maps, most made by players and credited by name |
+| `data/flodder` | 34 `.swd` maps by "Flodder" |
+
+None of the 107 `.swd` maps is in any PC version (INSEL.SWD and
+INSEL4.SWD are the same map). They are in the PC format: the
+WORLD_V1.0 header, the area table, the 14 blocks and the record list at
+the end, every terrain, object, animal and resource value one the PC maps
+use too. Only the heights go higher, up to 50 where the PC maps stop at
+41, which the game draws and plays. One map has a name longer than 8.3
+and one a header that disagrees with its data (see above); none has
+harbour sites. With "Seafaring in free games" on, 90 of them get sites;
+that count comes from the map files with the rule from
+[Seafaring](#seafaring), and the game computes the castle sites again at
+the start, so in play a few may differ. `tools/dsmaps.py` takes the maps
+from a cartridge image.
 
 ## The English build
 

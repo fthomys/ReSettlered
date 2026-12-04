@@ -46,6 +46,12 @@ What is open, roughly in the order the owner asked for it.
 - **ReSettlered maps**: done. `maps/` holds maps that come with
   ReSettlered (Korobo by the owner, 7 players, with harbour sites), and
   the map chooser lists them under a "ReSettlered" button (`maps.c`).
+- **Maps from Die Siedler DS**: done. `tools/dsmaps.py` copies the 107
+  free-game maps of the DS version (106 different ones, PC format, none
+  in any PC version) from the player's cartridge image into the data
+  folder, with 8.3 names and repaired headers; the map chooser lists them
+  under "Siedler DS" (`maps.c`). Tested headless on all three versions
+  with a European cartridge (AUZP); other regions are untried.
 - **Saves and settings outside the game folder**: done. The game
   directory is only read; saved games, the game's settings and the files
   it rebuilds live in the player's data folder (SDL's pref path, a folder

@@ -1,0 +1,25 @@
+# Free game: open the map chooser (Szenario), press "Siedler DS", pick the
+# first map, confirm and start. Screenshots: the chooser with the
+# section, the setup page with the map, the game with its building sites.
+# Run with --res 1360x768 and a --user-dir whose dsmaps/ holds the maps
+# tools/dsmaps.py took from a cartridge image.
+3.0 mouse 320 240
+3.5 click 320 240
+5.5 mouse 160 270
+6.0 click 160 270
+7.5 mouse 125 349
+8.0 click 125 349
+9.5 mouse 369 224
+10.0 click 369 224
+11.5 mouse 260 135
+12.0 click 260 135
+12.5 shot chooser
+13.0 mouse 369 258
+13.5 click 369 258
+14.5 shot setup
+15.0 mouse 125 424
+15.5 click 125 424
+24.0 mouse 700 500
+24.5 key 39
+25.5 shot game
+26.0 quit

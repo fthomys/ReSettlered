@@ -24,6 +24,7 @@ The repository holds no game files. You need your own copy.
 | ReSettlered page: game speed, smooth camera, display and music settings | works |
 | Harbours and ships in free games | can be switched on; the harbour is offered, ships and expeditions are not tested in play yet |
 | ReSettlered maps in the map chooser | works; `maps/` holds them, the chooser lists them under "ReSettlered" |
+| Maps from Die Siedler DS | works; `tools/dsmaps.py` takes them from your own cartridge image, the chooser lists them under "Siedler DS" |
 | Mods (C code that replaces or wraps game functions) | works, see [mods/README.md](mods/README.md) |
 | Map editor (S2EDIT.EXE) | not supported |
 | Linux | tested |
@@ -110,6 +111,7 @@ folder on Windows (`--user-dir` picks another one):
 | `s2_v151/SAVE/` | the German game's saved games, campaign progress and resolution |
 | `s2_v151_en/`, `s2_v151_gog/` | the same for the English and GOG builds |
 | `s2_v151/REMAP.DAT`, `HEAP.LOG`, `SYSTEM.LOG` | a colour table the game rebuilds at every start, and its error logs |
+| `dsmaps/` | maps taken from Die Siedler DS (see below) |
 
 On the first start of a version its `SAVE` folder is filled from the game
 directory's (for GOG from `__support/save/SAVE`), so saved games and
@@ -240,6 +242,29 @@ next to the game's "Eigene", "Alte" and "Neue" (`patches/s2/maps.c`).
 The first map there is Korobo, 196×220 with 7 players and its own
 harbour sites.
 
+### Maps from Die Siedler DS
+
+The Nintendo DS version brings 107 maps for the free game that no PC
+version has, in the PC format. With a cartridge image of your own
+(`.nds`), `tools/dsmaps.py` copies them into `dsmaps/` in the data folder,
+and the map chooser gets a fifth button, "Siedler DS" ("Settlers DS" in
+the English game), that lists them:
+
+```
+python3 tools/dsmaps.py ~/Games/settlers-ds.nds
+```
+
+The tool needs only Python 3.9 or newer. It reads the image without
+changing it, gives the one map with a name too long for DOS a shorter one
+(`4FUERSTEN.SWD` becomes `4FUERSTN.SWD`), repairs one map header that
+gives the wrong width and writes a map that is on the cartridge twice
+only once, so 106 maps arrive. `--out` picks another folder, for example
+the `dsmaps/` of a `--user-dir`. The maps are the cartridge owner's: the
+tool does not write into the source checkout, and none of them is in the
+repository. None of them has harbour sites; with "Seafaring in free
+games" on, most get some. Only the European cartridge (AUZP) has been
+tried.
+
 ### Mods
 
 A mod is C code in `mods/<name>/` that `make` links into the game. It can
@@ -271,7 +296,7 @@ services the game calls:
 
 | File | Replaces |
 |---|---|
-| `dos.c` | DOS (`int 21h`): files map case-insensitively to the game directory, plus directories that come with ReSettlered (`maps/`) |
+| `dos.c` | DOS (`int 21h`): files map case-insensitively to the game directory, plus directories that come with ReSettlered (`maps/`) and the data folder |
 | `dpmi.c` | DOS/4GW and DPMI (`int 31h`): selectors, memory, interrupt vectors |
 | `video.c` | VGA and VESA BIOS (`int 10h`), palette ports, retrace |
 | `input.c` | keyboard controller and mouse driver (`int 33h`) |

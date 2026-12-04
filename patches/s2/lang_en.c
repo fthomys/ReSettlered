@@ -34,4 +34,5 @@ const char *const lang_en[L_COUNT] = {
     [L_KEY_FULLSCREEN] = "Alt+Enter: fullscreen on and off",
     [L_KEY_SCREENSHOT] = "Print Screen: screenshot to Pictures/ReSettlered",
     [L_PIXELS] = "pixels",
+    [L_DS_MAPS] = "Settlers DS",
 };

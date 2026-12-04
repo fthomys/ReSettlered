@@ -51,6 +51,7 @@ tools/peek.py 0x5fd7cc 40 --width 20               # bytes of the image at a gue
 make -j GAME=orig-theotherversion/Settlr2G/SETTLER2 GEN=gen/en BUILD=build/en
 make -j GAME=orig-gog/extracted GEN=gen/gog BUILD=build/gog
 .venv/bin/python tools/addrmap.py orig/S2.EXE orig-theotherversion/Settlr2G/SETTLER2/S2.EXE 0x5f7928
+python3 tools/dsmaps.py orig-nintendo-ds/s2.nds --out $SCRATCH/user/dsmaps   # DS maps for a --user-dir
 ```
 
 The game directories used for testing, all ignored by git:
@@ -61,6 +62,7 @@ The game directories used for testing, all ignored by git:
 | `orig-theotherversion/Settlr2G/SETTLER2/` | English (UK) 1.51; the `Settlr2G/` level above it is another German copy |
 | `orig-unknown/Settlr2G/SETTLER2/` | the same English (UK) 1.51 again |
 | `orig-gog/extracted/` | GOG's English (US) 1.51, unpacked from the installer; has no `SAVE/` (it is in `__support/save/SAVE`, which the runtime fills the data folder from) |
+| `orig-nintendo-ds/s2.nds` | the owner's cartridge image of Die Siedler DS (European, AUZP), the input of `tools/dsmaps.py`; unpack it only into the scratchpad, and never commit the maps taken from it |
 
 Headless runs without `--user-dir` write into the game directory (its
 `SAVE/`, `DATA/REMAP.DAT`); scripts that click settings run on a copy of

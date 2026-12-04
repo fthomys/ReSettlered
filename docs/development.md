@@ -35,7 +35,7 @@ build/en/resettlered -g orig-en
 
 | Path | Contents |
 |---|---|
-| `tools/` | The recompiler (Python), `peek.py` and `addrmap.py` |
+| `tools/` | The recompiler (Python), `peek.py`, `addrmap.py` and `dsmaps.py` |
 | `runtime/` | The native runtime (C) |
 | `config/` | One JSON file per supported executable |
 | `patches/s2/` | Fixes and features for `S2.EXE`, written against `runtime/mod.h`; `<version>/addr.h` has the addresses for each version |
@@ -112,7 +112,10 @@ need that size) zooms the map and checks that an observation window keeps
 the game's own scale; `tests/scripts/seafaring.txt` (also 1360x768, with
 `-v`) switches seafaring on and starts a free game;
 `tests/scripts/resettlered-maps.txt` (1360x768) starts a free game on the
-first map of the "ReSettlered" section. Lines starting with `#` are comments.
+first map of the "ReSettlered" section; `tests/scripts/ds-maps.txt`
+(1360x768) does the same in "Siedler DS" and needs a `--user-dir` whose
+`dsmaps/` `tools/dsmaps.py` filled from a cartridge image. Lines starting
+with `#` are comments.
 
 ```
 build/resettlered -g $GAME --headless --nosound --shots /tmp/shots \

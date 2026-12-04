@@ -47,6 +47,8 @@ typedef enum {
     /* the resolution menu: the word after "1920*1080", as the game's own
      * buttons write it */
     L_PIXELS,
+    /* the map chooser: the section with the maps of "Die Siedler DS" */
+    L_DS_MAPS,
     L_COUNT
 } LangText;
 

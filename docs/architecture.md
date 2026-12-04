@@ -24,6 +24,7 @@ the player's game files and never committed.
 | `codegen.py` | Writes one C function per guest function. |
 | `recomp.py` | Command line driver: picks the config by the executable's sha256, runs analysis and code generation, recompiles the FM music drivers, writes `gen/`. |
 | `peek.py` | Prints bytes or strings of the relocated image at a guest address, for reading the game's tables. |
+| `dsmaps.py` | Copies the free-game maps of Die Siedler DS from the player's cartridge image into the data folder, with DOS names and repaired headers. Not part of the build. |
 | `addrmap.py` | Finds the addresses of one build of the game in another (German and English 1.51, for example) by pairing their relocation records, and checks each result against the bytes. Not part of the build. |
 
 ### Finding code
@@ -120,7 +121,7 @@ original file embedded, registered in `gen/drivers.c`. Helpers are in
 |---|---|
 | `main.c` | Options, guest memory, loading the image, the guest thread, `fatal` |
 | `dispatch.c` | Indirect calls, return mismatches, software interrupts, port routing, real-mode calls (`rt_int_rm`, `rm_driver_call`) |
-| `dos.c` | DOS `int 21h` and `int 2Fh`; DOS paths map case-insensitively into the game directory; `dos_mount` shows directories that come with ReSettlered in its root (`maps/` as `RSMAPS`) |
+| `dos.c` | DOS `int 21h` and `int 2Fh`; DOS paths map case-insensitively into the game directory; `dos_mount` shows directories that come with ReSettlered in its root (`maps/` as `RSMAPS`, the data folder's `dsmaps/` as `DSMAPS`); `dos_count` tells the patches how many files the game would list in one |
 | `dpmi.c` | DOS/4GW and DPMI `int 31h`: descriptors, DOS memory, extended memory, interrupt vectors, real-mode interrupt calls (0300h) |
 | `video.c` | VGA and VESA BIOS `int 10h`, banked window and linear framebuffer, palette ports, retrace |
 | `input.c` | Keyboard controller and the mouse driver `int 33h`; which keys and buttons are held, for patches |
@@ -250,7 +251,7 @@ The patches:
 | `camera.c`, `keys.c` | Keyboard scrolling and middle-button dragging; `keys.c` owns the game window's key handler |
 | `speed.c` | Game speed |
 | `seafaring.c` | Harbours and ships in free games: ship pictures always, the shipyard's button on maps with harbour sites, generated harbour sites when switched on |
-| `maps.c` | The "ReSettlered" section of the map chooser, listing `maps/` |
+| `maps.c` | The map chooser's "ReSettlered" section, listing `maps/`, and "Siedler DS", listing the maps `tools/dsmaps.py` put into the data folder |
 | `features.h` | What these files call in each other |
 
 ## Configuration (config/*.json)

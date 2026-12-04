@@ -29,4 +29,5 @@ const char *const lang_de[L_COUNT] = {
     [L_KEY_FULLSCREEN] = "Alt+Enter: Vollbild an und aus",
     [L_KEY_SCREENSHOT] = "Druck: Bildschirmfoto in Bilder/ReSettlered",
     [L_PIXELS] = "Pixel",
+    [L_DS_MAPS] = "Siedler DS",
 };

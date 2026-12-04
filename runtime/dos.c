@@ -421,6 +421,26 @@ static void find_next(Regs *r)
     set_error(r, 0x12);
 }
 
+/* How many files the game would list in a directory. The 8.3 rule of
+ * the search above applies, so a file the game cannot see is not
+ * counted. */
+int dos_count(const char *dir, const char *pattern)
+{
+    char host[1024];
+    if (!dos_to_host(dir, host, sizeof host, true))
+        return 0;
+    DIR *d = opendir(host);
+    if (!d)
+        return 0;
+    int n = 0;
+    struct dirent *e;
+    while ((e = readdir(d)))
+        if (strcmp(e->d_name, ".") && strcmp(e->d_name, "..") && match83(pattern, e->d_name))
+            n++;
+    closedir(d);
+    return n;
+}
+
 /* PSP and environment */
 
 void dos_init(int argc, char **argv)
