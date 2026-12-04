@@ -208,6 +208,44 @@ Y/Z, I, P, S, H, L, C, V, B, N, M, Space, F1, F2, F6 to F12, the arrows,
 End, Page Down and keypad 5. `patches/s2/camera.c` keeps S and the
 arrows from the game while keyboard scrolling is on.
 
+## Seafaring
+
+The game has harbours, ships and expeditions, but a free game never gets
+them. The German README says harbours exist only in chapters 4, 6, 8 and 9
+of the Roman campaign and that the editor cannot place harbour sites
+(memory for the graphics, and the harbour logic only works up to some
+number of islands). What decides it, as found in the code and tested in a
+free game:
+
+| What | Where | Gate |
+|---|---|---|
+| Harbour sites | the map: bit 0x40 of a node's first terrain byte (WLD block 1) | Only `MISS203.WLD` (IV, 13 sites), `MISS205.WLD` (VI, 15) and `MISS207.WLD` (VIII, 8) have any; no map in `MAPS2`-`MAPS4` does |
+| Ship graphics | 0x416518 loads `DATA\BOOT_Y.LST` or `BOOT_Z.LST` into `[0x601244]` | only if the game type is 1 |
+| Shipyard "Schiffe/Boote" button | building window 0x45633b, building type 0x10 (shipyard) | only if the game type is 1; without it the shipyard builds boats only |
+| Harbour building in the build menu | action window, large buildings | no game type check: offered at a flagged castle site next to water (an inland flagged site shows the anchor symbol but offers no harbour) |
+| Expedition button | building window, building type 0x17 (harbour) | no game type check |
+
+The game type is the word 0x5f7c7a, set by the menus (0x45f515 sets 0,
+0x45f600 sets 1, 0x45f39d sets 2): 0 for a free game (measured), 1 for the
+Roman campaign (the type ships are loaded for), 2 presumably the world
+campaign. 0x5f7c7c is the mission number (0xffff in a free game) and picks
+`DATA\MIS%dBOBS.LST`. The game's message list draws "Ein Schiff ist
+fertig" with a picture from `[0x601244]` (0x466a5d), so ships without the
+graphics would crash it; the map draws ships from a table at `[0x5fab00]`
+with records of `[0x5fab04]` bytes (0x41b174).
+
+Other game type 1 checks belong to the campaign: allowed buildings per
+mission (0x45ae9a, table 0x601d58 + 0x2745 per player), the "Mission"
+button (0x465c7b, text 0x1ed), mission objectives (0x43e431, 0x44037d),
+the HQ picture of a mission (0x41a562).
+
+Tested in a free game (game type 0) with the chapter IV map in place of
+`KARTE01.WLD` and the ship graphics loaded: the anchor symbols show at the
+harbour sites, and at a coastal one the large buildings tab offers the
+harbour as a fifth building. The free game's own map list reads headers
+with 0x415660; the game loads a map as an archive of blocks with
+0x41463d (`[0x601230]`).
+
 ## The English build
 
 `S2.EXE` English (UK) 1.51, sha256 `38ad44d1...`, is built from the same
