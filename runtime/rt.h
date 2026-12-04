@@ -22,6 +22,8 @@
 #define LOWMEM_END    0x00110000u
 #define HEAP_START    0x01000000u   /* DPMI 0501h allocations */
 #define HEAP_END      0x40000000u
+#define MODMEM_BASE   0x40000000u   /* mod_alloc(): objects mods create */
+#define MODMEM_END    0x50000000u
 #define LFB_BASE      0xE0000000u
 #define VRAM_SIZE     0x01000000u   /* 16 MiB: room for 3840x2160 at 8 bpp */
 
@@ -82,6 +84,9 @@ void rt_log(int level, const char *fmt, ...) __attribute__((format(printf, 2, 3)
 #define DEBUG(...) do { if (log_level >= LOG_DEBUG) rt_log(LOG_DEBUG, __VA_ARGS__); } while (0)
 #define TRACE(...) do { if (log_level >= LOG_TRACE) rt_log(LOG_TRACE, __VA_ARGS__); } while (0)
 _Noreturn void fatal(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+
+/* mod.c: checks the mods' replacements and runs their init hooks */
+void mods_start(void);
 
 /* main.c */
 void mem_commit(uint32_t base, uint32_t size);

@@ -46,6 +46,13 @@ RT_OBJS := $(RT_SRCS:runtime/%.c=$(BUILD)/rt/%.o)
 # Nuked OPL3 (LGPL 2.1), the FM synthesizer
 OPL_OBJ := $(BUILD)/third_party/opl3.o
 
+# Mods: every directory in mods/, or the ones MODS names ("make MODS=" for
+# none). mods.list changes with the selection so the game is relinked.
+MODS ?= $(notdir $(patsubst %/,%,$(wildcard mods/*/)))
+MOD_SRCS := $(foreach m,$(MODS),$(wildcard mods/$(m)/*.c))
+MOD_OBJS := $(MOD_SRCS:mods/%.c=$(BUILD)/mods/%.o)
+MOD_LIST := $(BUILD)/mods.list
+
 # Targets that do not build skip the generated source list, so they work
 # without a game directory.
 NOBUILD_GOALS := clean distclean setup soundfont
@@ -54,11 +61,14 @@ else
 -include $(GEN)/files.mk
 endif
 GEN_OBJS := $(GEN_SRCS:$(GEN)/%.c=$(BUILD)/gen/%.o) $(GEN_ASM:$(GEN)/%.S=$(BUILD)/gen/%.o)
+# Fixes for the recompiled executable (config "patches"), built like mods
+PATCH_SRCS := $(if $(PATCH_DIR),$(wildcard $(PATCH_DIR)/*.c))
+PATCH_OBJS := $(PATCH_SRCS:%.c=$(BUILD)/%.o)
 
 SOUNDFONT_DIR ?= $(HOME)/.local/share/soundfonts
 SOUNDFONT_URL := https://github.com/mrbumpy409/GeneralUser-GS/raw/main/GeneralUser-GS.sf2
 
-.PHONY: all run clean distclean setup soundfont
+.PHONY: all run clean distclean setup soundfont FORCE
 all: $(BIN)
 
 setup: $(VENV_STAMP)
@@ -73,14 +83,27 @@ $(GEN)/files.mk: $(VENV_STAMP) $(wildcard tools/*.py) $(wildcard config/*.json) 
 	@test -n "$(GAME_EXE)" || { echo "No S2.EXE in GAME=$(GAME). Run: make GAME=/path/to/settlers2"; exit 1; }
 	$(PY) tools/recomp.py $(GAME) -o $(GEN)
 
-$(BIN): $(RT_OBJS) $(OPL_OBJ) $(GEN_OBJS)
-	$(CC) -o $@ $^ $(LIBS)
+$(BIN): $(RT_OBJS) $(OPL_OBJ) $(GEN_OBJS) $(PATCH_OBJS) $(MOD_OBJS) $(MOD_LIST)
+	$(CC) -o $@ $(filter %.o,$^) $(LIBS)
+
+$(MOD_LIST): FORCE
+	@mkdir -p $(BUILD)
+	@echo '$(strip $(MODS))' | cmp -s - $@ || echo '$(strip $(MODS))' > $@
+	@$(foreach m,$(MODS),test -d mods/$(m) || { echo "MODS: no directory mods/$(m)"; exit 1; };)
 
 $(BUILD)/rt/%.o: runtime/%.c | $(BUILD)/rt
 	$(CC) $(CFLAGS) $(WARN) $(SDL_CFLAGS) -c -o $@ $<
 
 $(BUILD)/gen/%.o: $(GEN)/%.c | $(BUILD)/gen
 	$(CC) $(CFLAGS) $(GEN_WARN) -c -o $@ $<
+
+$(BUILD)/mods/%.o: mods/%.c $(GEN)/files.mk
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(WARN) -I$(GEN) -c -o $@ $<
+
+$(BUILD)/patches/%.o: patches/%.c $(GEN)/files.mk
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(WARN) -I$(GEN) -c -o $@ $<
 
 $(OPL_OBJ): third_party/nuked-opl3/opl3.c | $(BUILD)/third_party
 	$(CC) $(CFLAGS) -w -c -o $@ $<
@@ -106,4 +129,4 @@ clean:
 distclean: clean
 	rm -rf $(GEN) $(VENV)
 
--include $(RT_OBJS:.o=.d) $(OPL_OBJ:.o=.d) $(GEN_OBJS:.o=.d)
+-include $(RT_OBJS:.o=.d) $(OPL_OBJ:.o=.d) $(GEN_OBJS:.o=.d) $(PATCH_OBJS:.o=.d) $(MOD_OBJS:.o=.d)

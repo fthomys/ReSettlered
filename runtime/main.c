@@ -34,6 +34,8 @@ void rt_log(int level, const char *fmt, ...)
     va_end(ap);
 }
 
+static volatile bool guest_started;
+
 /* The shadow stack holds the return address of every active guest call,
  * which makes it an exact backtrace. */
 static void backtrace_guest(void)
@@ -53,9 +55,11 @@ void fatal(const char *fmt, ...)
     vfprintf(stderr, fmt, ap);
     fputc('\n', stderr);
     va_end(ap);
-    fprintf(stderr, "        eax=%08x ebx=%08x ecx=%08x edx=%08x esi=%08x edi=%08x ebp=%08x esp=%08x\n",
-            EAX, EBX, ECX, EDX, ESI, EDI, EBP, ESP);
-    backtrace_guest();
+    if (guest_started) {
+        fprintf(stderr, "        eax=%08x ebx=%08x ecx=%08x edx=%08x esi=%08x edi=%08x ebp=%08x esp=%08x\n",
+                EAX, EBX, ECX, EDX, ESI, EDI, EBP, ESP);
+        backtrace_guest();
+    }
     _exit(1);
 }
 
@@ -117,6 +121,7 @@ static void *guest_thread(void *arg)
     rt_load_seg(SEG_ES, SEL_PSP);   /* DOS/4GW starts programs with ES = PSP */
     ESP = image_esp;
     INFO("starting guest at %#x, esp %#x", image_entry, image_esp);
+    guest_started = true;
     PUSH32(0);                       /* the entry point never returns */
     GuestFn entry = find_guest_fn(image_entry);
     if (!entry)
@@ -223,6 +228,7 @@ int main(int argc, char **argv)
     if (opt_sound)
         sound_init();
     irq_init();
+    mods_start();
 
     /* Guest calls nest on the host stack, so give that thread plenty. */
     if (!host_thread(guest_thread, 256u << 20))

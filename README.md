@@ -15,11 +15,12 @@ The repository holds no game files. You need your own copy.
 | Startup, menus, free game, map rendering | works |
 | Keyboard, mouse | works |
 | VESA 640×480 / 800×600 / 1024×768 | works |
-| Any resolution up to 3840×2160 (`--res`) | works; the decorative frame is only drawn for the first 640 pixels |
+| Any resolution up to 3840×2160 (`--res`) | works, frame around the map included |
 | Frame limiter (60 fps) | works |
 | Sound effects | works |
 | Music, General MIDI | works with a SoundFont (`make soundfont`) |
 | Music, FM synthesis (AdLib/Sound Blaster sound) | works; the drivers are recompiled from the game's `DRIVERS/` |
+| Mods (C code that replaces or wraps game functions) | works, see [mods/README.md](mods/README.md) |
 | Map editor (S2EDIT.EXE) | not supported |
 | Linux | tested |
 | macOS, Windows | not ported yet |
@@ -110,6 +111,20 @@ lifted for this, both described in `config/s2_v151.json`: the landscape
 renderer's per-line table gets room for 4608 lines, and the game heap is
 sized for the resolution.
 
+The frame around the map is a picture the game has in four sizes, from
+640×480 to 1280×1024. For any other size `patches/s2_v151/frame.c` builds
+one from the 1024×768 picture: it keeps both halves and fills the gap with
+copies of the border, cut where the marble pattern matches best.
+
+### Mods
+
+A mod is C code in `mods/<name>/` that `make` links into the game. It can
+replace any recompiled game function or wrap it with code that runs before
+and after. [mods/README.md](mods/README.md) describes the interface;
+`examples/mods/video-log` is a small mod to start from. Fixes that come
+with the recompiler, such as the frame for modern resolutions, use the same
+interface and live in `patches/<version>/`.
+
 ## How it works
 
 `tools/le.py` loads the Linear Executable and applies its relocations. Every
@@ -147,7 +162,8 @@ calls them with the registers of the game's `int 66h` requests.
 Copy `config/s2_v151.json`, set `sha256` to the new executable's hash and run
 `make`. Addresses in the config (extra entry points, the mouse pointer
 position) are version-specific; leave them out at first and add what the
-runtime reports as missing.
+runtime reports as missing. The same goes for `patches`, the directory of
+C fixes for one executable (written like mods, see below).
 
 ## Third-party code
 

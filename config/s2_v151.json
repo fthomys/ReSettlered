@@ -19,6 +19,7 @@
     "mouse_xy": "int16 x, y of the game pointer (mouse object 0x61784f + 0x16); the game moves it 1 pixel per mickey from the int 33h handler SI/DI",
     "runtime_imm": "0x490cfc maps the VESA mode to the screen size. Its mode 0x105 entry (1024x768: mov ecx,0x400 / push 0x300) reads the size from the runtime, so --res turns the \"1024*768\" menu choice into any resolution. The game never offers its mode 0x107 entry.",
     "relocate": "The landscape renderer (object 3, 0x4d0000) fills one 32-byte record per screen line at 0x630084 (mov edi, 0x630084), room for 768 lines. Moved as one block to a 6x copy (4608 lines) so taller resolutions do not overwrite the variables behind it.",
+    "patches": "C fixes for this executable, written with runtime/mod.h: frame.c fits the map frame to any screen size",
     "music_drivers": "Miles FM drivers recompiled from DRIVERS/ for FM music; they drive the OPL chip core in runtime/opl.c. ADLIBG.MDI is left out: it looks for the AdLib Gold control chip, which opl.c does not model, so that setting falls back to General MIDI."
   },
   "mouse_xy": "0x617865",
@@ -34,6 +35,7 @@
       "new_base": "0x700000"
     }
   ],
+  "patches": "patches/s2_v151",
   "music_drivers": [
     "SBPRO2.MDI",
     "OPL3.MDI",

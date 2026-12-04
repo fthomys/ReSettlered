@@ -538,12 +538,19 @@ void dos_int21(Regs *r)
             const char *p = path;
             if (p[0] && p[1] == ':')
                 p += 2;
+            char cwd[sizeof dos_cwd];
+            int n;
             if (*p == '\\')
-                snprintf(dos_cwd, sizeof dos_cwd, "%s", p + 1);
+                n = snprintf(cwd, sizeof cwd, "%s", p + 1);
             else if (dos_cwd[0])
-                snprintf(dos_cwd + strlen(dos_cwd), sizeof dos_cwd - strlen(dos_cwd), "\\%s", p);
+                n = snprintf(cwd, sizeof cwd, "%s\\%s", dos_cwd, p);
             else
-                snprintf(dos_cwd, sizeof dos_cwd, "%s", p);
+                n = snprintf(cwd, sizeof cwd, "%s", p);
+            if (n < 0 || n >= (int)sizeof cwd) {
+                set_error(r, 3);
+                break;
+            }
+            memcpy(dos_cwd, cwd, sizeof cwd);
             size_t l = strlen(dos_cwd);
             while (l && dos_cwd[l - 1] == '\\')
                 dos_cwd[--l] = 0;

@@ -437,7 +437,10 @@ class FuncEmitter:
             if self.falls_through(ins) and ins.end != nxt:
                 self.emit(self.goto(ins, ins.end))
             body.append((a, ins, self.out))
-        lines = [f'void {self.fn(self.F)}(void)', '{']
+        # The game's functions are defined as f_X_orig; f_X is a weak alias
+        # that a mod can replace (runtime/mod.h).
+        name = self.fn(self.F) + ('' if self.prog.mode16 else '_orig')
+        lines = [f'void {name}(void)', '{']
         if self.F not in b.labels:
             b.labels.add(self.F)
         # Blocks are emitted in address order; code shared with an earlier
