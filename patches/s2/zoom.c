@@ -227,6 +227,7 @@ MOD_REPLACE(FN_MAP_DRAW)
         return;
     }
     seafaring_frame();
+    discord_frame();
     View *v = find(EAX, true);
     update_geometry(v);
     if (v->w > 0)

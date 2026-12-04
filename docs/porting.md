@@ -33,6 +33,7 @@ These hold for every port:
 | `runtime/dos.c` | `open`/`read`/`lseek`/`ftruncate`, `opendir`/`readdir`, `mkdir(path, mode)`, `localtime_r`, `strcasecmp` | MinGW-w64 has most of these; `mkdir` takes one argument there, and `localtime_r` needs `_POSIX_THREAD_SAFE_FUNCTIONS` or `localtime_s`. `dos_to_host` builds paths with `/`, which Windows accepts. Case-insensitive file systems need no change. |
 | `runtime/music.c` | `opendir` for finding a SoundFont, `$HOME/.local/share/soundfonts`, `/usr/share/soundfonts` | Add `%APPDATA%` and `~/Library/Application Support` style locations. |
 | `runtime/input.c` | `pthread_mutex_t` for the event queue | Replace with `SDL_Mutex`, then it is portable. |
+| `runtime/discord.c` | Unix domain socket `discord-ipc-N` in `$XDG_RUNTIME_DIR`, `$TMPDIR` or `/tmp` | macOS: the same in `$TMPDIR`, already covered. Windows: the named pipe `\\.\pipe\discord-ipc-N` with `CreateFile`, `ReadFile`, `WriteFile` and `PeekNamedPipe` in place of `poll`. |
 | `runtime/main.c` | `_exit`, `strncasecmp` | Available in MinGW-w64 (`<unistd.h>`, `<strings.h>`) and macOS. |
 | `Makefile` | stops on Windows; SDL3 from `pkg-config` or `/usr/lib*/libSDL3.so.0`; `.venv/bin/python` | MSYS2 provides `pkg-config sdl3`. A native Windows Python puts the venv interpreter in `.venv/Scripts/python.exe`. The binary is `resettlered.exe`. |
 

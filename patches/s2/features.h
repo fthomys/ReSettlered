@@ -25,4 +25,10 @@ void camera_frame(uint32_t window, int percent, bool inside);
 /* Once per drawing of the game window's map view, before it is drawn */
 void seafaring_frame(void);
 
+/* discord.c */
+/* Once per drawing of the game window's map view */
+void discord_frame(void);
+/* The player switched the Discord status on or off */
+void discord_apply(int on);
+
 #endif

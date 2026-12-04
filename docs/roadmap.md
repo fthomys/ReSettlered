@@ -60,20 +60,24 @@ What is open, roughly in the order the owner asked for it.
 - **Gameplay mods** that can be switched on on the ReSettlered page; the
   original rules stay the default.
 - **Fixes for known bugs of 1.51**, once they are collected.
-- **Discord presence** (agreed; application ID 1578418827870347360, from
-  the owner's Discord developer portal): shows ReSettlered as the
-  game being played, switchable on the ReSettlered page. Discord's local
-  IPC is a socket (`$XDG_RUNTIME_DIR/discord-ipc-0`, a named pipe on
-  Windows) speaking small JSON frames, so no SDK is needed; without Discord
-  the runtime tries again now and then and stays silent. It shows main
-  menu or game, free game or campaign, and the game time, later the map
-  name and statistics that change during play; not the speed. The picture
-  is a ReSettlered logo of our own (the game's logo belongs to Blue Byte),
-  in the medieval style of the game's "II" with an R.
-- **Icon.** A Settlers II icon in the title bar and the task bar. On Wayland
-  the task bar icon comes from a `.desktop` file matching the app ID
-  (`SDL_HINT_APP_ID`); the picture has to come from the player's game files
-  (not committed), e.g. extracted at first start.
+- **Discord presence**: done for Linux (application ID
+  1578418827870347360). The Discord client's local socket, no SDK (the
+  owner chose that: the SDKs are closed source and add nothing for a
+  status line). Shows the main menu, or free game, Roman campaign or
+  campaign with the map's title and the time since the game started or
+  was loaded, in the game's language; on by default, switched off on the
+  ReSettlered page (owner's choice). Tested against a stand-in socket on
+  all three versions; with the real Discord the owner checks it, and the
+  campaign and loaded games are not tried yet. Next: statistics that
+  change during play; Windows needs the named pipe. Not the speed.
+- **Logo and icon**: done. Our own logo, a gold blackletter R in the
+  style of the game's title (the owner asked for that lettering; the
+  game's own belongs to Blue Byte), drawn by `tools/logo.py` in
+  UnifrakturCook (OFL). It is the window and task bar icon, built into the
+  program, and Discord's picture once uploaded as the art asset "logo". On
+  Wayland the task bar shows it where the compositor has the toplevel
+  icon protocol (KDE); GNOME needs a `.desktop` file, which belongs to the
+  launcher.
 - **UI scale** (later). Windows and menus bigger without losing map
   detail. Today the only way is a lower resolution (the 100% to 300%
   entries), which scales the map too. A real UI scale would run the game at the lower

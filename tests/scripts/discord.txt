@@ -1,0 +1,17 @@
+# ReSettlered page: switch "Discord-Status" off and on again. Run with
+# S2R_DISCORD_DIR naming a folder where tests/discord-standin.py listens:
+# its log shows the main menu line, the connection closing when switched
+# off, and a new connection with the main menu line when switched on.
+3.0 mouse 320 240
+3.5 click 320 240
+5.5 mouse 160 300
+6.0 click 160 300
+7.5 mouse 320 380
+8.0 click 320 380
+9.0 mouse 320 322
+9.5 click 320 322
+10.5 shot off
+12.0 mouse 320 322
+12.5 click 320 322
+13.5 shot on
+16.0 quit

@@ -33,6 +33,10 @@ The files linked there are the project memory carried between machines
   about the game go into `docs/game-notes.md`.
 - `maps/` takes only maps that are free to share (made for the project or
   licensed for it), never the game's own; see `maps/README.md`.
+- Nothing of the game's artwork goes into the repository either; the logo
+  and icons in `assets/` are our own (`tools/logo.py`).
+- Tests never talk to the owner's real Discord: headless runs connect
+  only with `S2R_DISCORD_DIR`, pointed at `tests/discord-standin.py`.
 - Text the player sees goes into `patches/s2/lang_en.c` and `lang_de.c`
   (UTF-8, through `lang()`), never as a literal in the patch code.
 - Keep `docs/`, `README.md`, this file and `.claude/` up to date with
@@ -52,6 +56,8 @@ make -j GAME=orig-theotherversion/Settlr2G/SETTLER2 GEN=gen/en BUILD=build/en
 make -j GAME=orig-gog/extracted GEN=gen/gog BUILD=build/gog
 .venv/bin/python tools/addrmap.py orig/S2.EXE orig-theotherversion/Settlr2G/SETTLER2/S2.EXE 0x5f7928
 python3 tools/dsmaps.py orig-nintendo-ds/s2.nds --out $SCRATCH/user/dsmaps   # DS maps for a --user-dir
+python3 tests/discord-standin.py $SCRATCH/dc $SCRATCH/dc.log 30 &             # then S2R_DISCORD_DIR=$SCRATCH/dc
+python3 tools/logo.py                              # redraw assets/ (needs Pillow)
 ```
 
 The game directories used for testing, all ignored by git:

@@ -21,6 +21,7 @@ const char *const lang_de[L_COUNT] = {
     [L_MUSIC] = "Musik (ab Neustart)",
     [L_MUSIC_AUTO] = "Automatisch",
     [L_SEAFARING] = "Seefahrt im freien Spiel",
+    [L_DISCORD] = "Discord-Status",
     [L_KEY_SPEED] = "V: Spieltempo 1x, 2x, 4x",
     [L_KEY_ARROWS] = "Pfeiltasten, W A S D: Karte bewegen",
     [L_KEY_MIDDLE] = "Mittlere Maustaste ziehen: Karte bewegen",
@@ -30,4 +31,8 @@ const char *const lang_de[L_COUNT] = {
     [L_KEY_SCREENSHOT] = "Druck: Bildschirmfoto in Bilder/ReSettlered",
     [L_PIXELS] = "Pixel",
     [L_DS_MAPS] = "Siedler DS",
+    [L_DISCORD_MENU] = "Im Hauptmenü",
+    [L_DISCORD_FREE] = "Freies Spiel",
+    [L_DISCORD_ROMAN] = "Römische Kampagne",
+    [L_DISCORD_CAMPAIGN] = "Kampagne",
 };

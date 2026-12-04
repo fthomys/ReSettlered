@@ -44,6 +44,9 @@ void menu_hook(MenuHook *h);
  * code page of the game's fonts */
 uint32_t menu_string(const char *s, uint32_t size);
 void menu_set_string(uint32_t str, uint32_t size, const char *s);
+/* The other way: up to n bytes of code page 437 text (a copy of a game
+ * string) as UTF-8, for the world outside the game */
+void menu_utf8(char *out, size_t size, const uint8_t *s, size_t n);
 
 /* Widgets on a page under construction. Text widgets centre their text
  * in the rectangle. */

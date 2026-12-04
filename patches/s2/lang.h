@@ -36,6 +36,7 @@ typedef enum {
     L_MUSIC_FM,
     L_MUSIC_GM,
     L_SEAFARING,
+    L_DISCORD,
     /* the key overview, one line each */
     L_KEY_SPEED,
     L_KEY_ARROWS,
@@ -49,6 +50,11 @@ typedef enum {
     L_PIXELS,
     /* the map chooser: the section with the maps of "Die Siedler DS" */
     L_DS_MAPS,
+    /* Discord's line under the player's name, seen by their friends */
+    L_DISCORD_MENU,
+    L_DISCORD_FREE,
+    L_DISCORD_ROMAN,
+    L_DISCORD_CAMPAIGN,
     L_COUNT
 } LangText;
 

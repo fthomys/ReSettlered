@@ -5,6 +5,7 @@
 #include <time.h>
 
 #include "host.h"
+#include "icon.h"
 #include "rt.h"
 
 bool png_write(const char *path, const uint32_t *argb, int w, int h);
@@ -29,6 +30,30 @@ static bool captured;            /* relative mode while right-dragging */
 
 int desktop_w, desktop_h;
 
+/* The R of the ReSettlered logo (runtime/icon.h). The other sizes go
+ * along, so title bar, task bar and switcher each get a sharp one; on
+ * Wayland the compositor needs the icon protocol for this (KDE has it). */
+static void set_icon(void)
+{
+    SDL_Surface *icon = NULL;
+    for (int i = 0; i < icon_count; i++) {
+        const IconImage *im = &icon_images[i];
+        SDL_Surface *s = SDL_CreateSurfaceFrom(im->w, im->h, SDL_PIXELFORMAT_RGBA32,
+                                               (void *)im->rgba, im->w * 4);
+        if (!s)
+            continue;
+        if (!icon) {
+            icon = s;
+            continue;
+        }
+        SDL_AddSurfaceAlternateImage(icon, s);
+        SDL_DestroySurface(s);
+    }
+    if (icon && !SDL_SetWindowIcon(window, icon))
+        INFO("no window icon: %s", SDL_GetError());
+    SDL_DestroySurface(icon);
+}
+
 void platform_init(void)
 {
     frame_lock = SDL_CreateMutex();
@@ -49,6 +74,7 @@ void platform_init(void)
                               SDL_WINDOW_RESIZABLE | (fullscreen ? SDL_WINDOW_FULLSCREEN : 0));
     if (!window)
         fatal("SDL_CreateWindow: %s", SDL_GetError());
+    set_icon();
     renderer = SDL_CreateRenderer(window, NULL);
     if (!renderer)
         fatal("SDL_CreateRenderer: %s", SDL_GetError());

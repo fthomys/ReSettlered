@@ -71,6 +71,7 @@
 /* Game, map and graphics (seafaring.c) */
 #define GAME_TYPE           0x5f7bb2u   /* word: 0 free game, 1 Roman campaign, 2 probably the world campaign */
 #define MAP_FILE            0x5f7d09u   /* file name of the map being loaded */
+#define MAP_TITLE           0x5f7dd5u   /* title of the map being played, 20 bytes; saved games keep it */
 #define MAP_AREAS           0x601264u   /* 250 areas of 9 bytes: type (1 land, 2 water), x, y, size */
 #define MAP_WIDTH           0x618a1cu   /* word: nodes per row */
 #define MAP_HEIGHT          0x618a1au   /* word: rows */

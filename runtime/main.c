@@ -285,6 +285,7 @@ int main(int argc, char **argv)
     if (opt_sound)
         sound_init();
     irq_init();
+    discord_init();
     mods_start();
 
     /* Guest calls nest on the host stack, so give that thread plenty. */

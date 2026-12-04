@@ -332,6 +332,18 @@ The DOS directory search (`runtime/dos.c`) sees only 8.3 names, as DOS
 does, so a map called `4FUERSTEN.SWD` is not listed. Since the list
 stays empty, and Ok starts the preselected default map ("Der Ring").
 
+## The map being played
+
+The game state keeps the map's header fields from the file: width at
+0x5f7e99, height at 0x5f7e9b and the 20-byte title at 0x5f7e9d (code
+page 437, padded with spaces or zeros), next to the game type (0x5f7c7a)
+and the file name (0x5f7dd1). A saved game's `CNTRL<slot>.DAT` holds
+the same width, height and title (the title at file offset 0x22d, which
+puts the start of that block at 0x5f7c70), so a loaded game has them
+too. The map chooser keeps its own copy of the chosen map's header at
+0x601298 (title, width, height, landscape, players, author).
+`patches/s2/discord.c` reads the title at 0x5f7e9d (MAP_TITLE).
+
 ## Die Siedler DS
 
 The Nintendo DS version (cartridge title "THE SETTLERS", code AUZP for

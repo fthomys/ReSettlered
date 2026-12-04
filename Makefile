@@ -78,6 +78,10 @@ PATCH_OBJS := $(PATCH_SRCS:%.c=$(BUILD)/%.o)
 SOUNDFONT_DIR ?= $(HOME)/.local/share/soundfonts
 SOUNDFONT_URL := https://github.com/mrbumpy409/GeneralUser-GS/raw/main/GeneralUser-GS.sf2
 
+# The window icon: the pictures tools/logo.py drew, as C data in the program
+ICON_PNGS := $(wildcard assets/icon-*.png)
+ICON_OBJ := $(BUILD)/icon.o
+
 # Maps that come with ReSettlered go next to the program (patches/s2/maps.c)
 MAP_SRCS := $(wildcard maps/*.SWD)
 MAP_OUT := $(MAP_SRCS:maps/%=$(BUILD)/maps/%)
@@ -108,7 +112,7 @@ $(GEN)/files.mk: $(VENV_STAMP) $(wildcard tools/*.py) $(wildcard config/*.json) 
 	@test -n "$(GAME_EXE)" || { echo "No S2.EXE in GAME=$(GAME). Run: make GAME=/path/to/settlers2"; exit 1; }
 	$(PY) tools/recomp.py $(GAME) -o $(GEN)
 
-$(BIN): $(RT_OBJS) $(OPL_OBJ) $(GEN_OBJS) $(PATCH_OBJS) $(MOD_OBJS) $(MOD_LIST)
+$(BIN): $(RT_OBJS) $(OPL_OBJ) $(ICON_OBJ) $(GEN_OBJS) $(PATCH_OBJS) $(MOD_OBJS) $(MOD_LIST)
 	$(CC) -o $@ $(filter %.o,$^) $(LIBS)
 
 $(MOD_LIST): FORCE
@@ -122,6 +126,13 @@ $(VERSION_H): FORCE
 
 $(BUILD)/rt/version.o: $(VERSION_H)
 $(BUILD)/rt/version.o: CFLAGS += -I$(BUILD)
+
+$(BUILD)/icon.c: $(ICON_PNGS) tools/pngtoc.py
+	@mkdir -p $(BUILD)
+	$(PYTHON) tools/pngtoc.py $(ICON_PNGS) > $@
+
+$(ICON_OBJ): $(BUILD)/icon.c
+	$(CC) $(CFLAGS) $(WARN) -c -o $@ $<
 
 $(BUILD)/rt/%.o: runtime/%.c | $(BUILD)/rt
 	$(CC) $(CFLAGS) $(WARN) $(SDL_CFLAGS) -c -o $@ $<

@@ -147,6 +147,12 @@ const char *user_dir(void);
 /* Mounts what the game writes (config "user_data") into the data folder,
  * filling a new save directory from the game's own */
 void user_data_init(void);
+
+/* runtime/discord.c: what Discord shows under the player's name. details
+ * and state are UTF-8 lines, start the Unix time the clock counts from (0
+ * for none); details NULL takes ReSettlered out of Discord. Any thread. */
+void discord_init(void);
+void discord_show(const char *details, const char *state, int64_t start);
 void dos_int2f(Regs *r);
 
 /* video.c */

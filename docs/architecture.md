@@ -24,6 +24,8 @@ the player's game files and never committed.
 | `codegen.py` | Writes one C function per guest function. |
 | `recomp.py` | Command line driver: picks the config by the executable's sha256, runs analysis and code generation, recompiles the FM music drivers, writes `gen/`. |
 | `peek.py` | Prints bytes or strings of the relocated image at a guest address, for reading the game's tables. |
+| `logo.py` | Draws the logo and the window icons in `assets/` from the font in `third_party/unifrakturcook`. Needs Pillow; not part of the build. |
+| `pngtoc.py` | Turns `assets/icon-*.png` into `build/icon.c` for the window icon; standard library only, run by the build. |
 | `dsmaps.py` | Copies the free-game maps of Die Siedler DS from the player's cartridge image into the data folder, with DOS names and repaired headers. Not part of the build. |
 | `addrmap.py` | Finds the addresses of one build of the game in another (German and English 1.51, for example) by pairing their relocation records, and checks each result against the bytes. Not part of the build. |
 
@@ -130,6 +132,8 @@ original file embedded, registered in `gen/drivers.c`. Helpers are in
 | `music.c` | General MIDI synthesis with TinySoundFont |
 | `opl.c` | The OPL2/OPL3 FM chip, with Nuked OPL3 |
 | `wav.c` | `--wav` recording |
+| `discord.c` | Discord's Rich Presence over the Discord client's local socket, on a thread of its own; the patches say what to show (`discord_show`) |
+| `icon.h` | The window icon in several sizes, from `build/icon.c`; `platform_sdl.c` sets it |
 | `userdata.c` | The player's data folder (SDL's pref path or `--user-dir`): mounts what the game writes there (config `user_data`) and fills a new save directory from the game's |
 | `settings.c` | The runtime's own preferences, `settings.ini` in the player's data folder; the ReSettlered page and the patches read and write them, from any thread |
 | `version.c` | Git revision, OS and CPU for the main menu line; the Makefile writes `build/version.h` |
@@ -252,6 +256,7 @@ The patches:
 | `speed.c` | Game speed |
 | `seafaring.c` | Harbours and ships in free games: ship pictures always, the shipyard's button on maps with harbour sites, generated harbour sites when switched on |
 | `maps.c` | The map chooser's "ReSettlered" section, listing `maps/`, and "Siedler DS", listing the maps `tools/dsmaps.py` put into the data folder |
+| `discord.c` | What the Discord status says: main menu, or kind of game, map title and start time; switched on the ReSettlered page |
 | `features.h` | What these files call in each other |
 
 ## Configuration (config/*.json)

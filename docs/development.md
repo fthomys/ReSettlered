@@ -82,6 +82,7 @@ Add to it whenever you find something.
 | `--res WxH` | start in a resolution without changing the saved choice |
 | `--music auto\|fm\|gm\|off` | music synthesizer |
 | `S2R_DESKTOP=WxH` | headless: pretend a screen size (the resolution menu lists scales of it) |
+| `S2R_DISCORD_DIR=DIR` | look for Discord's socket only in DIR; headless runs talk to Discord only with it |
 
 A fatal error prints the guest registers and the guest call stack (exact,
 from the shadow stack). `gdb -p $(pgrep resettlered)` shows host frames named
@@ -114,8 +115,18 @@ the game's own scale; `tests/scripts/seafaring.txt` (also 1360x768, with
 `tests/scripts/resettlered-maps.txt` (1360x768) starts a free game on the
 first map of the "ReSettlered" section; `tests/scripts/ds-maps.txt`
 (1360x768) does the same in "Siedler DS" and needs a `--user-dir` whose
-`dsmaps/` `tools/dsmaps.py` filled from a cartridge image. Lines starting
-with `#` are comments.
+`dsmaps/` `tools/dsmaps.py` filled from a cartridge image;
+`tests/scripts/discord.txt` switches the Discord status off and on, run
+against `tests/discord-standin.py`, which stands in for Discord and logs
+what it gets:
+
+```
+python3 tests/discord-standin.py /tmp/dc /tmp/dc.log 25 &
+S2R_DISCORD_DIR=/tmp/dc build/resettlered -g $GAME --headless --nosound \
+    --user-dir /tmp/user --script tests/scripts/discord.txt
+```
+
+Lines starting with `#` are comments.
 
 ```
 build/resettlered -g $GAME --headless --nosound --shots /tmp/shots \

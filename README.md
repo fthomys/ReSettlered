@@ -24,6 +24,8 @@ The repository holds no game files. You need your own copy.
 | ReSettlered page: game speed, smooth camera, display and music settings | works |
 | Harbours and ships in free games | can be switched on; the harbour is offered, ships and expeditions are not tested in play yet |
 | ReSettlered maps in the map chooser | works; `maps/` holds them, the chooser lists them under "ReSettlered" |
+| Discord status ("Rich Presence"): menu or game, kind of game, map, time | works; on by default, can be switched off on the ReSettlered page |
+| Window and task bar icon | works; the R of the ReSettlered logo |
 | Maps from Die Siedler DS | works; `tools/dsmaps.py` takes them from your own cartridge image, the chooser lists them under "Siedler DS" |
 | Mods (C code that replaces or wraps game functions) | works, see [mods/README.md](mods/README.md) |
 | Map editor (S2EDIT.EXE) | not supported |
@@ -204,6 +206,7 @@ game's own style (`patches/s2/options.c`), in the game's language:
 | Wheel zoom / Mausrad-Zoom | on, off |
 | Music (after a restart) / Musik (ab Neustart) | automatic, FM, General MIDI, off |
 | Seafaring in free games / Seefahrt im freien Spiel | off (default), on; see below |
+| Discord status / Discord-Status | on (default), off; see below |
 
 "Controls" ("Tastenbelegung") lists the keys. The texts are in one file
 per language, `patches/s2/lang_en.c` and `lang_de.c`; a text a language
@@ -218,6 +221,20 @@ while it is above 1x (`patches/s2/speed.c`). The original scrolls 96
 pixels per arrow key press; with "Move the map with keys" on, the arrows
 and W, A, S, D scroll smoothly instead and S no longer reaches the game
 (`patches/s2/camera.c`).
+
+### Discord status
+
+While Discord runs on the same computer, it shows under the player's name
+what they play: "In the main menu", or the kind of game ("Free game",
+"Roman campaign") with the map's title and the time since the game
+started or was loaded, in the game's language. ReSettlered talks to the
+Discord client over its local socket (`runtime/discord.c`), without
+Discord's SDK; the Flatpak and Snap versions of Discord work too. Without
+Discord nothing happens, and switching "Discord status" off on the
+ReSettlered page takes ReSettlered out of Discord at once. The picture next
+to it is the ReSettlered logo, `assets/logo.png`, uploaded as the art asset
+"logo" of the ReSettlered application in Discord's developer portal.
+Windows needs a named pipe instead of the socket and is not done yet.
 
 ### Seafaring in free games
 
@@ -328,6 +345,11 @@ were made that way. The steps are in
 | `third_party/SDL3/include` | SDL3 headers | zlib |
 | `third_party/tsf` | TinySoundFont | MIT |
 | `third_party/nuked-opl3` | Nuked OPL3 1.8 | LGPL 2.1 or later |
+| `third_party/unifrakturcook` | UnifrakturCook, the typeface of the logo (only `tools/logo.py` reads it) | SIL Open Font License 1.1 |
+
+The logo in `assets/` (a gold blackletter R, drawn by `tools/logo.py`) is
+the project's own and under its license; it takes the style of the
+game's title lettering, not the lettering itself.
 
 ## License
 

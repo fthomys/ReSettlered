@@ -63,6 +63,7 @@ static const Option options[] = {
     {L_MUSIC, "music", 0, 4, {0, 1, 2, 3},
      {L_MUSIC_AUTO, L_MUSIC_FM, L_MUSIC_GM, L_OFF}, NULL},
     {L_SEAFARING, "seafaring", 0, 2, {0, 1}, {L_OFF, L_ON}, NULL},
+    {L_DISCORD, "discord", 1, 2, {1, 0}, {L_ON, L_OFF}, discord_apply},
 };
 #define NOPTIONS (int)(sizeof options / sizeof options[0])
 

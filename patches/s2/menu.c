@@ -56,6 +56,24 @@ static uint8_t to_cp437(uint32_t code)
     return '?';
 }
 
+void menu_utf8(char *out, size_t size, const uint8_t *s, size_t n)
+{
+    size_t k = 0;
+    for (size_t i = 0; i < n && s[i] && k + 3 < size; i++) {
+        uint32_t code = s[i] < 0x80 ? s[i] : '?';
+        for (size_t j = 0; s[i] >= 0x80 && j < sizeof cp437 / sizeof cp437[0]; j++)
+            if (cp437[j].cp437 == s[i])
+                code = cp437[j].code;
+        if (code < 0x80) {
+            out[k++] = (char)code;
+        } else {
+            out[k++] = (char)(0xc0 | code >> 6);
+            out[k++] = (char)(0x80 | (code & 0x3f));
+        }
+    }
+    out[k] = 0;
+}
+
 /* s is UTF-8 */
 void menu_set_string(uint32_t str, uint32_t size, const char *s)
 {
