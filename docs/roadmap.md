@@ -34,8 +34,8 @@ What is open, roughly in the order the owner asked for it.
 - **Gameplay mods** that can be switched on on the ReSettlered page; the
   original rules stay the default.
 - **Fixes for known bugs of 1.51**, once they are collected.
-- **Discord presence** (agreed; the owner creates the application in the
-  Discord developer portal and supplies its ID): shows ReSettlered as the
+- **Discord presence** (agreed; application ID 1578418827870347360, from
+  the owner's Discord developer portal): shows ReSettlered as the
   game being played, switchable on the ReSettlered page. Discord's local
   IPC is a socket (`$XDG_RUNTIME_DIR/discord-ipc-0`, a named pipe on
   Windows) speaking small JSON frames, so no SDK is needed; without Discord
