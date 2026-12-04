@@ -102,7 +102,7 @@ static bool hidden_file(const char *dos)
     return !strcasecmp(base, "DIG.INI") || !strcasecmp(base, "MDI.INI");
 }
 
-static bool dos_to_host(const char *dos, char *host, size_t hostsz, bool must_exist)
+bool dos_to_host(const char *dos, char *host, size_t hostsz, bool must_exist)
 {
     if (must_exist && hidden_file(dos))
         return false;

@@ -15,10 +15,11 @@ typedef struct {
     int w, h, bpp;
 } VbeMode;
 
-/* Mode 0x105 is 1024x768 unless --res says otherwise. The version config
- * makes the game's own mode-to-size table read the same two variables, so
- * the game's "1024*768" setting becomes the requested resolution. */
-uint32_t video_custom_w = 1024, video_custom_h = 768;
+/* Mode 0x107 has the size in video_custom_w/h, which may change while
+ * the game runs (--res, the resolution menu). The version config makes the
+ * game's own mode-to-size table read the same two variables. */
+#define CUSTOM_MODE 0x107
+uint32_t video_custom_w = 1280, video_custom_h = 1024;
 
 static VbeMode vbe_modes[] = {
     {0x100, 640, 400, 8},
@@ -28,6 +29,21 @@ static VbeMode vbe_modes[] = {
     {0x107, 1280, 1024, 8},
 };
 #define NUM_VBE_MODES (sizeof vbe_modes / sizeof vbe_modes[0])
+
+static const VbeMode *vbe_find(uint16_t mode)
+{
+    for (unsigned i = 0; i < NUM_VBE_MODES; i++) {
+        VbeMode *m = &vbe_modes[i];
+        if (m->mode != mode)
+            continue;
+        if (mode == CUSTOM_MODE) {
+            m->w = (int)video_custom_w;
+            m->h = (int)video_custom_h;
+        }
+        return m;
+    }
+    return NULL;
+}
 
 /* real-mode addresses inside ROM_BASE for the VBE info block pointers */
 #define ROM_SEG       (ROM_BASE >> 4)
@@ -104,8 +120,6 @@ static void bank_switch(uint32_t nb)
 
 void video_init(void)
 {
-    vbe_modes[3].w = (int)video_custom_w;
-    vbe_modes[3].h = (int)video_custom_h;
     mem_commit(LFB_BASE, VRAM_SIZE);
     for (int i = 0; i < 256; i++) {
         dac[i][0] = dac[i][1] = dac[i][2] = (uint8_t)(i >> 2);
@@ -137,14 +151,12 @@ static void set_mode(uint16_t mode, bool clear)
         graphics = false;
         scr_w = 80; scr_h = 25; scr_pitch = 160;
     } else {
-        graphics = false;
-        for (unsigned i = 0; i < NUM_VBE_MODES; i++) {
-            if (vbe_modes[i].mode == cur_mode) {
-                graphics = true;
-                scr_w = vbe_modes[i].w;
-                scr_h = vbe_modes[i].h;
-                scr_pitch = scr_w;
-            }
+        const VbeMode *m = vbe_find(cur_mode);
+        graphics = m != NULL;
+        if (m) {
+            scr_w = m->w;
+            scr_h = m->h;
+            scr_pitch = scr_w;
         }
     }
     if (clear) {
@@ -279,10 +291,7 @@ static void vbe_info(Regs *r)
 static void vbe_mode_info(Regs *r)
 {
     uint16_t mode = R_CX(r) & 0x1FF;
-    const VbeMode *m = NULL;
-    for (unsigned i = 0; i < NUM_VBE_MODES; i++)
-        if (vbe_modes[i].mode == mode)
-            m = &vbe_modes[i];
+    const VbeMode *m = vbe_find(mode);
     if (!m) {
         set_ax(r, 0x014F);
         return;
@@ -364,11 +373,7 @@ void video_int10(Regs *r)
         break;
     case 0x02: {
         uint16_t m = R_BX(r);
-        bool known = (m & 0x1FF) < 0x100;
-        for (unsigned i = 0; i < NUM_VBE_MODES; i++)
-            if (vbe_modes[i].mode == (m & 0x1FF))
-                known = true;
-        if (!known) {
+        if ((m & 0x1FF) >= 0x100 && !vbe_find(m & 0x1FF)) {
             set_ax(r, 0x014F);
             break;
         }

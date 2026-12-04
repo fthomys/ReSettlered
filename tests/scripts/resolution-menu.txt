@@ -1,0 +1,9 @@
+3.0 mouse 320 240
+3.5 click 320 240
+5.5 mouse 160 300
+6.0 click 160 300
+8.0 shot options
+8.5 mouse 320 160
+9.0 click 320 160
+11.0 shot resolutions
+11.5 quit

@@ -24,6 +24,8 @@ static bool title_new;
 static int mouse_buttons;
 static bool captured;            /* relative mode while right-dragging */
 
+int desktop_w, desktop_h;
+
 void platform_init(void)
 {
     frame_lock = SDL_CreateMutex();
@@ -40,6 +42,11 @@ void platform_init(void)
         fatal("SDL_CreateRenderer: %s", SDL_GetError());
     SDL_SetRenderVSync(renderer, 1);
     SDL_HideCursor();               /* the game draws its own pointer */
+    const SDL_DisplayMode *dm = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay());
+    if (dm) {
+        desktop_w = dm->w;
+        desktop_h = dm->h;
+    }
 }
 
 void platform_set_title(const char *t)

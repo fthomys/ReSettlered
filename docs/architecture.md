@@ -1,0 +1,240 @@
+# Architecture
+
+ts2ge-recomp turns the DOS executable of Die Siedler II Gold (`S2.EXE`,
+Watcom C++, DOS/4GW) into C and links it with a native runtime. Nothing is
+emulated at run time: every guest instruction becomes C code before the
+build, and the services the game asked DOS, DOS/4GW, the BIOS and the PC
+hardware for are answered by C functions on top of SDL3.
+
+```
+S2.EXE ──► tools/recomp.py ──► gen/*.c, image.bin ─┐
+DRIVERS/*.MDI ──────┘                               ├─► cc ─► build/s2recomp
+runtime/*.c, patches/<version>/*.c, mods/*/*.c ─────┘
+```
+
+`make GAME=dir` runs the whole chain. `gen/` and `build/` are derived from
+the player's game files and never committed.
+
+## The recompiler (tools/)
+
+| File | Job |
+|---|---|
+| `le.py` | Loads the Linear Executable: objects, page map, fixups. Relocates the image by `delta` (0x400000) so the low megabyte stays free for DOS-style buffers and the VGA window. `relocate_range` moves a table to a new object to give it room. |
+| `x86an.py` | Finds the code. Capstone decodes; `Analyzer` follows control flow from seeds. |
+| `codegen.py` | Writes one C function per guest function. |
+| `recomp.py` | Command line driver: picks the config by the executable's sha256, runs analysis and code generation, recompiles the FM music drivers, writes `gen/`. |
+| `peek.py` | Prints bytes or strings of the relocated image at a guest address, for reading the game's tables. |
+
+### Finding code
+
+The entry point is the only certain seed. Every fixup target is a
+candidate, because function pointers, vtables and jump tables all need
+relocations in an LE file. That makes discovery close to complete: 88% of
+the code bytes are reached, the rest is dead code or data.
+
+A candidate is followed speculatively (`Analyzer.explore`) and dropped as
+a whole if any path from it:
+
+- fails to decode, or runs into data or a known table;
+- has an instruction that straddles a fixup (real instructions contain
+  fixups only in their immediate or displacement fields);
+- uses an absolute address above the low megabyte without a fixup
+  (`bad_abs`);
+- overlaps instructions already known;
+- jumps outside the code objects.
+
+A candidate that only appears as an immediate in code also has to pass the
+junk heuristics (`JUNK`, `PLAUSIBLE_INTS`), since such immediates are often
+plain numbers. One referenced from data skips them: real code there uses
+rare instructions (`pushal`, `retf`, `sidt`) on purpose. Three or more
+consecutive dword fixups form a table and are never decoded as code.
+
+`find_table` resolves `jmp [reg*4+table]`, `jmp [reg+table]` and call
+tables, including call tables with null slots (the AIL mixer has one).
+
+`analysis.log` in `gen/` lists every decision that was not obvious.
+
+### Generated code
+
+- A guest function at address X becomes `void f_X_orig(void)` with
+  `f_X` (8 hex digits) as a weak alias, declared at the top of its
+  `gen/code_NNN.c`. Every call goes through `f_X`, so a mod or patch that
+  defines `f_X` replaces the function everywhere.
+- Each instruction is kept above its C code as a comment, so `gen/` reads
+  as an annotated disassembly.
+- Basic blocks become labels inside the function, jumps become `goto`.
+  A jump into another function is a tail call (`f_Y(); return;`). Code
+  shared by two functions (a common epilogue below the entry) is reached
+  with `goto L_entry` at the top.
+- Registers and flags live in the global `cpu` struct (`runtime/cpu.h`).
+  Flags are only computed where a later instruction reads them;
+  `Program.retlive` carries that information across calls.
+- Guest memory is `MEM + address`, through `RB/RW/RD/WB/WW/WD`.
+- x87 instructions are decoded from the raw opcode bytes, because
+  disassemblers disagree on operand order for the reversed forms
+  (`fsubr`, `fdivr`). The FPU stack holds `long double`.
+- Only functions that load DS or SS add segment bases to implicit memory
+  accesses (`seg_dynamic`). Watcom's startup code reads the PSP and
+  environment through selectors; everything else runs flat.
+- `runtime_imm` in the config replaces an instruction's immediate with a
+  runtime variable, which is how mode 0x107 gets its size.
+- `IRQ_CHECK()` at loop back-edges delivers pending hardware interrupts.
+- `functable.c` maps guest addresses to functions for indirect calls and
+  jumps (`rt_call`, `rt_jump`).
+
+### Call protocol
+
+`CALL` pushes the guest return address on the guest stack, as the CPU
+would, and on a shadow stack. `RET` pops the guest stack into
+`cpu.last_ret`. After every call the caller compares `cpu.last_ret` with
+what it pushed. Most of the time they match. When they do not,
+`rt_ret_mismatch` decides:
+
+- The popped address is a function or a code address the shadow stack
+  does not hold: a `push x / ret` jump (Watcom's `int386` stubs do this).
+  The code there runs as a continuation.
+- It is a magic address (0xFFFF0000 and up): an interrupt handler chained
+  to the default handler with `retf`. The runtime runs the default.
+- It is further up the shadow stack: C++ exception unwinding or `longjmp`.
+  Callers return until the frame that owns the address is reached.
+- Anything else is fatal, with a guest backtrace taken from the shadow
+  stack.
+
+The shadow stack is also why a fatal error prints an exact guest call
+stack.
+
+### Real-mode code
+
+The Miles FM music drivers (`DRIVERS/SBPRO2.MDI` and others) are 16-bit
+real-mode programs. `recompile_driver` runs the same analysis with
+`mode16`: operand and address size flip, every access adds its segment base,
+the stack is SS:SP, and indirect transfers go through a per-driver
+`d_<name>_dispatch(offset)`. The output is `gen/drv_<name>.c` with the
+original file embedded, registered in `gen/drivers.c`. Helpers are in
+`runtime/rm.h`.
+
+## The runtime (runtime/)
+
+| File | Replaces or provides |
+|---|---|
+| `main.c` | Options, guest memory, loading the image, the guest thread, `fatal` |
+| `dispatch.c` | Indirect calls, return mismatches, software interrupts, port routing, real-mode calls (`rt_int_rm`, `rm_driver_call`) |
+| `dos.c` | DOS `int 21h` and `int 2Fh`; DOS paths map case-insensitively into the game directory |
+| `dpmi.c` | DOS/4GW and DPMI `int 31h`: descriptors, DOS memory, extended memory, interrupt vectors, real-mode interrupt calls (0300h) |
+| `video.c` | VGA and VESA BIOS `int 10h`, banked window and linear framebuffer, palette ports, retrace |
+| `input.c` | Keyboard controller and the mouse driver `int 33h` |
+| `irq.c` | Timer chip (PIT), interrupt controller (PIC), IRQ delivery |
+| `sound.c` | Miles AIL `int 66h` drivers: digital audio natively, music natively (General MIDI) or through a recompiled FM driver |
+| `music.c` | General MIDI synthesis with TinySoundFont |
+| `opl.c` | The OPL2/OPL3 FM chip, with Nuked OPL3 |
+| `wav.c` | `--wav` recording |
+| `mod.c`, `mod.h` | Mod and patch interface |
+| `platform_sdl.c` | Window, presenting frames, input capture, headless mode, input scripts |
+| `png.c` | Screenshots |
+| `host.h`, `host_posix.c` | Operating system services: address space, threads, faults, time |
+| `cpu.h`, `fpu.h` | CPU state and helpers used by the generated code |
+| `rt.h`, `image.h` | Shared declarations, memory map |
+
+### Threads
+
+| Thread | Runs |
+|---|---|
+| main | SDL events, presenting frames, the input script (`platform_run`) |
+| guest | All game code, with a 256 MB stack because guest calls nest on it. Hardware interrupts are delivered here, at `IRQ_CHECK` points. |
+| timer | Sets `rt_irq_pending` at the PIT rate the game programmed |
+| frame | Wakes the guest every 4 ms so input and presentation keep up while the game waits |
+| SDL audio | Stream callbacks: digital audio (`sound.c`), General MIDI (`music.c`), FM (`opl.c`) |
+
+Game code never runs on two threads at once. Interrupt handlers run on
+the guest thread between two blocks of game code, with the registers
+saved and restored as the CPU would.
+
+### Guest memory
+
+One reservation of 4 GiB + 64 KiB at the fixed host address
+`MEMBASE` (0x100000000000), so a guest pointer is an offset into it.
+Pages are committed on demand.
+
+| Guest address | Use |
+|---|---|
+| 0x00000-0x003FF | Real-mode interrupt vectors |
+| 0x00400 | BIOS data area (selector 0x40 points here) |
+| 0x10000 | PSP, then the environment |
+| 0x20000-0x9FFFF | DOS memory (DPMI 0100h) |
+| 0xA0000 | VGA window (banked modes copy it to and from VRAM) |
+| 0xC0000 | VBE strings and mode list |
+| 0xC8000 | Sound driver tables (`sound.c`) |
+| 0xC9000 | Stack for real-mode driver calls |
+| 0x400000 | The game image |
+| 0x01000000-0x3FFFFFFF | Extended memory (DPMI 0501h), the game heap lives here |
+| 0x40000000-0x4FFFFFFF | `mod_alloc` |
+| 0xE0000000 | Linear framebuffer, 16 MiB |
+| 0xFFFF0000 and up | Magic addresses: calling one runs a native routine |
+
+### Interrupts and DOS services
+
+`int n` in the game calls `rt_int`. A vector the game hooked runs the
+game's handler; otherwise `hle_service` answers (`int 10h`, `16h`, `21h`,
+`2Fh`, `31h`, `33h`, `66h`, `1Ah`). Calls that the game sends to real mode
+through DPMI 0300h end up in the same functions with `Regs.rm` set, so
+segment values are paragraphs instead of selectors.
+
+### Video and frame pacing
+
+Banked VESA modes copy the 64 KB window to and from a VRAM buffer on every
+bank switch. A switch back to bank 0 marks the end of a frame: the runtime
+presents it and caps at 60 frames per second, servicing interrupts while it
+waits. Mode 0x107 has the size in `video_custom_w/h`; see
+[game-notes.md](game-notes.md#screen-modes-and-the-resolution-menu).
+
+### Input
+
+The game moves its pointer by mickeys from the mouse driver. Without a
+button held, the runtime writes the host position into the game's pointer
+(`mouse_xy` in the config) so pointer and host cursor match exactly. With a
+button held it sends host deltas instead, since the game pins the pointer
+while dragging; right-drag uses SDL relative mode. Keys arrive as PC
+scancodes through IRQ 1 and port 0x60.
+
+### Sound
+
+AIL loads a driver file into DOS memory, points `int 66h` at it and calls
+it through DPMI 0300h. `sound.c` finds the driver by number and answers:
+
+- Digital audio (`.DIG`): the runtime implements the driver. AIL mixes
+  into two halves of a buffer and the SDL callback plays them alternately,
+  toggling the half the driver reports as active.
+- Music (`.MDI`): if the loaded file is one of the recompiled FM drivers,
+  the call runs that driver (`rm_driver_call`), which writes OPL registers
+  to `opl.c`. Otherwise the runtime implements a General MIDI driver and
+  sends the MIDI messages to TinySoundFont.
+
+## Mods and patches
+
+`runtime/mod.h` is the interface: `MOD`, `MOD_REPLACE`, `MOD_ORIGINAL`,
+`MOD_RETURN`, `MOD_CALL`, `mod_alloc`, `mod_log`. A replacement defines
+the strong `f_X`, which wins over the weak alias at link time. `mod.c`
+checks at startup that every replacement names a real function start and
+is linked in.
+
+- `mods/<name>/` holds the player's mods; [mods/README.md](../mods/README.md)
+  is the guide.
+- `patches/<version>/` holds fixes that come with the recompiler for one
+  executable, selected by the config's `patches` key.
+
+## Configuration (config/*.json)
+
+One file per supported executable, matched by sha256.
+
+| Key | Meaning |
+|---|---|
+| `sha256` | The executable this file describes |
+| `delta` | Relocation of the image |
+| `extra_entries`, `extra_entry_ranges` | Code the analysis cannot find on its own |
+| `noreturn` | Functions that never return |
+| `mouse_xy` | Address of the game's pointer position |
+| `runtime_imm` | Instruction address → runtime variable for its immediate |
+| `relocate` | Tables moved to a larger object |
+| `patches` | Directory of C fixes for this executable |
+| `music_drivers` | Miles FM drivers to recompile from `DRIVERS/` |
+| `notes` | Why each entry exists |

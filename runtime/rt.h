@@ -120,6 +120,9 @@ void dpmi_call_rm_int(int n, uint32_t regs_addr);
 /* dos.c */
 void dos_init(int argc, char **argv);
 void dos_int21(Regs *r);
+/* Host path of a DOS path in the game directory, matched case-insensitively.
+ * With must_exist false only the directories have to exist. */
+bool dos_to_host(const char *dos, char *host, size_t hostsz, bool must_exist);
 void dos_int2f(Regs *r);
 
 /* video.c */
@@ -131,6 +134,8 @@ void video_frame_tick(void);
 void video_vbe_window_fn(void);
 int video_width(void);
 extern uint32_t video_custom_w, video_custom_h;
+extern bool opt_res;                /* --res given: start in that size */
+extern int desktop_w, desktop_h;    /* 0 when unknown (headless) */
 int video_height(void);
 
 /* input.c */

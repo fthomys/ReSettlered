@@ -15,7 +15,7 @@ The repository holds no game files. You need your own copy.
 | Startup, menus, free game, map rendering | works |
 | Keyboard, mouse | works |
 | VESA 640×480 / 800×600 / 1024×768 | works |
-| Any resolution up to 3840×2160 (`--res`) | works, frame around the map included |
+| Resolutions up to 3840×2160 | works; chosen in the game's options, frame included |
 | Frame limiter (60 fps) | works |
 | Sound effects | works |
 | Music, General MIDI | works with a SoundFont (`make soundfont`) |
@@ -53,7 +53,7 @@ build/s2recomp -g /path/to/settlers2
 | Option | Effect |
 |---|---|
 | `-g DIR` | game directory (default: current directory) |
-| `--res WxH` | resolution the game's "1024*768" setting uses, e.g. `1920x1080` |
+| `--res WxH` | start in this resolution, e.g. `1920x1080`; the in-game menu offers modern sizes too |
 | `--scroll-speed P` | right-drag map scrolling in percent; 100 is the original, 33 moves the map with the mouse |
 | `--music M` | `auto` (default), `fm`, `gm` or `off`, see below |
 | `--soundfont FILE` | General MIDI SoundFont (.sf2) for the music |
@@ -103,13 +103,20 @@ music stays silent.
 
 ### Modern resolutions
 
-Select "1024*768 Pixel" in the game's options and start with
-`--res 1920x1080` (or any size up to 3840×2160). The runtime then reports
-that resolution for the mode, and the recompiled game reads it from the
-same place, so the map view uses the whole screen. Two engine limits are
-lifted for this, both described in `config/s2_v151.json`: the landscape
-renderer's per-line table gets room for 4608 lines, and the game heap is
-sized for the resolution.
+Optionen > "Bildschirm-Auflösung im Spiel" lists modern sizes next to the
+game's own 640×480, 800×600 and 1024×768: 1280×720 up to 3840×2160, as far as
+they fit the screen, and the screen's own size. The choice is saved like the
+game's own (`SAVE\RES.DAT`, plus the size in `SAVE\S2R_RES.TXT`).
+`--res 1920x1080` starts in a size for one run without changing the saved
+choice.
+
+The game has a fourth screen mode, 1280×1024, that it never offers. The
+runtime gives that mode the chosen size and the game reads it from the
+same place, so the map view uses the whole screen
+(`patches/s2_v151/resolution.c`). Two engine limits are lifted for large
+sizes, both described in `config/s2_v151.json`: the landscape renderer's
+per-line table gets room for 4608 lines, and the game heap is sized for
+3840×2160.
 
 The frame around the map is a picture the game has in four sizes, from
 640×480 to 1280×1024. For any other size `patches/s2_v151/frame.c` builds
@@ -126,6 +133,10 @@ with the recompiler, such as the frame for modern resolutions, use the same
 interface and live in `patches/<version>/`.
 
 ## How it works
+
+The full description is in [docs/architecture.md](docs/architecture.md);
+[docs/](docs/README.md) also covers development, the game's internals and
+porting.
 
 `tools/le.py` loads the Linear Executable and applies its relocations. Every
 absolute pointer in the binary is listed there, which is what makes finding
@@ -172,3 +183,11 @@ C fixes for one executable (written like mods, see below).
 | `third_party/SDL3/include` | SDL3 headers | zlib |
 | `third_party/tsf` | TinySoundFont | MIT |
 | `third_party/nuked-opl3` | Nuked OPL3 1.8 | LGPL 2.1 |
+
+## AI disclosure
+
+Most of this project was written by AI. Claude (Anthropic), working in
+Claude Code, wrote the bulk of the recompiler, the runtime, the patches and
+the documentation. The maintainer set the goals, tested the game and
+decided what went in. `CLAUDE.md` and `.claude/memory/` are the notes
+Claude works from in this repository.

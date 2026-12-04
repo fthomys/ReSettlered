@@ -11,6 +11,7 @@
 
 CPU cpu;
 int log_level = LOG_WARN;
+bool opt_res;
 const char *game_dir = ".";
 bool opt_sound = true;
 bool opt_headless;
@@ -137,7 +138,7 @@ static void usage(const char *prog)
             "  -g DIR      game directory with DATA/, GFX/, ... (default: .)\n"
             "  -v          more log output (repeat for more)\n"
             "  -q          errors only\n"
-            "  --res WxH   what the game's 1024x768 setting really uses, e.g. 1920x1080\n"
+            "  --res WxH   start in WxH, e.g. 1920x1080 (the resolution menu offers modern sizes too)\n"
             "  --scroll-speed P  right-drag map scrolling in percent (default 100 = original)\n"
             "  --nosound   start without sound and music\n"
             "  --wav FILE  record the game's digital audio to a WAV file\n"
@@ -181,6 +182,7 @@ int main(int argc, char **argv)
                 fatal("--res expects WIDTHxHEIGHT between 640x480 and 3840x2160");
             video_custom_w = w;
             video_custom_h = h;
+            opt_res = true;
         }
         else if (!strcmp(argv[i], "--headless")) opt_headless = true;
         else if (!strcmp(argv[i], "--shots") && i + 1 < argc) opt_shot_dir = argv[++i];
@@ -190,8 +192,9 @@ int main(int argc, char **argv)
         else usage(argv[0]);
     }
     /* The game sizes its heap from HEAP_MAX_SIZE (default 11 MB), and the
-     * screen buffers come out of that heap. Large resolutions need more, so
-     * pass a size unless the player set one. */
+     * screen buffers come out of that heap. The resolution can change while
+     * the game runs, so the heap is sized for the largest one unless the
+     * player set it. */
     bool heap_set = false;
     for (int k = i; k < argc; k++)
         if (!strncasecmp(argv[k], "HEAP_MAX_SIZE=", 14) || !strncasecmp(argv[k], "HEAPMAXSIZE=", 12))
@@ -202,7 +205,7 @@ int main(int argc, char **argv)
     for (int k = i; k < argc && guest_argc < 62; k++)
         args[guest_argc++] = argv[k];
     if (!heap_set) {
-        unsigned long heap = 32ul * 1024 * 1024 + 12ul * video_custom_w * video_custom_h;
+        unsigned long heap = 32ul * 1024 * 1024 + 12ul * 3840 * 2160;
         snprintf(heap_arg, sizeof heap_arg, "HEAP_MAX_SIZE=%lu", heap);
         args[guest_argc++] = heap_arg;
     }

@@ -17,3 +17,6 @@ __pycache__/
 *.o
 *.d
 /s2recomp
+
+# Claude Code: per-machine settings stay local, .claude/memory is shared
+/.claude/settings.local.json
