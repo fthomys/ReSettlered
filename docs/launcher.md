@@ -189,10 +189,14 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      Alegreya Sans (a sturdy sans like the game's menu lettering), titles
      in the logo's blackletter (UnifrakturCook); stb_truetype renders
      them at the screen's pixel size. Tab moves a focus ring, Enter plays
-     or confirms, Escape goes back or quits. The window draws only when
-     something happens; a frame that handled a click or a key is followed
-     by another at once, since the click may have changed a setting or
-     the page after part of the frame was drawn.
+     or confirms, Escape goes back or quits. In front, the window draws
+     at an even rate, a whole fraction of the display's refresh between
+     60 and 120 Hz: frames only on input (two a second when idle, sixty
+     while the mouse moved) made G-Sync screens flicker. Behind other
+     windows or minimized it draws only when something happens. A frame
+     that handled a click or a key is followed by another at once, since
+     the click may have changed a setting or the page after part of the
+     frame was drawn.
    - Done: the game as a process of its own. Play starts the program again
      with the window's options and `-g <data>/game --gen <data>/gen
      --launched`, after translating if `gen/source.txt` is out of date.

@@ -1060,16 +1060,31 @@ int launcher_run(int argc, char **argv)
         load_script(opt_script);
 
     bool quit = false, again = false;
+    Uint64 next_frame = 0;
     while (!quit) {
         bool moving = work.thread || page == PAGE_COPY || page == PAGE_TRANSLATE || opt_script;
-        SDL_Event e;
-        if (SDL_WaitEventTimeout(&e, child.proc ? 100 : again ? 0 : moving ? 16 : 500)) {
-            do {
-                if ((e.type == SDL_EVENT_QUIT || e.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) && !child.proc)
-                    quit = true;
-                ui_event(&e);
-            } while (SDL_PollEvent(&e));
+        /* in front, frames come at an even pace (ui_frame_ms) and input
+         * waits for the next one; otherwise a frame follows the input */
+        double frame = child.proc || again ? 0 : ui_frame_ms();
+        Uint64 now = SDL_GetTicksNS();
+        if (frame > 0) {
+            Uint64 step = (Uint64)(frame * 1e6);
+            next_frame = next_frame + step < now ? now + step : next_frame + step;
         }
+        SDL_Event e;
+        int wait = child.proc ? 100 : again ? 0 : moving ? 16 : 500;
+        do {
+            if (frame > 0)
+                wait = (int)((next_frame - now + 999999) / 1000000);
+            if (SDL_WaitEventTimeout(&e, wait)) {
+                do {
+                    if ((e.type == SDL_EVENT_QUIT || e.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) && !child.proc)
+                        quit = true;
+                    ui_event(&e);
+                } while (SDL_PollEvent(&e));
+            }
+            now = SDL_GetTicksNS();
+        } while (frame > 0 && now < next_frame && !quit);
         if (opt_script && !run_script())
             quit = true;
         poll_dialog();

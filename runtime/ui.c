@@ -349,6 +349,23 @@ bool ui_open(const char *title)
     return true;
 }
 
+/* G-Sync and FreeSync screens refresh when the window presents. Frames only
+ * on input, two a second when idle and sixty while the mouse moved, made
+ * the screen's brightness pump and flicker; in front, the launcher draws
+ * at an even rate taken from the display's instead. */
+double ui_frame_ms(void)
+{
+    SDL_WindowFlags f = window ? SDL_GetWindowFlags(window) : 0;
+    if (!(f & SDL_WINDOW_INPUT_FOCUS) || (f & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_OCCLUDED | SDL_WINDOW_HIDDEN)))
+        return 0;
+    const SDL_DisplayMode *m = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
+    float hz = m && m->refresh_rate >= 30 ? m->refresh_rate : 60;
+    /* a whole fraction of a fast display, 60 to 120 frames: as even, but
+     * each frame costs the driver about a millisecond */
+    float rate = hz >= 120 ? hz / floorf(hz / 60) : hz;
+    return 1000.0 / rate;
+}
+
 void ui_close(void)
 {
     if (renderer)
