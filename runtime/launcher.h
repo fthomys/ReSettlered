@@ -28,14 +28,23 @@ const char *module_installed_dir(void);
 bool module_translated(const char *game_dir, const char *gen_dir);
 bool module_translate(const char *game_dir, const char *gen_dir, char *err, size_t errsz);
 
+/* lbm.c: a picture of the game (GFX/PICS/SETUP010.LBM and the others) as w * h ARGB pixels,
+ * malloc'd; NULL when the file is missing or not such a picture */
+uint32_t *lbm_load(const char *path, int *w, int *h);
+
 /* launcher_de.c, launcher_en.c: the window's texts, UTF-8, in the language
  * of the system (German or English) */
 typedef enum {
     T_SUBTITLE,
     T_QUIT,
+    T_BACK,
+    T_OK,
+    T_ERROR,
     T_WELCOME_TITLE,
     T_WELCOME_TEXT,
     T_WELCOME_COPY,
+    T_IMPROVEMENTS,
+    T_IMPROVEMENTS_HINT,
     T_CHOOSE_FOLDER,
     T_COPY_TITLE,
     T_COPY_FROM,            /* %s: the folder */
@@ -47,20 +56,51 @@ typedef enum {
     T_TRANSLATE_TITLE,
     T_TRANSLATE_TEXT,
     T_PLAY,
-    T_CHANGE_FOLDER,
-    T_DS_IMPORT,
-    T_OPEN_LOG,
-    T_GAME,
+    T_MAPS,
+    T_SETTINGS,
+    T_TOOLS,
     T_EDITION_DE,
     T_EDITION_EN,
     T_EDITION_GOG,
-    T_DATA_FOLDER,
-    T_DS_MAPS,
-    T_DS_NONE,
-    T_DS_COUNT,             /* %d maps */
-    T_DS_DONE,              /* %d maps */
     T_GAME_COPIED,
+    T_MAPS_TEXT,
+    T_MAPS_COUNT,           /* own maps, DS maps */
+    T_DS_IMPORT,
+    T_MAP_IMPORT,
+    T_MAPS_OPEN,
+    T_DS_DONE,              /* %d maps */
+    T_MAP_DONE,             /* %s: the DOS name */
+    T_SETTINGS_TEXT,
+    T_SET_FULLSCREEN,
+    T_SET_SCALING,
+    T_SET_MUSIC,
+    T_SET_LANGUAGE,
+    T_SET_STYLE,
+    T_SET_LOG,
+    T_ON,
+    T_OFF,
+    T_SHARP,
+    T_SMOOTH,
+    T_MUSIC_AUTO,
+    T_MUSIC_FM,
+    T_MUSIC_GM,
+    T_STYLE_RS,
+    T_STYLE_ORIGINAL,
+    T_LOG_NORMAL,
+    T_LOG_DEBUG,
+    T_LOG_TRACE,
+    T_TOOLS_TEXT,
+    T_CHANGE_FOLDER,
+    T_RETRANSLATE,
+    T_CHECK,
+    T_OPEN_SAVES,
+    T_OPEN_DATA,
+    T_OPEN_LOG,
+    T_CHECK_OK,             /* %s: the edition */
+    T_CHECK_BAD,
+    T_TRANSLATED,
     T_NOT_DS,
+    T_NOT_MAP,
     T_NOT_SAVED,
     T_NO_EXE,
     T_UNKNOWN_EXE,

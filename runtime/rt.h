@@ -149,6 +149,9 @@ void dos_text_utf8(const uint8_t *p, size_t n, char *out, size_t outsz);
  * readable image of Die Siedler DS, LAUNCH_NOT_SAVED when out_dir cannot
  * take the maps. */
 int dsmaps_import(const char *nds, const char *out_dir, char *err, size_t errsz);
+/* one map file (.swd, .wld) into dir under a free DOS name: 0 with the
+ * name, or LAUNCH_NOT_MAP / LAUNCH_NOT_SAVED with the reason in err */
+int map_import(const char *file, const char *dir, char *name, size_t namesz, char *err, size_t errsz);
 
 /* Why an action of the launcher failed: install.c, dsmaps.c */
 enum {
@@ -159,6 +162,7 @@ enum {
     LAUNCH_UNKNOWN_EXE = -5,    /* an S2.EXE of a version no config knows */
     LAUNCH_INCOMPLETE = -6,     /* DATA, GFX or DRIVERS missing */
     LAUNCH_COPY_FAILED = -7,    /* copying into the data folder failed */
+    LAUNCH_NOT_MAP = -8,        /* not a map of the game */
 };
 /* runtime/launcher.c: the launcher window, which the launcher build opens
  * when it is started without a game to play. Returns the program's exit

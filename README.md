@@ -172,14 +172,19 @@ there and compiles the result when it starts.
 build/resettlered-tcc
 ```
 
-Started without `-g`, it opens the launcher window, in German or English
-as the system is set. The first start asks for the folder Die Siedler II
-is installed in, copies the game from there into the data folder, offers
-to take the maps of a Die Siedler DS cartridge image and translates
-`S2.EXE`. Afterwards the window starts the game (Play), copies in another
-game folder, takes DS maps and opens the log. It hides while the game
-runs and comes back when it ends, with the game's message if it ended
-with an error. `--install DIR` copies a folder in without the window.
+Started without `-g`, it opens the launcher window, in German or English.
+The first start asks for the folder Die Siedler II is installed in, offers
+to start with the original game's behaviour instead of ReSettlered's
+improvements, copies the game into the data folder, takes the maps of a
+Die Siedler DS cartridge image if you have one and translates `S2.EXE`.
+Afterwards the window looks like the game's main menu, on its own
+picture: Play, Maps (DS maps, importing maps into the game's "Eigene"
+list, opening that folder), Settings (fullscreen, scaling, music,
+language, the way to play, how much the log records) and Tools (another
+game folder, translating again, checking the copy, opening the saved
+games, the data folder and the log). It hides while the game runs and
+comes back when it ends; an error opens a window with the game's
+message. `--install DIR` copies a folder in without the window.
 
 ### Saved games and settings
 
@@ -433,7 +438,7 @@ were made that way. The steps are in
 | `third_party/capstone` | Capstone 5.0.7, the x86 part: the recompiler's disassembler | BSD 3-clause; the X86 tables from LLVM under `LICENSE_LLVM.TXT` |
 | `third_party/tinycc` | TinyCC (libtcc), compiles the game code in the launcher build | LGPL 2.1 or later; parts MIT (`RELICENSING`) |
 | `third_party/unifrakturcook` | UnifrakturCook, the typeface of the logo (`tools/logo.py`) and of the launcher window's title | SIL Open Font License 1.1 |
-| `third_party/crimsontext` | Crimson Text, the launcher window's text (Google Fonts, commit 7380f7c) | SIL Open Font License 1.1 |
+| `third_party/alegreyasans` | Alegreya Sans, the launcher window's text (Google Fonts, commit 3fc01a2) | SIL Open Font License 1.1 |
 | `third_party/stb` | stb_truetype 1.28, renders the launcher window's fonts (commit 6b5799b) | public domain (or MIT) |
 
 The logo in `assets/` (a gold blackletter R, drawn by `tools/logo.py`) is

@@ -382,3 +382,70 @@ out:
     fclose(r.f);
     return written;
 }
+
+/* One map file the player chose in the launcher window: checked like the
+ * DS maps and copied into dir, the copy's WORLDS, which the map chooser
+ * lists under "Eigene", under a DOS name no map there has. Saved worlds
+ * (.swd) and the game's own (.wld) are the same format. */
+int map_import(const char *file, const char *dir, char *name, size_t namesz, char *err, size_t errsz)
+{
+    FILE *f = fopen(file, "rb");
+    if (!f) {
+        snprintf(err, errsz, "cannot open %s", file);
+        return LAUNCH_NOT_MAP;
+    }
+    fseek(f, 0, SEEK_END);
+    long n = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    uint8_t *d = n > 0 && n < (64l << 20) ? malloc((size_t)n) : NULL;
+    if (!d || fread(d, 1, (size_t)n, f) != (size_t)n) {
+        fclose(f);
+        free(d);
+        snprintf(err, errsz, "cannot read %s", file);
+        return LAUNCH_NOT_MAP;
+    }
+    fclose(f);
+    unsigned w, h;
+    char why[64];
+    const char *problem = check_map(d, (size_t)n, &w, &h, why, sizeof why);
+    if (problem) {
+        free(d);
+        snprintf(err, errsz, "%s is not a map of the game: %s", file, problem);
+        return LAUNCH_NOT_MAP;
+    }
+    SDL_CreateDirectory(dir);
+    int count = 0;
+    char **have = SDL_GlobDirectory(dir, "*", SDL_GLOB_CASEINSENSITIVE, &count);
+    char (*names)[13] = calloc((size_t)count + 1, sizeof *names);
+    int nnames = 0;
+    for (int i = 0; names && i < count; i++) {
+        if (strlen(have[i]) > 12)
+            continue;
+        for (int k = 0; have[i][k]; k++)
+            names[nnames][k] = (char)toupper((unsigned char)have[i][k]);
+        nnames++;
+    }
+    SDL_free(have);
+    const char *base = strrchr(file, '/');
+    const char *base2 = strrchr(file, '\\');
+    if (base2 && (!base || base2 > base))
+        base = base2;
+    base = base ? base + 1 : file;
+    char out[13];
+    short_name(base, names, (size_t)nnames, out);
+    free(names);
+    char path[2048];
+    snprintf(path, sizeof path, "%s/%s", dir, out);
+    f = fopen(path, "wb");
+    bool ok = f && fwrite(d, 1, (size_t)n, f) == (size_t)n;
+    if (f && fclose(f))
+        ok = false;
+    free(d);
+    if (!ok) {
+        snprintf(err, errsz, "cannot write %s", path);
+        return LAUNCH_NOT_SAVED;
+    }
+    snprintf(name, namesz, "%s", out);
+    INFO("map: %s as %s (%ux%u)", file, path, w, h);
+    return 0;
+}

@@ -1,9 +1,11 @@
 /* The launcher window's drawing kit; see ui.h.
  *
- * The fonts come with the program (third_party/crimsontext and
- * unifrakturcook, built into it by tools/bin2c.c). stb_truetype renders
- * their glyphs into one texture at the screen's pixel size; the window
- * draws text as quads cut from it. */
+ * The fonts come with the program (third_party/alegreyasans and
+ * unifrakturcook, built in by tools/bin2c.c); stb_truetype renders their
+ * glyphs into one texture at the screen's pixel size. The faces of the
+ * buttons, their stone edges and the dark backdrop are made here from noise
+ * in the colours of the game's buttons and at the size of the game's
+ * pixels, so they look like its own without taking anything from it. */
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -13,7 +15,7 @@
 #include "rt.h"
 #include "ui.h"
 
-extern const unsigned char font_crimson_regular[], font_crimson_semibold[], font_unifraktur[];
+extern const unsigned char font_alegreya_regular[], font_alegreya_bold[], font_unifraktur[];
 
 /* Latin-1, and the few characters beyond it that German and English text
  * uses: typographic quotes, the ellipsis, the euro sign, a bullet */
@@ -30,11 +32,14 @@ typedef struct {
     stbtt_packedchar chars[NGLYPHS];
 } Font;
 
+/* Alegreya Sans: a sturdy sans like the game's menu lettering, with the
+ * calligraphic strokes of a book face, readable in long German lines.
+ * Titles in the blackletter of the logo and of the game's own title. */
 static Font fonts[FONT_COUNT] = {
-    [FONT_BODY] = {font_crimson_regular, 19},
-    [FONT_SMALL] = {font_crimson_regular, 15},
-    [FONT_BUTTON] = {font_crimson_semibold, 19},
-    [FONT_HEADING] = {font_crimson_semibold, 28},
+    [FONT_BODY] = {font_alegreya_regular, 19},
+    [FONT_SMALL] = {font_alegreya_regular, 15.5f},
+    [FONT_BUTTON] = {font_alegreya_bold, 18},
+    [FONT_PAGE] = {font_unifraktur, 34},
     [FONT_TITLE] = {font_unifraktur, 58},
 };
 
@@ -45,6 +50,10 @@ static int atlas_size;
 static float scale = 1, ox, oy;   /* screen pixels per design pixel, and the margin */
 static SDL_Cursor *hand_cursor, *arrow_cursor;
 static bool hand_shown;
+
+/* the made textures, one texel per game pixel, and the picture behind */
+static SDL_Texture *tex_green, *tex_red, *tex_edge, *tex_stone, *tex_picture;
+static int tex_w, tex_h;          /* of the button faces */
 
 /* input since the last frame, in design pixels */
 static float mouse_x = -1, mouse_y = -1;
@@ -59,7 +68,7 @@ static int nkeys;
 static int focus = -1, activated = -1;
 static bool show_focus;
 static int nbuttons, last_nbuttons;
-static bool over_button;
+static bool over_button, blocked;
 
 /* text quads, sent to the renderer in batches */
 #define MAXQUADS 1024
@@ -84,6 +93,127 @@ static void flush(void)
     if (nquads)
         SDL_RenderGeometry(renderer, atlas, verts, nquads * 4, indices, nquads * 6);
     nquads = 0;
+}
+
+/* ---- textures ---- */
+
+static float lattice(int x, int y, int seed)
+{
+    uint32_t h = (uint32_t)x * 374761393u + (uint32_t)y * 668265263u + (uint32_t)seed * 2246822519u;
+    h = (h ^ (h >> 13)) * 1274126177u;
+    return (float)((h ^ (h >> 16)) & 0xffffff) / 16777215.f;
+}
+
+static float smooth_noise(float x, float y, int seed)
+{
+    int xi = (int)floorf(x), yi = (int)floorf(y);
+    float fx = x - xi, fy = y - yi;
+    fx = fx * fx * (3 - 2 * fx);
+    fy = fy * fy * (3 - 2 * fy);
+    float a = lattice(xi, yi, seed), b = lattice(xi + 1, yi, seed);
+    float c = lattice(xi, yi + 1, seed), d = lattice(xi + 1, yi + 1, seed);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+}
+
+static float fbm(float x, float y, int seed)
+{
+    float v = 0, amp = 0.5f;
+    for (int o = 0; o < 4; o++) {
+        v += amp * smooth_noise(x, y, seed + o);
+        x *= 2;
+        y *= 2;
+        amp *= 0.5f;
+    }
+    return v;
+}
+
+static int by_value(const void *a, const void *b)
+{
+    float x = *(const float *)a, y = *(const float *)b;
+    return x < y ? -1 : x > y;
+}
+
+/* A colour and the share of the area that has it or one listed before */
+typedef struct {
+    UiColor c;
+    float upto;
+} Shade;
+
+static void pixel_scaling(SDL_Texture *t)
+{
+    /* SDL 3.4 keeps pixels even at factors like 1.25; older ones get nearest */
+    if (!SDL_SetTextureScaleMode(t, SDL_SCALEMODE_PIXELART))
+        SDL_SetTextureScaleMode(t, SDL_SCALEMODE_NEAREST);
+}
+
+/* Blotches of a few colours in given shares, as the game's buttons have:
+ * the shares are taken from the noise's own distribution, so they hold. */
+static SDL_Texture *mottled(int w, int h, float grain, const Shade *shades, int n, int seed)
+{
+    size_t count = (size_t)w * h;
+    float *v = malloc(count * sizeof *v), *sorted = malloc(count * sizeof *v);
+    uint8_t *rgba = malloc(count * 4);
+    SDL_Texture *t = NULL;
+    if (!v || !sorted || !rgba)
+        goto out;
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++)
+            v[(size_t)y * w + x] = fbm(x / grain, y / grain, seed);
+    memcpy(sorted, v, count * sizeof *v);
+    qsort(sorted, count, sizeof *v, by_value);
+    float limit[8];
+    for (int i = 0; i < n; i++)
+        limit[i] = sorted[(size_t)fminf(shades[i].upto * (count - 1), (float)(count - 1))];
+    for (size_t i = 0; i < count; i++) {
+        int k = 0;
+        while (k < n - 1 && v[i] > limit[k])
+            k++;
+        UiColor c = shades[k].c;
+        rgba[4 * i] = c.r;
+        rgba[4 * i + 1] = c.g;
+        rgba[4 * i + 2] = c.b;
+        rgba[4 * i + 3] = 0xff;
+    }
+    t = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, w, h);
+    if (t) {
+        SDL_UpdateTexture(t, NULL, rgba, w * 4);
+        pixel_scaling(t);
+    }
+out:
+    free(v);
+    free(sorted);
+    free(rgba);
+    return t;
+}
+
+static void make_textures(void)
+{
+    /* the shares counted on the game's main menu buttons */
+    static const Shade green[] = {
+        {{0x00, 0x18, 0x20, 0xff}, 0.70f}, {{0x04, 0x2c, 0x20, 0xff}, 0.83f},
+        {{0x0c, 0x38, 0x18, 0xff}, 0.87f}, {{0x20, 0x45, 0x18, 0xff}, 0.97f},
+        {{0x45, 0x51, 0x2c, 0xff}, 1.0f},
+    };
+    static const Shade red[] = {
+        {{0x59, 0x0c, 0x04, 0xff}, 0.68f}, {{0x6d, 0x18, 0x0c, 0xff}, 0.89f},
+        {{0x82, 0x24, 0x1c, 0xff}, 0.94f}, {{0x96, 0x38, 0x2c, 0xff}, 0.99f},
+        {{0xaa, 0x4d, 0x41, 0xff}, 1.0f},
+    };
+    static const Shade edge[] = {
+        {{0x8e, 0x92, 0x75, 0xff}, 0.25f}, {{0xae, 0xae, 0x96, 0xff}, 0.70f},
+        {{0xc3, 0xc7, 0xb2, 0xff}, 1.0f},
+    };
+    /* the main menu's grey sky, dark enough for light text */
+    static const Shade stone[] = {
+        {{0x1a, 0x1b, 0x21, 0xff}, 0.55f}, {{0x20, 0x22, 0x29, 0xff}, 0.82f},
+        {{0x27, 0x29, 0x31, 0xff}, 0.96f}, {{0x31, 0x34, 0x3d, 0xff}, 1.0f},
+    };
+    tex_w = 512;
+    tex_h = 96;
+    tex_green = mottled(tex_w, tex_h, 3.5f, green, 5, 11);
+    tex_red = mottled(tex_w, tex_h, 3.5f, red, 5, 23);
+    tex_edge = mottled(tex_w, 32, 1.5f, edge, 3, 37);
+    tex_stone = mottled(640, 480, 9.0f, stone, 4, 41);
 }
 
 /* Packs every font at the current scale, trying larger textures until
@@ -197,6 +327,7 @@ bool ui_open(const char *title)
         return false;
     }
     SDL_SetRenderVSync(renderer, 1);
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
     for (int q = 0; q < MAXQUADS; q++) {
         static const int corner[6] = {0, 1, 2, 1, 3, 2};
         for (int i = 0; i < 6; i++)
@@ -209,6 +340,7 @@ bool ui_open(const char *title)
         SDL_SetTextureBlendMode(logo, SDL_BLENDMODE_BLEND);
         SDL_SetTextureScaleMode(logo, SDL_SCALEMODE_LINEAR);
     }
+    make_textures();
     hand_cursor = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_POINTER);
     arrow_cursor = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_DEFAULT);
     rescale();
@@ -224,13 +356,31 @@ void ui_close(void)
         SDL_DestroyWindow(window);
     renderer = NULL;
     window = NULL;
-    atlas = logo = NULL;
+    atlas = logo = tex_green = tex_red = tex_edge = tex_stone = tex_picture = NULL;
 }
 
 SDL_Window *ui_window(void)
 {
     return window;
 }
+
+void ui_backdrop(const uint32_t *argb, int w, int h)
+{
+    if (tex_picture)
+        SDL_DestroyTexture(tex_picture);
+    tex_picture = NULL;
+    if (!argb || !renderer)
+        return;
+    tex_picture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, w, h);
+    if (tex_picture) {
+        SDL_UpdateTexture(tex_picture, NULL, argb, w * 4);
+        /* the game's pictures are pixel art */
+        if (!SDL_SetTextureScaleMode(tex_picture, SDL_SCALEMODE_PIXELART))
+            SDL_SetTextureScaleMode(tex_picture, SDL_SCALEMODE_LINEAR);
+    }
+}
+
+/* ---- input ---- */
 
 static void to_design(float wx, float wy, float *x, float *y)
 {
@@ -327,11 +477,20 @@ static void save_shot(void)
 
 bool ui_key(SDL_Keycode k)
 {
+    if (blocked)
+        return false;
     for (int i = 0; i < nkeys; i++)
         if (keys[i] == k)
             return true;
     return false;
 }
+
+void ui_block(bool on)
+{
+    blocked = on;
+}
+
+/* ---- shapes ---- */
 
 /* design rectangle to screen pixels, with edges on whole pixels */
 static SDL_FRect rect(float x, float y, float w, float h)
@@ -344,6 +503,12 @@ static SDL_FRect rect(float x, float y, float w, float h)
 static SDL_FRect inset(SDL_FRect r, float d)
 {
     return (SDL_FRect){r.x + d, r.y + d, r.w - 2 * d, r.h - 2 * d};
+}
+
+/* one pixel of the game, in screen pixels */
+static float gpx(void)
+{
+    return SDL_max(1.f, roundf(UI_GAME * scale));
 }
 
 static void fill(SDL_FRect r, UiColor c)
@@ -362,15 +527,51 @@ static void gradient(SDL_FRect r, UiColor top, UiColor bottom)
     SDL_RenderGeometry(renderer, NULL, v, 4, indices, 6);
 }
 
-/* Raised (light top and left) or sunken, as the game draws its buttons
- * and frames: t pixels of edge inside r. */
-static void bevel(SDL_FRect r, float t, UiColor light, UiColor dark)
+/* r filled with a made texture, a texel per game pixel, from texel sx, sy */
+static void textured(SDL_Texture *t, SDL_FRect r, float sx, float sy, float tw, float th)
 {
-    fill((SDL_FRect){r.x, r.y, r.w, t}, light);
-    fill((SDL_FRect){r.x, r.y, t, r.h}, light);
-    fill((SDL_FRect){r.x, r.y + r.h - t, r.w, t}, dark);
-    fill((SDL_FRect){r.x + r.w - t, r.y + t, t, r.h - t}, dark);
+    if (!t || r.w <= 0 || r.h <= 0) {
+        fill(r, (UiColor){0x10, 0x12, 0x16, 0xff});
+        return;
+    }
+    float px = UI_GAME * scale;
+    SDL_FRect src = {fmodf(sx, tw - r.w / px), fmodf(sy, th - r.h / px), r.w / px, r.h / px};
+    if (src.x < 0)
+        src.x = 0;
+    if (src.y < 0)
+        src.y = 0;
+    SDL_RenderTexture(renderer, t, &src, &r);
 }
+
+/* The game's edge: light stone at the top and left, black at the bottom
+ * and right; pressed, the other way round. t screen pixels wide. */
+static void edges(SDL_FRect r, float t, bool sunken, float seed)
+{
+    SDL_FRect top = {r.x, r.y, r.w, t}, left = {r.x, r.y, t, r.h};
+    SDL_FRect bottom = {r.x, r.y + r.h - t, r.w, t}, right = {r.x + r.w - t, r.y, t, r.h};
+    UiColor black = {0, 0, 0, 0xff};
+    if (sunken) {
+        fill(top, black);
+        fill(left, black);
+        textured(tex_edge, bottom, seed, 3, 512, 32);
+        textured(tex_edge, right, seed + 7, 11, 512, 32);
+    } else {
+        textured(tex_edge, top, seed, 3, 512, 32);
+        textured(tex_edge, left, seed + 7, 11, 512, 32);
+        fill(bottom, black);
+        fill(right, black);
+    }
+}
+
+void ui_dim(void)
+{
+    int pw, ph;
+    SDL_GetWindowSizeInPixels(window, &pw, &ph);
+    flush();
+    fill((SDL_FRect){0, 0, (float)pw, (float)ph}, (UiColor){0, 0, 0, 0x9a});
+}
+
+/* ---- text ---- */
 
 static int utf8_next(const char **p)
 {
@@ -439,11 +640,40 @@ static float run(Font *ft, float x, float base, UiColor c0, UiColor c1, float g0
     return xpos - x;
 }
 
+/* a dark copy under the text, one screen pixel or more to the lower right */
+static void shadowed(Font *ft, float x, float base, UiColor c0, UiColor c1, float g0, float gh,
+                     const char *s)
+{
+    float d = SDL_max(1.f, roundf(scale));
+    UiColor dark = {0, 0, 0, 0xd0};
+    run(ft, x + d, base + d, dark, dark, 0, 1, s, true);
+    run(ft, x, base, c0, c1, g0, gh, s, true);
+}
+
 float ui_text(UiFont f, float x, float y, UiColor c, const char *s)
 {
     Font *ft = &fonts[f];
     float base = roundf(oy + y * scale + ft->ascent);
-    return run(ft, ox + x * scale, base, c, c, 0, 1, s, true) / scale;
+    shadowed(ft, ox + x * scale, base, c, c, 0, 1, s);
+    return run(ft, 0, 0, c, c, 0, 1, s, false) / scale;
+}
+
+/* the gradient over the letters' height, as the game shades them */
+static void gold_run(Font *ft, float x, float base, const char *s, bool shadow)
+{
+    float cap = ft->size * scale;
+    if (shadow)
+        shadowed(ft, x, base, UI_YELLOW, UI_GOLD, base - cap * 0.7f, cap * 0.75f, s);
+    else
+        run(ft, x, base, UI_YELLOW, UI_GOLD, base - cap * 0.7f, cap * 0.75f, s, true);
+}
+
+float ui_gold(UiFont f, float x, float y, const char *s)
+{
+    Font *ft = &fonts[f];
+    float base = roundf(oy + y * scale + ft->ascent);
+    gold_run(ft, ox + x * scale, base, s, true);
+    return run(ft, 0, 0, UI_GOLD, UI_GOLD, 0, 1, s, false) / scale;
 }
 
 float ui_text_width(UiFont f, const char *s)
@@ -529,6 +759,8 @@ float ui_paragraph_height(UiFont f, float w, const char *s)
     return paragraph(f, 0, 0, w, UI_TEXT, s, false);
 }
 
+/* ---- widgets ---- */
+
 void ui_logo(float x, float y, float size)
 {
     if (!logo)
@@ -537,51 +769,104 @@ void ui_logo(float x, float y, float size)
     SDL_RenderTexture(renderer, logo, NULL, &r);
 }
 
+float ui_frame(float x, float y, float w, float h, const char *title)
+{
+    SDL_FRect r = rect(x, y, w, h);
+    float p = gpx();
+    fill(r, (UiColor){0, 0, 0, 0xff});
+    SDL_FRect in = inset(r, p);
+    edges(in, 3 * p, false, x + y);
+    SDL_FRect inside = inset(in, 3 * p);
+    fill(inside, (UiColor){0x0e, 0x10, 0x14, 0xf0});
+    float top = y + 4 * UI_GAME;
+    if (!title || !title[0])
+        return top + 14;
+    Font *ft = &fonts[FONT_PAGE];
+    float tw = run(ft, 0, 0, UI_GOLD, UI_GOLD, 0, 1, title, false) / scale;
+    ui_gold(FONT_PAGE, x + (w - tw) / 2, top + 4, title);
+    /* the title bar ends in a groove */
+    float gy = top + ui_line_height(FONT_PAGE) + 8;
+    SDL_FRect groove = rect(x + 4 * UI_GAME + 10, gy, w - 8 * UI_GAME - 20, 0);
+    groove.h = p;
+    fill(groove, (UiColor){0, 0, 0, 0xff});
+    groove.y += p;
+    fill(groove, (UiColor){0x5d, 0x61, 0x6d, 0xff});
+    return gy + 16;
+}
+
 bool ui_button(float x, float y, float w, float h, const char *label, UiButtonStyle style)
 {
-    int id = nbuttons++;
 #define IN(px, py) ((px) >= x && (px) < x + w && (py) >= y && (py) < y + h)
-    bool hover = IN(mouse_x, mouse_y);
-    bool pressed = held && hover && IN(down_x, down_y);
-    bool hit = (released && IN(down_x, down_y) && IN(up_x, up_y)) || activated == id;
+    int id = blocked ? -1 : nbuttons++;
+    bool hover = !blocked && IN(mouse_x, mouse_y);
+    bool pressed = hover && held && IN(down_x, down_y);
+    bool hit = !blocked && ((released && IN(down_x, down_y) && IN(up_x, up_y)) || activated == id);
 #undef IN
     if (hover)
         over_button = true;
 
-    /* the game's button: a grey line, a light and a dark edge, a dark
-     * face, gold letters; pressed, the edges swap */
-    static const UiColor face[2][2][2] = {
-        [BUTTON_GREEN] = {{{0x0f, 0x3d, 0x1c, 0xff}, {0x00, 0x18, 0x20, 0xff}},
-                          {{0x1e, 0x55, 0x28, 0xff}, {0x04, 0x2c, 0x20, 0xff}}},
-        [BUTTON_RED] = {{{0x82, 0x24, 0x1c, 0xff}, {0x59, 0x0c, 0x04, 0xff}},
-                        {{0x9c, 0x3c, 0x2e, 0xff}, {0x6d, 0x18, 0x0c, 0xff}}},
-    };
-    UiColor line = {0x5d, 0x61, 0x6d, 0xff}, light = {0xae, 0xae, 0x96, 0xff}, dark = {0, 0, 0, 0xff};
+    /* the game's button: a grey line, a light stone and a black edge, a
+     * mottled face, letters from yellow to orange; pressed, the edges swap */
     SDL_FRect r = rect(x, y, w, h);
-    float b = SDL_max(1.f, roundf(scale)), e = SDL_max(1.f, roundf(2 * scale));
-    fill(r, line);
-    SDL_FRect in = inset(r, b);
-    if (pressed)
-        bevel(in, e, dark, light);
-    else
-        bevel(in, e, light, dark);
-    const UiColor *c = face[style][hover];
-    gradient(inset(in, e), c[0], c[1]);
+    float p = gpx();
+    fill(r, (UiColor){0x5d, 0x61, 0x6d, 0xff});
+    SDL_FRect in = inset(r, p);
+    edges(in, 2 * p, pressed, x * 3 + y);
+    SDL_FRect face = inset(in, 2 * p);
+    textured(style == BUTTON_RED ? tex_red : tex_green, face, x * 7 + y * 3, y * 2, (float)tex_w, (float)tex_h);
+    if (hover)
+        fill(face, (UiColor){0xff, 0xf0, 0xb0, 0x16});
 
     Font *ft = &fonts[FONT_BUTTON];
-    float tw = run(ft, 0, 0, UI_TEXT, UI_TEXT, 0, 1, label, false);
-    float push = pressed ? b : 0;
+    float tw = run(ft, 0, 0, UI_GOLD, UI_GOLD, 0, 1, label, false);
+    float push = pressed ? p : 0;
     float tx = roundf(r.x + (r.w - tw) / 2 + push);
-    float base = roundf(r.y + r.h / 2 + ft->size * scale * 0.33f + push);
-    run(ft, tx + b, base + b, dark, dark, 0, 1, label, true);
-    /* the game's letters run from yellow at the top to orange below */
-    run(ft, tx, base, (UiColor){0xff, 0xff, 0x00, 0xff}, (UiColor){0xff, 0xbe, 0x30, 0xff},
-        base - ft->size * scale * 0.7f, ft->size * scale * 0.75f, label, true);
+    float base = roundf(r.y + r.h / 2 + ft->size * scale * 0.32f + push);
+    gold_run(ft, tx, base, label, false);
 
     if (show_focus && focus == id) {
-        SDL_FRect ring = inset(r, -3 * b);
+        SDL_FRect ring = inset(r, -2 * p);
         UiColor gold = UI_GOLD;
-        bevel(ring, b, gold, gold);
+        fill((SDL_FRect){ring.x, ring.y, ring.w, p}, gold);
+        fill((SDL_FRect){ring.x, ring.y + ring.h - p, ring.w, p}, gold);
+        fill((SDL_FRect){ring.x, ring.y, p, ring.h}, gold);
+        fill((SDL_FRect){ring.x + ring.w - p, ring.y, p, ring.h}, gold);
+    }
+    return hit;
+}
+
+bool ui_checkbox(float x, float y, float w, const char *label, bool *on)
+{
+    const float box = 20;
+    float lh = ui_line_height(FONT_BODY);
+    float h = SDL_max(box, lh);
+#define IN(px, py) ((px) >= x && (px) < x + w && (py) >= y && (py) < y + h)
+    int id = blocked ? -1 : nbuttons++;
+    bool hover = !blocked && IN(mouse_x, mouse_y);
+    bool hit = !blocked && ((released && IN(down_x, down_y) && IN(up_x, up_y)) || activated == id);
+#undef IN
+    if (hover)
+        over_button = true;
+    if (hit)
+        *on = !*on;
+    float by = y + (h - box) / 2;
+    SDL_FRect r = rect(x, by, box, box);
+    float p = gpx();
+    edges(r, p, true, x);
+    SDL_FRect inside = inset(r, p);
+    fill(inside, (UiColor){0x06, 0x08, 0x0a, 0xff});
+    if (*on)
+        gradient(inset(inside, 2 * p), UI_YELLOW, UI_GOLD);
+    else if (hover)
+        fill(inset(inside, 2 * p), (UiColor){0xff, 0xbe, 0x30, 0x40});
+    ui_text(FONT_BODY, x + box + 10, y + (h - lh) / 2, UI_TEXT, label);
+    if (show_focus && focus == id) {
+        SDL_FRect ring = inset(r, -2 * p);
+        UiColor gold = UI_GOLD;
+        fill((SDL_FRect){ring.x, ring.y, ring.w, p}, gold);
+        fill((SDL_FRect){ring.x, ring.y + ring.h - p, ring.w, p}, gold);
+        fill((SDL_FRect){ring.x, ring.y, p, ring.h}, gold);
+        fill((SDL_FRect){ring.x + ring.w - p, ring.y, p, ring.h}, gold);
     }
     return hit;
 }
@@ -589,23 +874,21 @@ bool ui_button(float x, float y, float w, float h, const char *label, UiButtonSt
 void ui_progress(float x, float y, float w, float h, float fraction)
 {
     SDL_FRect r = rect(x, y, w, h);
-    float b = SDL_max(1.f, roundf(scale)), e = SDL_max(1.f, roundf(2 * scale));
-    bevel(r, b, (UiColor){0x5d, 0x61, 0x6d, 0xff}, (UiColor){0x5d, 0x61, 0x6d, 0xff});
-    SDL_FRect in = inset(r, b);
-    bevel(in, e, (UiColor){0, 0, 0, 0xff}, (UiColor){0x3c, 0x3c, 0x45, 0xff});
-    SDL_FRect track = inset(in, e);
-    fill(track, (UiColor){0x0d, 0x11, 0x14, 0xff});
-    SDL_FRect bar = track;
+    float p = gpx();
+    edges(r, p, true, x);
+    SDL_FRect track = inset(r, p);
+    fill(track, (UiColor){0x06, 0x08, 0x0a, 0xff});
+    SDL_FRect bar = inset(track, p);
     if (fraction >= 0) {
-        bar.w = roundf(track.w * SDL_min(fraction, 1.f));
+        bar.w = roundf(bar.w * SDL_min(fraction, 1.f));
     } else {
         /* no end known: a piece of bar swings from side to side */
-        float t = SDL_GetTicks() / 1000.f;
-        bar.w = roundf(track.w * 0.25f);
-        bar.x = roundf(track.x + (track.w - bar.w) * (0.5f - 0.5f * cosf(t * 2.5f)));
+        float t = SDL_GetTicks() / 1000.f, full = bar.w;
+        bar.w = roundf(full * 0.25f);
+        bar.x = roundf(bar.x + (full - bar.w) * (0.5f - 0.5f * cosf(t * 2.5f)));
     }
     if (bar.w > 0)
-        gradient(bar, (UiColor){0xff, 0xdb, 0x14, 0xff}, (UiColor){0xc4, 0x6a, 0x0c, 0xff});
+        gradient(bar, UI_YELLOW, (UiColor){0xc4, 0x6a, 0x0c, 0xff});
 }
 
 void ui_begin(void)
@@ -614,9 +897,14 @@ void ui_begin(void)
     SDL_GetWindowSizeInPixels(window, &pw, &ph);
     nbuttons = 0;
     over_button = false;
-    /* the game's grey sky, darker, so the text stands out */
-    gradient((SDL_FRect){0, 0, (float)pw, (float)ph}, (UiColor){0x2c, 0x2c, 0x34, 0xff},
-             (UiColor){0x15, 0x15, 0x1a, 0xff});
+    blocked = false;
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 0xff);
+    SDL_RenderClear(renderer);
+    SDL_FRect all = rect(0, 0, UI_W, UI_H);
+    if (tex_picture)
+        SDL_RenderTexture(renderer, tex_picture, NULL, &all);
+    else if (tex_stone)
+        SDL_RenderTexture(renderer, tex_stone, NULL, &all);
 }
 
 void ui_end(void)

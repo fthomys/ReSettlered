@@ -59,7 +59,7 @@ GAME_EXE := $(firstword $(wildcard $(GAME)/S2.EXE $(GAME)/s2.exe $(GAME)/S2.exe)
 # the launcher window (launcher.c and the files after it) copies the game
 # into the data folder for it (install.c)
 LAUNCHER_SRCS := runtime/module_tcc.c runtime/install.c runtime/launcher.c runtime/launcher_de.c \
-    runtime/launcher_en.c runtime/ui.c runtime/truetype.c
+    runtime/launcher_en.c runtime/ui.c runtime/truetype.c runtime/lbm.c
 RT_SRCS := $(filter-out $(LAUNCHER_SRCS),$(RT_SRCS))
 RT_OBJS := $(RT_SRCS:runtime/%.c=$(BUILD)/rt/%.o)
 
@@ -115,8 +115,8 @@ ICON_PNGS := $(wildcard assets/icon-*.png)
 ICON_OBJ := $(BUILD)/icon.o
 PNGTOC := $(BUILD)/pngtoc$(EXE)
 # The launcher window's fonts, as C data in the program (runtime/ui.c)
-FONTS := font_crimson_regular third_party/crimsontext/CrimsonText-Regular.ttf \
-    font_crimson_semibold third_party/crimsontext/CrimsonText-SemiBold.ttf \
+FONTS := font_alegreya_regular third_party/alegreyasans/AlegreyaSans-Regular.ttf \
+    font_alegreya_bold third_party/alegreyasans/AlegreyaSans-Bold.ttf \
     font_unifraktur third_party/unifrakturcook/UnifrakturCook-Bold.ttf
 FONT_OBJ := $(BUILD)/fonts.o
 BIN2C := $(BUILD)/bin2c$(EXE)

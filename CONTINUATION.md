@@ -72,8 +72,14 @@ recomp-check` and the venv are gone; `tools/le.py` stays for
      first start, main page, the game as a child process; the page the
      game drew is gone. Not tried: the system's dialogs and opening the
      log (need a desktop), Windows and macOS.
-   - Next: stage 2 (the game's LBM pictures behind the main page), stage
-     3 (settings, including those for the next start).
+   - Done: the window in the look of the game's menus with the pages
+     Karten, Einstellungen and Werkzeuge, error windows with OK, the
+     original-or-ReSettlered tick of the first start, map import into
+     "Eigene", the log setting (docs/launcher.md step 4).
+   - Open: the Windows installer in both languages with pictures of its
+     own; the game heap at 2560x1440; camera drag direction and diagonal
+     right-drag in Windows fullscreen; updates; the unofficial patch
+     (docs/roadmap.md).
    - Configs, headers and patches embedded in the program.
 6. Step 5 is built: `.github/workflows/build.yml` and `tools/package.sh`
    (AppImage, DMG, Windows installer and zip; nightly artifacts on

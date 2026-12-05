@@ -1,0 +1,5 @@
+Alegreya Sans by Juan Pablo del Peral (Huerta Tipográfica), Regular and
+Bold, as Google Fonts ships them (github.com/google/fonts, ofl/alegreyasans,
+commit 3fc01a2), unchanged. SIL Open Font License 1.1, see OFL.txt. The
+launcher window's text; the build turns the files into C data
+(tools/bin2c.c).

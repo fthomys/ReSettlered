@@ -1,11 +1,12 @@
-/* The launcher window's drawing kit (ui.c): text in the fonts that come
- * with the program, buttons in the look of the game's own, a progress bar.
+/* The launcher window's drawing kit (ui.c), in the look of the game's
+ * menus: its pictures behind everything, buttons with the mottled faces
+ * and stone edges of the game's own, gold lettering, framed windows.
  *
  * Pages are drawn anew every frame from the launcher's state, and a button
  * says whether it was clicked as it is drawn. Coordinates are in design
- * pixels of a UI_W x UI_H window; the kit scales them to the screen and
- * renders text at the screen's real pixel size, so it stays sharp on high
- * density displays. */
+ * pixels of a UI_W x UI_H window, the game's 640x480 times 1.25; the kit
+ * scales them to the screen and renders text at the screen's real pixel
+ * size, so it stays sharp on high density displays. */
 #ifndef S2R_UI_H
 #define S2R_UI_H
 
@@ -16,13 +17,15 @@
 
 #define UI_W 800
 #define UI_H 600
+/* a pixel of the game's 640x480 in design pixels */
+#define UI_GAME 1.25f
 
 typedef enum {
     FONT_BODY,
     FONT_SMALL,
     FONT_BUTTON,
-    FONT_HEADING,
-    FONT_TITLE,                 /* the blackletter of the logo */
+    FONT_PAGE,                  /* page and window titles, in the logo's blackletter */
+    FONT_TITLE,                 /* "ReSettlered" */
     FONT_COUNT
 } UiFont;
 
@@ -30,11 +33,12 @@ typedef struct {
     uint8_t r, g, b, a;
 } UiColor;
 
-/* Colours from the game's main menu: its grey sky behind everything, gold
- * lettering, the green and the red of its buttons. */
-#define UI_TEXT   ((UiColor){0xe8, 0xe2, 0xd4, 0xff})
-#define UI_MUTED  ((UiColor){0xa6, 0xa6, 0xb0, 0xff})
+/* The game's colours: its yellow-to-orange lettering, light text, and a red
+ * that reads on the dark frames for what went wrong. */
+#define UI_TEXT   ((UiColor){0xf0, 0xe8, 0xd2, 0xff})
+#define UI_MUTED  ((UiColor){0xb4, 0xb0, 0xa2, 0xff})
 #define UI_GOLD   ((UiColor){0xff, 0xbe, 0x30, 0xff})
+#define UI_YELLOW ((UiColor){0xff, 0xff, 0x00, 0xff})
 #define UI_ERROR  ((UiColor){0xff, 0x8f, 0x78, 0xff})
 
 typedef enum {
@@ -58,8 +62,19 @@ void ui_click(float x, float y);
 void ui_press(SDL_Keycode k);
 void ui_shot(const char *path);
 
-/* Text: x, y is the top left of the line. Returns the width. */
+/* The picture behind the page: a picture of the game (w x h ARGB, copied),
+ * or NULL for the dark stone the launcher has before the game is there. */
+void ui_backdrop(const uint32_t *argb, int w, int h);
+/* Darkens what is drawn so far, for a window above the page; buttons drawn
+ * while ui_block is on do nothing and take no focus. */
+void ui_dim(void);
+void ui_block(bool on);
+
+/* Text: x, y is the top left of the line, drawn with a dark shadow so it
+ * reads on the game's pictures. Returns the width. */
 float ui_text(UiFont f, float x, float y, UiColor c, const char *s);
+/* in the game's yellow to orange, top to bottom */
+float ui_gold(UiFont f, float x, float y, const char *s);
 float ui_text_width(UiFont f, const char *s);
 float ui_line_height(UiFont f);
 /* the title in the logo's gold, shaded from top to bottom */
@@ -70,8 +85,13 @@ float ui_paragraph(UiFont f, float x, float y, float w, UiColor c, const char *s
 float ui_paragraph_height(UiFont f, float w, const char *s);
 
 void ui_logo(float x, float y, float size);
+/* A window as the game frames them: stone edges, a dark inside. The title
+ * goes in gold on its top bar; returns the y where the inside starts. */
+float ui_frame(float x, float y, float w, float h, const char *title);
 /* true when clicked, or chosen with the keyboard (Tab, then Enter) */
 bool ui_button(float x, float y, float w, float h, const char *label, UiButtonStyle style);
+/* a box with a label beside it; flips *on when clicked */
+bool ui_checkbox(float x, float y, float w, const char *label, bool *on);
 /* fraction from 0 to 1, or below 0 for a task of unknown length */
 void ui_progress(float x, float y, float w, float h, float fraction);
 

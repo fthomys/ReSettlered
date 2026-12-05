@@ -99,6 +99,16 @@ What is open, roughly in the order the owner asked for it.
   cartridge, translates `S2.EXE` with a built-in recompiler and TinyCC
   and starts the game; no make, Python or MSYS2 for players. In
   progress, plan and state in [launcher.md](launcher.md).
+- **Camera drag** (to look into): with the right button held, the map
+  moves the way the game moves its camera; modern games drag the board
+  instead, so the direction is the other way round. An option for that,
+  and diagonal right-dragging in fullscreen on Windows, which the owner
+  found uneven.
+- **The unofficial patch** (later): making the community's unofficial
+  patch for the game work too.
+- **Game heap at 2560x1440**: on Windows the game ran out of heap
+  ("HEAP: Out of memory") after switching to 2560x1440 from the menu,
+  although `HEAP_MAX_SIZE` is sized for 3840x2160 (`runtime/main.c`).
 - **Updates** (planned, after the launcher's stages): the launcher looks
   for a newer version on GitHub and offers it, with a channel to choose:
   the releases, or the nightly builds of `main`. How it updates on each

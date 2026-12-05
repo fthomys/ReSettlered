@@ -4,10 +4,13 @@
  *
  * The first start asks for the game folder, copies the game into the data
  * folder (install.c), offers to take the maps of a Die Siedler DS image
- * (dsmaps.c) and translates S2.EXE (module_tcc.c). Afterwards the main page
- * starts the game, takes another game folder or DS maps and opens the log.
+ * (dsmaps.c) and translates S2.EXE (module_tcc.c). Afterwards the window
+ * is built like the game's menus: a main page on the game's main menu
+ * picture with a column of buttons where the game has its own, and pages
+ * for maps, settings and tools on the picture of its options page.
  * Copying and translating run on a thread of their own while the window
- * shows how far they have come. The window plays no sound.
+ * shows how far they have come; what goes wrong opens a window that wants
+ * an OK. The window plays no sound.
  *
  * The game runs as a process of its own: this program, started again with
  * the window's options and -g, --gen and --launched. The window hides
@@ -24,6 +27,7 @@
 
 #include <SDL3/SDL.h>
 
+#include "../recomp/recomp.h"
 #include "host.h"
 #include "launcher.h"
 #include "module.h"
@@ -36,19 +40,36 @@ typedef enum {
     PAGE_DS,                    /* first start: the optional Siedler DS image */
     PAGE_TRANSLATE,
     PAGE_MAIN,
+    PAGE_MAPS,
+    PAGE_SETTINGS,
+    PAGE_TOOLS,
 } Page;
 
 static Page page;
 static bool first_start;
+static bool improvements = true;  /* the first start's tick */
 static char config[256];        /* the copy's version, as the name of its config */
-static char game_path[1200], gen_path[1200], ds_path[1200];
-static int ds_count;
+static char data_dir[1100], game_path[1200], gen_path[1200], ds_path[1200];
+static int ds_count, own_count;
 static int saved_argc;
 static char **saved_argv;
 
-/* what the last action did, shown on the page */
-static char status[512], detail[1024];
-static bool status_error, offer_log;
+/* what the last action did, under the buttons */
+static char status[512];
+
+/* the window above the page when something went wrong */
+static struct {
+    bool open;
+    char text[512];
+    char detail[1200];
+} modal;
+
+/* settings.ini keys of the launcher's own */
+#define SET_LANGUAGE "launcher_language"   /* 1 German, 0 English, unset: the system's */
+#define SET_STYLE "playstyle"              /* 1 ReSettlered, 0 the original */
+#define SET_LOG "log"                      /* 0 normal, 1 debug, 2 trace */
+
+/* ---- texts ---- */
 
 static const char *const *texts = launcher_en;
 
@@ -57,38 +78,42 @@ const char *tr(Text t)
     return texts[t] ? texts[t] : launcher_en[t];
 }
 
-static void choose_language(void)
+static bool system_german(void)
 {
     int n = 0;
     SDL_Locale **loc = SDL_GetPreferredLocales(&n);
-    if (loc && n > 0 && loc[0]->language && !strcmp(loc[0]->language, "de"))
-        texts = launcher_de;
+    bool de = loc && n > 0 && loc[0]->language && !strcmp(loc[0]->language, "de");
     SDL_free(loc);
+    return de;
 }
 
-static void say(bool error, const char *fmt, ...)
+static void choose_language(void)
+{
+    int set = settings_get(SET_LANGUAGE, -1);
+    texts = (set < 0 ? system_german() : set == 1) ? launcher_de : launcher_en;
+}
+
+static void say(const char *fmt, ...)
 {
     va_list ap;
     va_start(ap, fmt);
     vsnprintf(status, sizeof status, fmt, ap);
     va_end(ap);
-    status_error = error;
-    detail[0] = 0;
-    offer_log = error;
 }
 
-static void count_ds_maps(void)
+static void show_error(const char *text, const char *detail)
 {
-    int n = 0;
-    char **names = SDL_GlobDirectory(ds_path, "*.SWD", SDL_GLOB_CASEINSENSITIVE, &n);
-    SDL_free(names);
-    ds_count = names ? n : 0;
+    modal.open = true;
+    snprintf(modal.text, sizeof modal.text, "%s", text);
+    snprintf(modal.detail, sizeof modal.detail, "%.1150s", detail ? detail : "");
+    status[0] = 0;
 }
 
 static Text reason(int r)
 {
     switch (r) {
     case LAUNCH_NOT_DS: return T_NOT_DS;
+    case LAUNCH_NOT_MAP: return T_NOT_MAP;
     case LAUNCH_NOT_SAVED: return T_NOT_SAVED;
     case LAUNCH_NO_EXE: return T_NO_EXE;
     case LAUNCH_UNKNOWN_EXE: return T_UNKNOWN_EXE;
@@ -108,14 +133,107 @@ static const char *edition(void)
     return config;
 }
 
-static void open_log(void)
+/* ---- the copy's folders and pictures ---- */
+
+static void worlds_dir(char *out, size_t n)
 {
-    const char *path = rt_log_path();
-    if (!path[0])
+    char *w = find_file(game_path, "WORLDS");
+    if (w) {
+        snprintf(out, n, "%s", w);
+        free(w);
+    } else {
+        snprintf(out, n, "%s/WORLDS", game_path);
+        SDL_CreateDirectory(out);
+    }
+}
+
+/* where the version keeps its saved games (config "user_data") */
+static void saves_dir(char *out, size_t n)
+{
+    char dir[256], save[64] = "SAVE", path[1400];
+    snprintf(dir, sizeof dir, "%.*s", (int)strcspn(config, "."), config);
+    snprintf(path, sizeof path, "%stcc/config/%s", platform_base_dir(), config);
+    uint8_t *text;
+    size_t size;
+    if (read_file(path, &text, &size)) {
+        char err[256];
+        Json *j = json_parse((const char *)text, err, sizeof err);
+        const Json *ud = j ? json_get(j, "user_data") : NULL;
+        const Json *d = ud ? json_get(ud, "dir") : NULL, *s = ud ? json_get(ud, "save") : NULL;
+        if (d && d->type == J_STR)
+            snprintf(dir, sizeof dir, "%s", d->str);
+        if (s && s->type == J_STR)
+            snprintf(save, sizeof save, "%s", s->str);
+        if (j)
+            json_free(j);
+        free(text);
+    }
+    snprintf(out, n, "%s%s/%s", data_dir, dir, save);
+    SDL_CreateDirectory(out);
+}
+
+static void count_maps(void)
+{
+    char worlds[1300];
+    worlds_dir(worlds, sizeof worlds);
+    int n = 0;
+    char **names = SDL_GlobDirectory(ds_path, "*.SWD", SDL_GLOB_CASEINSENSITIVE, &n);
+    ds_count = names ? n : 0;
+    SDL_free(names);
+    n = 0;
+    names = SDL_GlobDirectory(worlds, "*.SWD", SDL_GLOB_CASEINSENSITIVE, &n);
+    own_count = names ? n : 0;
+    SDL_free(names);
+}
+
+typedef struct {
+    uint32_t *argb;
+    int w, h;
+} Picture;
+
+static Picture pic_main, pic_options;   /* the game's main menu and options pages */
+static int backdrop_now = -1;
+
+static void load_picture(Picture *p, const char *name)
+{
+    free(p->argb);
+    p->argb = NULL;
+    char *gfx = find_file(game_path, "GFX");
+    char *pics = gfx ? find_file(gfx, "PICS") : NULL;
+    char *file = pics ? find_file(pics, name) : NULL;
+    if (file)
+        p->argb = lbm_load(file, &p->w, &p->h);
+    if (!p->argb)
+        INFO("launcher: no picture %s in the copy", name);
+    free(gfx);
+    free(pics);
+    free(file);
+}
+
+static void load_pictures(void)
+{
+    load_picture(&pic_main, "SETUP010.LBM");
+    load_picture(&pic_options, "SETUP013.LBM");
+    backdrop_now = -1;
+}
+
+static void set_backdrop(Picture *p)
+{
+    int which = p == &pic_main ? 1 : p == &pic_options ? 2 : 0;
+    if (which == backdrop_now)
+        return;
+    backdrop_now = which;
+    ui_backdrop(p && p->argb ? p->argb : NULL, p ? p->w : 0, p ? p->h : 0);
+}
+
+/* in the system's file manager or viewer */
+static void open_path(const char *path)
+{
+    if (!path || !path[0])
         return;
     /* a file URL: forward slashes, a third slash before a drive letter,
      * and everything but plain characters percent-encoded */
-    char url[3 * 1100 + 16] = "file://";
+    char url[3 * 1400 + 16] = "file://";
     size_t k = strlen(url);
     if (path[0] != '/')
         url[k++] = '/';
@@ -135,9 +253,34 @@ static void open_log(void)
         WARN("cannot open %s: %s", url, SDL_GetError());
 }
 
-/* ---- copying, DS maps and translating, on a thread of their own ---- */
+/* ---- the way to play ---- */
 
-typedef enum { JOB_INSTALL, JOB_DS, JOB_TRANSLATE } Job;
+/* What the game's settings page offers beyond the original game, with its
+ * value in ReSettlered's default and in the original. The game itself
+ * keeps reading them (patches/s2), so the original is simply each one
+ * switched to how the game played in 1997. */
+static const struct {
+    const char *key;
+    int resettlered, original;
+} style_keys[] = {
+    {"camera_keys", 1, 0}, {"middle_drag", 1, 0}, {"wheel_zoom", 1, 0}, {"discord", 1, 0},
+};
+
+static void apply_style(bool resettlered)
+{
+    for (size_t i = 0; i < sizeof style_keys / sizeof style_keys[0]; i++)
+        settings_set(style_keys[i].key, resettlered ? style_keys[i].resettlered : style_keys[i].original);
+    if (!resettlered) {
+        settings_set("speed", 1);
+        settings_set("seafaring", 0);
+    }
+    settings_set(SET_STYLE, resettlered);
+    INFO("launcher: way to play %s", resettlered ? "ReSettlered" : "original");
+}
+
+/* ---- copying, maps and translating, on a thread of their own ---- */
+
+typedef enum { JOB_INSTALL, JOB_DS, JOB_MAP, JOB_TRANSLATE } Job;
 
 static struct {
     Job job;
@@ -146,19 +289,26 @@ static struct {
     SDL_AtomicInt finished;
     int result;
     char err[4400];
+    char name[16];              /* the DOS name of an imported map */
     Progress progress;
     bool play_after;            /* translating because Play was pressed */
+    Page back;                  /* the page after translating */
 } work;
 
 static int SDLCALL worker(void *data)
 {
     (void)data;
+    char worlds[1300];
     switch (work.job) {
     case JOB_INSTALL:
         work.result = module_install(work.arg, &work.progress, work.err, sizeof work.err);
         break;
     case JOB_DS:
         work.result = dsmaps_import(work.arg, ds_path, work.err, sizeof work.err);
+        break;
+    case JOB_MAP:
+        worlds_dir(worlds, sizeof worlds);
+        work.result = map_import(work.arg, worlds, work.name, sizeof work.name, work.err, sizeof work.err);
         break;
     case JOB_TRANSLATE:
         work.result = module_translate(game_path, gen_path, work.err, sizeof work.err) ? 0 : -1;
@@ -183,9 +333,10 @@ static void start_job(Job job, const char *arg)
 
 static void start_game(void);
 
-static void translate(bool play_after)
+static void translate(bool play_after, Page back)
 {
     work.play_after = play_after;
+    work.back = back;
     page = PAGE_TRANSLATE;
     start_job(JOB_TRANSLATE, "");
 }
@@ -196,44 +347,51 @@ static void job_done(void)
     case JOB_INSTALL:
         if (work.result) {
             WARN("install: %s", work.err);
-            say(true, "%s %s", tr(reason(work.result)), tr(T_SEE_LOG));
-            page = first_start ? PAGE_WELCOME : PAGE_MAIN;
+            show_error(tr(reason(work.result)), work.err);
+            page = first_start ? PAGE_WELCOME : PAGE_TOOLS;
             break;
         }
         module_installed(config, sizeof config);
-        say(false, "%s", tr(T_GAME_COPIED));
-        /* another game needs its own translation, so it comes now and
-         * not when the player presses Play */
+        load_pictures();
+        count_maps();
         if (first_start) {
+            apply_style(improvements);
             page = PAGE_DS;
             status[0] = 0;
         } else {
-            translate(false);
+            /* another game needs its own translation, so it comes now and
+             * not when the player presses Play */
+            say("%s", tr(T_GAME_COPIED));
+            translate(false, PAGE_MAIN);
         }
         break;
     case JOB_DS:
+    case JOB_MAP:
         if (work.result < 0) {
-            WARN("ds maps: %s", work.err);
-            say(true, "%s %s", tr(reason(work.result)), tr(T_SEE_LOG));
+            WARN("maps: %s", work.err);
+            show_error(tr(reason(work.result)), work.err);
             break;
         }
-        count_ds_maps();
-        say(false, tr(T_DS_DONE), work.result);
+        count_maps();
+        if (work.job == JOB_DS)
+            say(tr(T_DS_DONE), work.result);
+        else
+            say(tr(T_MAP_DONE), work.name);
         if (page == PAGE_DS)
-            translate(false);
+            translate(false, PAGE_MAIN);
         break;
     case JOB_TRANSLATE:
+        page = work.back;
+        first_start = false;
         if (work.result) {
             WARN("%s", work.err);
-            say(true, "%s %s", tr(T_TRANSLATE_FAILED), tr(T_SEE_LOG));
-            page = PAGE_MAIN;
-            first_start = false;
+            show_error(tr(T_TRANSLATE_FAILED), work.err);
             break;
         }
-        page = PAGE_MAIN;
-        first_start = false;
         if (work.play_after)
             start_game();
+        else if (work.back == PAGE_TOOLS)
+            say("%s", tr(T_TRANSLATED));
         break;
     }
 }
@@ -345,6 +503,7 @@ static void SDLCALL dialog_answer(void *data, const char *const *files, int filt
 static void open_dialog(Job job)
 {
     static const SDL_DialogFileFilter nds[] = {{"Nintendo DS", "nds"}};
+    static const SDL_DialogFileFilter maps[] = {{"Die Siedler II", "swd;wld;SWD;WLD"}};
     SDL_LockMutex(dialog.lock);
     dialog.open = true;
     dialog.answered = dialog.chosen = false;
@@ -360,8 +519,10 @@ static void open_dialog(Job job)
         return;
     if (job == JOB_INSTALL)
         SDL_ShowOpenFolderDialog(dialog_answer, NULL, ui_window(), NULL, false);
-    else
+    else if (job == JOB_DS)
         SDL_ShowOpenFileDialog(dialog_answer, NULL, ui_window(), nds, 1, NULL, false);
+    else
+        SDL_ShowOpenFileDialog(dialog_answer, NULL, ui_window(), maps, 1, NULL, false);
 }
 
 static void poll_dialog(void)
@@ -438,7 +599,7 @@ static void start_game(void)
      * arguments stay last */
     const char *args[96];
     int n = 0, i;
-    for (i = 0; i < saved_argc && n < 80; i++) {
+    for (i = 0; i < saved_argc && n < 76; i++) {
         if (!strcmp(saved_argv[i], "--"))
             break;
         if (!strcmp(saved_argv[i], "--script")) {
@@ -452,6 +613,11 @@ static void start_game(void)
     args[n++] = "--gen";
     args[n++] = gen_path;
     args[n++] = "--launched";
+    /* the log setting: -v -v puts debug lines into the log, a third
+     * trace lines */
+    int log = settings_get(SET_LOG, 0);
+    for (int k = 0; log > 0 && log <= 2 && k <= log; k++)
+        args[n++] = "-v";
     static char extra[sizeof script_game_args];
     snprintf(extra, sizeof extra, "%s", script_game_args);
     script_game_args[0] = 0;
@@ -468,7 +634,9 @@ static void start_game(void)
     SDL_DestroyProperties(props);
     if (!child.proc) {
         WARN("cannot start the game: %s", SDL_GetError());
-        say(true, tr(T_GAME_CRASHED), -1);
+        char text[256];
+        snprintf(text, sizeof text, tr(T_GAME_CRASHED), -1);
+        show_error(text, SDL_GetError());
         return;
     }
     INFO("started the game");
@@ -493,14 +661,14 @@ static void game_ended(int code)
     }
     SDL_ShowWindow(ui_window());
     SDL_RaiseWindow(ui_window());
+    char text[256];
     if (child.fatal_msg[0]) {
-        say(true, "%s", tr(T_GAME_FAILED));
-        snprintf(detail, sizeof detail, "%s", child.fatal_msg);
+        show_error(tr(T_GAME_FAILED), child.fatal_msg);
     } else if (child.outer_error) {
-        say(true, "%s", tr(T_GAME_FAILED));
-        snprintf(detail, sizeof detail, "%s", child.game_msg);
+        show_error(tr(T_GAME_FAILED), child.game_msg);
     } else if (code < 0 || code > 3) {
-        say(true, tr(T_GAME_CRASHED), code);
+        snprintf(text, sizeof text, tr(T_GAME_CRASHED), code);
+        show_error(text, tr(T_SEE_LOG));
     }
 }
 
@@ -528,144 +696,299 @@ static void play(void)
     if (module_translated(game_path, gen_path))
         start_game();
     else
-        translate(true);
+        translate(true, PAGE_MAIN);
 }
 
 /* ---- the pages ---- */
-
-#define LEFT 60.f
-#define RIGHT 740.f
-#define WIDTH (RIGHT - LEFT)
-#define TOP 176.f
-#define BOTTOM 520.f            /* the row of buttons at the foot */
-
-static void header(void)
-{
-    ui_logo(46, 30, 104);
-    ui_title(160, 34, "ReSettlered");
-    ui_text(FONT_BODY, 166, 112, UI_MUTED, tr(T_SUBTITLE));
-}
-
-static float heading(const char *s)
-{
-    ui_text(FONT_HEADING, LEFT, TOP, UI_GOLD, s);
-    return TOP + ui_line_height(FONT_HEADING) + 8;
-}
-
-/* the status of the last action; returns the y below it */
-static float show_status(float x, float y, float w)
-{
-    if (!status[0])
-        return y;
-    y += ui_paragraph(FONT_BODY, x, y, w, status_error ? UI_ERROR : UI_GOLD, status);
-    if (detail[0])
-        y += 4 + ui_paragraph(FONT_SMALL, x, y + 4, w, UI_TEXT, detail);
-    return y;
-}
 
 static bool busy(void)
 {
     return work.thread || dialog.open;
 }
 
+/* The first start's window: the logo and name above, a framed window below
+ * as the game frames its own. */
+#define WIN_X 60.f
+#define WIN_Y 132.f
+#define WIN_W 680.f
+#define WIN_H 440.f
+#define IN_X (WIN_X + 30)
+#define IN_W (WIN_W - 60)
+#define BTN_Y (WIN_Y + WIN_H - 30 - 36)
+
+static void header(void)
+{
+    ui_logo(40, 22, 88);
+    ui_title(138, 22, "ReSettlered");
+    ui_text(FONT_BODY, 144, 90, UI_MUTED, tr(T_SUBTITLE));
+    /* the other language, in its own name */
+    bool de = texts == launcher_de;
+    if (ui_button(UI_W - 40 - 120, 34, 120, 30, de ? "English" : "Deutsch", BUTTON_GREEN)) {
+        settings_set(SET_LANGUAGE, !de);
+        choose_language();
+    }
+}
+
+static void show_status(float x, float y, float w)
+{
+    if (status[0])
+        ui_paragraph(FONT_BODY, x, y, w, UI_GOLD, status);
+}
+
 static void page_welcome(bool *quit)
 {
-    float y = heading(tr(T_WELCOME_TITLE));
-    y += 14 + ui_paragraph(FONT_BODY, LEFT, y, WIDTH, UI_TEXT, tr(T_WELCOME_TEXT));
-    y += 14 + ui_paragraph(FONT_BODY, LEFT, y, WIDTH, UI_TEXT, tr(T_WELCOME_COPY));
-    show_status(LEFT, y, WIDTH);
+    header();
+    float y = ui_frame(WIN_X, WIN_Y, WIN_W, WIN_H, tr(T_WELCOME_TITLE));
+    y += 12 + ui_paragraph(FONT_BODY, IN_X, y, IN_W, UI_TEXT, tr(T_WELCOME_TEXT));
+    y += 18 + ui_paragraph(FONT_BODY, IN_X, y, IN_W, UI_TEXT, tr(T_WELCOME_COPY));
+    ui_checkbox(IN_X, y, IN_W, tr(T_IMPROVEMENTS), &improvements);
+    y += 30;
+    ui_paragraph(FONT_SMALL, IN_X + 30, y, IN_W - 30, UI_MUTED, tr(T_IMPROVEMENTS_HINT));
     bool b = busy();
-    if (ui_button(LEFT, BOTTOM, 180, 40, tr(T_QUIT), BUTTON_RED) || ui_key(SDLK_ESCAPE))
+    if (ui_button(IN_X, BTN_Y, 180, 36, tr(T_QUIT), BUTTON_RED) || ui_key(SDLK_ESCAPE))
         *quit = true;
-    if (offer_log && ui_button(LEFT + 200, BOTTOM, 180, 40, tr(T_OPEN_LOG), BUTTON_GREEN))
-        open_log();
-    if ((ui_button(RIGHT - 260, BOTTOM, 260, 40, tr(T_CHOOSE_FOLDER), BUTTON_GREEN) ||
+    if ((ui_button(IN_X + IN_W - 260, BTN_Y, 260, 36, tr(T_CHOOSE_FOLDER), BUTTON_GREEN) ||
          ui_key(SDLK_RETURN)) && !b)
         open_dialog(JOB_INSTALL);
 }
 
 static void page_copy(void)
 {
-    float y = heading(tr(T_COPY_TITLE));
+    header();
+    float y = ui_frame(WIN_X, WIN_Y, WIN_W, WIN_H, tr(T_COPY_TITLE));
     char line[2400];
     snprintf(line, sizeof line, tr(T_COPY_FROM), work.arg);
-    y += 10 + ui_paragraph(FONT_BODY, LEFT, y, WIDTH, UI_MUTED, line);
+    y += 16 + ui_paragraph(FONT_BODY, IN_X, y, IN_W, UI_MUTED, line);
     int done = SDL_GetAtomicInt(&work.progress.done), total = SDL_GetAtomicInt(&work.progress.total);
-    ui_progress(LEFT, y + 20, WIDTH, 28, total > 0 ? (float)done / total : -1);
+    ui_progress(IN_X, y + 10, IN_W, 28, total > 0 ? (float)done / total : -1);
     if (total > 0) {
         snprintf(line, sizeof line, tr(T_COPY_AMOUNT), done >> 10, (total + 1023) >> 10);
-        ui_text(FONT_SMALL, LEFT, y + 56, UI_MUTED, line);
+        ui_text(FONT_SMALL, IN_X, y + 48, UI_MUTED, line);
     }
 }
 
 static void page_ds(void)
 {
-    float y = heading(tr(T_DS_TITLE));
-    y += 14 + ui_paragraph(FONT_BODY, LEFT, y, WIDTH, UI_TEXT, tr(T_DS_TEXT));
-    show_status(LEFT, y, WIDTH);
+    header();
+    float y = ui_frame(WIN_X, WIN_Y, WIN_W, WIN_H, tr(T_DS_TITLE));
+    y += 14 + ui_paragraph(FONT_BODY, IN_X, y, IN_W, UI_TEXT, tr(T_DS_TEXT));
+    show_status(IN_X, y, IN_W);
     bool b = busy();
     if (b)
-        ui_progress(LEFT, BOTTOM - 50, WIDTH, 16, -1);
-    if (offer_log && ui_button(LEFT, BOTTOM, 180, 40, tr(T_OPEN_LOG), BUTTON_GREEN))
-        open_log();
-    if ((ui_button(RIGHT - 480, BOTTOM, 200, 40, tr(T_SKIP), BUTTON_GREEN) || ui_key(SDLK_ESCAPE)) && !b) {
+        ui_progress(IN_X, BTN_Y - 40, IN_W, 16, -1);
+    if ((ui_button(IN_X + IN_W - 480, BTN_Y, 200, 36, tr(T_SKIP), BUTTON_GREEN) || ui_key(SDLK_ESCAPE)) && !b) {
         status[0] = 0;
-        translate(false);
+        translate(false, PAGE_MAIN);
     }
-    if ((ui_button(RIGHT - 260, BOTTOM, 260, 40, tr(T_DS_CHOOSE), BUTTON_GREEN) ||
+    if ((ui_button(IN_X + IN_W - 260, BTN_Y, 260, 36, tr(T_DS_CHOOSE), BUTTON_GREEN) ||
          ui_key(SDLK_RETURN)) && !b)
         open_dialog(JOB_DS);
 }
 
 static void page_translate(void)
 {
-    float y = heading(tr(T_TRANSLATE_TITLE));
-    y += 14 + ui_paragraph(FONT_BODY, LEFT, y, WIDTH, UI_TEXT, tr(T_TRANSLATE_TEXT));
-    ui_progress(LEFT, y + 20, WIDTH, 28, -1);
+    if (first_start) {
+        header();
+        float y = ui_frame(WIN_X, WIN_Y, WIN_W, WIN_H, tr(T_TRANSLATE_TITLE));
+        y += 14 + ui_paragraph(FONT_BODY, IN_X, y, IN_W, UI_TEXT, tr(T_TRANSLATE_TEXT));
+        ui_progress(IN_X, y + 16, IN_W, 28, -1);
+        return;
+    }
+    /* later, over the game's picture */
+    set_backdrop(&pic_main);
+    float y = ui_frame(130, 190, UI_W - 260, 220, tr(T_TRANSLATE_TITLE));
+    y += 10 + ui_paragraph(FONT_BODY, 160, y, UI_W - 320, UI_TEXT, tr(T_TRANSLATE_TEXT));
+    ui_progress(160, y + 6, UI_W - 320, 22, -1);
 }
 
-static float fact(float x, float y, float w, Text label, const char *value)
+/* The game's main menu: buttons 200 by 20 from 60,140, 30 apart, the red
+ * one at 380 (docs/game-notes.md), here in design pixels. */
+#define COL_X (60 * UI_GAME)
+#define COL_Y (140 * UI_GAME)
+#define COL_W (200 * UI_GAME)
+#define COL_H (21 * UI_GAME)
+#define COL_STEP (30 * UI_GAME)
+#define COL_QUIT (380 * UI_GAME)
+
+static void bottom_lines(void)
 {
-    ui_text(FONT_SMALL, x, y, UI_MUTED, tr(label));
-    y += ui_line_height(FONT_SMALL);
-    return y + 12 + ui_paragraph(FONT_BODY, x, y, w, UI_TEXT, value);
+    char v[160];
+    snprintf(v, sizeof v, "ReSettlered - %s %s - %s", rt_platform, rt_arch, rt_revision);
+    ui_gold(FONT_SMALL, COL_X, 448 * UI_GAME, v);
+    ui_gold(FONT_SMALL, COL_X, 464 * UI_GAME, edition());
 }
 
 static void page_main(bool *quit)
 {
-    /* a column of buttons where the game's main menu has its own */
-    const float bw = 280, gap = 54;
-    bool b = busy(), clicked;
-    clicked = ui_button(LEFT, TOP, bw, 48, tr(T_PLAY), BUTTON_GREEN) || ui_key(SDLK_RETURN);
-    if (clicked && !b)
+    set_backdrop(&pic_main);
+    /* the English pictures leave the title to the game, which writes it */
+    if (strcmp(config, "s2_v151.json"))
+        ui_gold(FONT_PAGE, 48 * UI_GAME, 46 * UI_GAME, "The Settlers II Gold Edition");
+    bool b = busy();
+    if ((ui_button(COL_X, COL_Y, COL_W, COL_H, tr(T_PLAY), BUTTON_GREEN) || ui_key(SDLK_RETURN)) && !b)
         play();
-    if (ui_button(LEFT, TOP + 14 + gap, bw, 40, tr(T_CHANGE_FOLDER), BUTTON_GREEN) && !b)
-        open_dialog(JOB_INSTALL);
-    if (ui_button(LEFT, TOP + 14 + 2 * gap, bw, 40, tr(T_DS_IMPORT), BUTTON_GREEN) && !b)
-        open_dialog(JOB_DS);
-    if (ui_button(LEFT, TOP + 14 + 3 * gap, bw, 40, tr(T_OPEN_LOG), BUTTON_GREEN))
-        open_log();
-    if ((ui_button(LEFT, BOTTOM, bw, 40, tr(T_QUIT), BUTTON_RED) || ui_key(SDLK_ESCAPE)) && !b)
+    if (ui_button(COL_X, COL_Y + COL_STEP, COL_W, COL_H, tr(T_MAPS), BUTTON_GREEN) && !b) {
+        status[0] = 0;
+        page = PAGE_MAPS;
+    }
+    if (ui_button(COL_X, COL_Y + 2 * COL_STEP, COL_W, COL_H, tr(T_SETTINGS), BUTTON_GREEN) && !b) {
+        status[0] = 0;
+        page = PAGE_SETTINGS;
+    }
+    if (ui_button(COL_X, COL_Y + 3 * COL_STEP, COL_W, COL_H, tr(T_TOOLS), BUTTON_GREEN) && !b) {
+        status[0] = 0;
+        page = PAGE_TOOLS;
+    }
+    if ((ui_button(COL_X, COL_QUIT, COL_W, COL_H, tr(T_QUIT), BUTTON_RED) || ui_key(SDLK_ESCAPE)) && !b)
         *quit = true;
-
-    const float x = LEFT + bw + 50, w = RIGHT - x;
-    float y = TOP - 4;
-    y = fact(x, y, w, T_GAME, edition());
-    char n[32];
-    snprintf(n, sizeof n, tr(T_DS_COUNT), ds_count);
-    y = fact(x, y, w, T_DS_MAPS, ds_count ? n : tr(T_DS_NONE));
-    y = fact(x, y, w, T_DATA_FOLDER, user_dir());
-    if (work.thread)
-        ui_progress(x, y + 4, w, 16, -1);
-    else
-        show_status(x, y, w);
+    show_status(COL_X, COL_Y + 4 * COL_STEP + 16, 330);
+    bottom_lines();
 }
 
-static void footer(void)
+/* The pages below, as the game's options page: its picture, the title on
+ * top, a column of buttons in the middle and the red Zurück at the foot. */
+#define SUB_X 240.f
+#define SUB_W 320.f
+#define SUB_Y 222.f
+#define SUB_STEP (30 * UI_GAME)
+
+static float sub_page(Text title, const char *text)
 {
-    char v[128];
-    snprintf(v, sizeof v, "ReSettlered - %s %s - %s", rt_platform, rt_arch, rt_revision);
-    ui_text(FONT_SMALL, RIGHT - ui_text_width(FONT_SMALL, v), 572, UI_MUTED, v);
+    set_backdrop(&pic_options);
+    const char *t = tr(title);
+    ui_gold(FONT_PAGE, (UI_W - ui_text_width(FONT_PAGE, t)) / 2, 24, t);
+    return 92 + ui_paragraph(FONT_BODY, 130, 92, UI_W - 260, UI_TEXT, text);
+}
+
+static bool sub_button(int row, const char *label)
+{
+    return ui_button(SUB_X, SUB_Y + row * SUB_STEP, SUB_W, COL_H, label, BUTTON_GREEN) && !busy();
+}
+
+static void sub_back(void)
+{
+    show_status(130, SUB_Y + 6 * SUB_STEP + 10, UI_W - 260);
+    if ((ui_button(275, 440 * UI_GAME, 250, COL_H, tr(T_BACK), BUTTON_RED) || ui_key(SDLK_ESCAPE)) && !busy()) {
+        status[0] = 0;
+        page = PAGE_MAIN;
+    }
+}
+
+static void page_maps(void)
+{
+    char counts[160];
+    snprintf(counts, sizeof counts, tr(T_MAPS_COUNT), own_count, ds_count);
+    float y = sub_page(T_MAPS, tr(T_MAPS_TEXT));
+    ui_gold(FONT_BODY, 130, y + 8, counts);
+    if (sub_button(0, tr(T_DS_IMPORT)))
+        open_dialog(JOB_DS);
+    if (sub_button(1, tr(T_MAP_IMPORT)))
+        open_dialog(JOB_MAP);
+    if (sub_button(2, tr(T_MAPS_OPEN))) {
+        char worlds[1300];
+        worlds_dir(worlds, sizeof worlds);
+        open_path(worlds);
+    }
+    if (work.thread)
+        ui_progress(SUB_X, SUB_Y + 3 * SUB_STEP + 6, SUB_W, 14, -1);
+    sub_back();
+}
+
+static void page_settings(void)
+{
+    sub_page(T_SETTINGS, tr(T_SETTINGS_TEXT));
+    char label[160];
+    int fullscreen = settings_get("fullscreen", 0);
+    snprintf(label, sizeof label, tr(T_SET_FULLSCREEN), tr(fullscreen ? T_ON : T_OFF));
+    if (sub_button(0, label))
+        settings_set("fullscreen", !fullscreen);
+    int smooth = settings_get("smooth", 0);
+    snprintf(label, sizeof label, tr(T_SET_SCALING), tr(smooth ? T_SMOOTH : T_SHARP));
+    if (sub_button(1, label))
+        settings_set("smooth", !smooth);
+    static const Text music[] = {T_MUSIC_AUTO, T_MUSIC_FM, T_MUSIC_GM, T_OFF};
+    int m = settings_get("music", MUSIC_AUTO);
+    if (m < MUSIC_AUTO || m > MUSIC_OFF)
+        m = MUSIC_AUTO;
+    snprintf(label, sizeof label, tr(T_SET_MUSIC), tr(music[m]));
+    if (sub_button(2, label))
+        settings_set("music", (m + 1) % 4);
+    if (sub_button(3, tr(T_SET_LANGUAGE))) {
+        settings_set(SET_LANGUAGE, texts != launcher_de);
+        choose_language();
+    }
+    int style = settings_get(SET_STYLE, 1);
+    snprintf(label, sizeof label, tr(T_SET_STYLE), tr(style ? T_STYLE_RS : T_STYLE_ORIGINAL));
+    if (sub_button(4, label))
+        apply_style(!style);
+    static const Text logs[] = {T_LOG_NORMAL, T_LOG_DEBUG, T_LOG_TRACE};
+    int log = settings_get(SET_LOG, 0);
+    if (log < 0 || log > 2)
+        log = 0;
+    snprintf(label, sizeof label, tr(T_SET_LOG), tr(logs[log]));
+    if (sub_button(5, label))
+        settings_set(SET_LOG, (log + 1) % 3);
+    sub_back();
+}
+
+static void check_copy(void)
+{
+    static const char *const needed[] = {"S2.EXE", "DATA", "GFX", "DRIVERS"};
+    char name[256];
+    bool ok = module_installed(name, sizeof name);
+    for (size_t i = 0; ok && i < sizeof needed / sizeof needed[0]; i++) {
+        char *p = find_file(game_path, needed[i]);
+        ok = p != NULL;
+        free(p);
+    }
+    if (ok)
+        say(tr(T_CHECK_OK), edition());
+    else
+        show_error(tr(T_CHECK_BAD), game_path);
+}
+
+static void page_tools(void)
+{
+    sub_page(T_TOOLS, tr(T_TOOLS_TEXT));
+    char path[1400];
+    if (sub_button(0, tr(T_CHANGE_FOLDER)))
+        open_dialog(JOB_INSTALL);
+    if (sub_button(1, tr(T_RETRANSLATE)))
+        translate(false, PAGE_TOOLS);
+    if (sub_button(2, tr(T_CHECK)))
+        check_copy();
+    if (sub_button(3, tr(T_OPEN_SAVES))) {
+        saves_dir(path, sizeof path);
+        open_path(path);
+    }
+    if (sub_button(4, tr(T_OPEN_DATA)))
+        open_path(data_dir);
+    if (sub_button(5, tr(T_OPEN_LOG)))
+        open_path(rt_log_path());
+    sub_back();
+}
+
+/* the window that wants an OK, above whatever page is shown */
+static void draw_modal(void)
+{
+    ui_dim();
+    ui_block(false);
+    const float x = 130, w = UI_W - 260;
+    float h = 150 + ui_paragraph_height(FONT_BODY, w - 60, modal.text) +
+              (modal.detail[0] ? ui_paragraph_height(FONT_SMALL, w - 60, modal.detail) + 10 : 0);
+    if (h > UI_H - 80)
+        h = UI_H - 80;
+    float y0 = (UI_H - h) / 2;
+    float y = ui_frame(x, y0, w, h, tr(T_ERROR));
+    y += 6 + ui_paragraph(FONT_BODY, x + 30, y, w - 60, UI_ERROR, modal.text);
+    if (modal.detail[0])
+        ui_paragraph(FONT_SMALL, x + 30, y + 4, w - 60, UI_TEXT, modal.detail);
+    float by = y0 + h - 30 - 34;
+    if (ui_button(x + 30, by, 200, 34, tr(T_OPEN_LOG), BUTTON_GREEN))
+        open_path(rt_log_path());
+    if (ui_button(x + w - 30 - 140, by, 140, 34, tr(T_OK), BUTTON_GREEN) ||
+        ui_key(SDLK_RETURN) || ui_key(SDLK_ESCAPE))
+        modal.open = false;
 }
 
 int launcher_run(int argc, char **argv)
@@ -675,18 +998,22 @@ int launcher_run(int argc, char **argv)
     const char *data = user_dir();
     if (!data)
         fatal("ReSettlered has no data folder: give --user-dir DIR");
+    snprintf(data_dir, sizeof data_dir, "%s", data);
     snprintf(game_path, sizeof game_path, "%s", module_installed_dir());
     snprintf(gen_path, sizeof gen_path, "%sgen", data);
     snprintf(ds_path, sizeof ds_path, "%sdsmaps", data);
+    settings_load();
     choose_language();
     dialog.lock = SDL_CreateMutex();
     if (!ui_open("ReSettlered"))
         fatal("cannot open the launcher window: %s", SDL_GetError());
     first_start = !module_installed(config, sizeof config);
     page = first_start ? PAGE_WELCOME : PAGE_MAIN;
-    count_ds_maps();
+    if (!first_start) {
+        load_pictures();
+        count_maps();
+    }
     INFO("launcher: data folder %s, %s", data, first_start ? "no game yet" : config);
-
     if (opt_script)
         load_script(opt_script);
 
@@ -709,15 +1036,21 @@ int launcher_run(int argc, char **argv)
         if (child.proc)
             continue;           /* hidden while the game runs */
         ui_begin();
-        header();
+        if (page <= PAGE_DS || (page == PAGE_TRANSLATE && first_start))
+            set_backdrop(NULL);
+        ui_block(modal.open);
         switch (page) {
         case PAGE_WELCOME: page_welcome(&quit); break;
         case PAGE_COPY: page_copy(); break;
         case PAGE_DS: page_ds(); break;
         case PAGE_TRANSLATE: page_translate(); break;
         case PAGE_MAIN: page_main(&quit); break;
+        case PAGE_MAPS: page_maps(); break;
+        case PAGE_SETTINGS: page_settings(); break;
+        case PAGE_TOOLS: page_tools(); break;
         }
-        footer();
+        if (modal.open)
+            draw_modal();
         ui_end();
     }
     /* only a test script quits while the game runs */

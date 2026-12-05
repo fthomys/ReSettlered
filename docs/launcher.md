@@ -146,25 +146,43 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
    Python at all.
 4. **Launcher** (in progress): first-start wizard, main page, log file,
    error window, DS maps in C.
-   - Done, stage 1 of the window: `resettlered-tcc` started without `-g`,
-     `--gen` and `--headless` opens the launcher window
-     (`runtime/launcher.c`), 800x600 design pixels scaled to the display,
-     in German or English as the system is set (`launcher_de.c`,
-     `launcher_en.c`). The first start shows a welcome page that asks for
-     the game folder, copies the game in with a progress bar, offers the
-     Die Siedler DS image and translates `S2.EXE` with a moving bar. The
-     main page has a column of buttons where the game's main menu has its
-     own: Spielen, Spielordner wechseln, Karten von Siedler DS, Log
-     öffnen and the red Beenden; next to it the version found, the number
-     of DS maps, the data folder, and what the last action did. Copying,
-     DS maps and translating run on a thread of their own. Look: a dark
-     version of the main menu's grey, the logo with "ReSettlered" in its
-     blackletter (UnifrakturCook) and gold, text in Crimson Text, buttons
-     drawn like the game's (grey line, light and dark edge, dark green
-     face, letters from yellow to orange; red for leaving). The fonts are
-     built into the program (`tools/bin2c.c`) and rendered by
-     stb_truetype at the screen's pixel size (`runtime/ui.c`). Tab moves
-     a focus ring, Enter plays, Escape quits.
+   - Done: the launcher window. `resettlered-tcc` started without `-g`,
+     `--gen` and `--headless` opens it (`runtime/launcher.c`), 800x600
+     design pixels (the game's 640x480 times 1.25) scaled to the display,
+     in German or English as the system is set or as chosen with its
+     language button. The first start, in a framed window on a dark stone
+     backdrop, asks for the game folder, has the tick "ReSettlered-
+     Verbesserungen einschalten" (on by default; off, the game starts as
+     the original: keyboard camera, middle-button drag, wheel zoom and the
+     Discord status off, speed 1x, seafaring off, each one switchable on
+     the game's ReSettlered page), copies the game with a progress bar,
+     offers the Die Siedler DS image and translates `S2.EXE`.
+     Afterwards the window is built like the game's menus. The main page
+     is the game's main menu picture (`GFX/PICS/SETUP010.LBM` of the copy,
+     read by `runtime/lbm.c`; the English pictures get the game's title as
+     text) with buttons where the game has its own: Spielen, Karten,
+     Einstellungen, Werkzeuge, the red Beenden, and the version lines at
+     the foot. The pages below use the options picture (`SETUP013.LBM`):
+     Karten (Siedler DS maps, importing a `.swd`/`.wld` map into the
+     copy's `WORLDS`, which the map chooser lists under "Eigene", checked
+     and given a DOS name like the DS maps, `map_import` in `dsmaps.c`;
+     opening that folder), Einstellungen (fullscreen, scaling, music,
+     language, the way to play ReSettlered or original, the log: normal,
+     detailed or everything, which the window hands to the game as
+     `-v`), Werkzeuge (another game folder, translating again, checking
+     the copy, opening the saved games, the data folder and the log).
+     Whatever goes wrong (copying, maps, translating, the game's end)
+     opens an error window above the page with OK and Log öffnen. The
+     look (`runtime/ui.c`): the buttons are drawn like the game's, a grey
+     line, light stone edges at the top and left, black at the bottom and
+     right, a mottled face in the shares of the game's own greens or reds,
+     letters from yellow to orange; the faces, edges and the stone
+     backdrop are made from noise at the game's pixel size, nothing is
+     taken from the game but the pictures of the player's copy. Text in
+     Alegreya Sans (a sturdy sans like the game's menu lettering), titles
+     in the logo's blackletter (UnifrakturCook); stb_truetype renders
+     them at the screen's pixel size. Tab moves a focus ring, Enter plays
+     or confirms, Escape goes back or quits.
    - Done: the game as a process of its own. Play starts the program again
      with the window's options and `-g <data>/game --gen <data>/gen
      --launched`, after translating if `gen/source.txt` is out of date.
@@ -184,9 +202,9 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      `choose PATH`. Tested on Linux with the German, English and GOG
      copies; the system's dialogs and opening the log need a desktop and
      are not tried yet, nor are Windows and macOS.
-   - Next: stage 2, the game's background pictures (LBM) behind the
-     main page once the game is copied; stage 3, the settings, including
-     those that take effect at the next start.
+   - Next: the Windows installer in both languages and with pictures of
+     its own; the game's heap at 2560x1440 (out of memory after switching
+     there from the menu on Windows).
    - Done: `resettlered-tcc --install DIR` checks the `S2.EXE` in `DIR`
      against the configs' sha256 and copies what the game opens into
      `game/` in the data folder: `S2.EXE`, `SETUP.INI`, `DATA`, `GFX`,
