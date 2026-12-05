@@ -153,7 +153,7 @@ $(GEN)/files.mk: $(RECOMP) $(wildcard config/*.json) $(GAME_EXE) $(GAME_STAMP)
 	@test -n "$(GAME_EXE)" || { echo "No S2.EXE in GAME=$(GAME). Run: make GAME=/path/to/settlers2"; exit 1; }
 	$(RECOMP) $(GAME) -o $(GEN)
 
-# The recompiler (recomp/, with Capstone 5.0.7 for x86) runs on the build
+# The recompiler (recomp/, with Capstone 5.0.9 for x86) runs on the build
 # machine; the launcher will carry the same code.
 $(RECOMP): $(RC_OBJS) $(CS_OBJS)
 	$(CC) -o $@ $^

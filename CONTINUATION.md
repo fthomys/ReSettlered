@@ -124,6 +124,11 @@ Still open:
 
 ## Next, in this order
 
+- Dependencies brought up to date on 2026-12-05: Capstone 5.0.9 (gen/
+  byte-identical for DE and GOG), SDL headers 3.4.22, Android plugin
+  9.5.3 with Gradle 9.9.3 and SDK 37. SDL 3.4.22, TinyCC mob 79ba990,
+  TinySoundFont, Nuked OPL3 and stb were already the newest; NDK 31 is
+  only a preview, Capstone 6 only an alpha.
 - v1.0.0 is released (2026-12-05). The Intel Mac package
   (`-macos-x86_64.dmg`) is built by the CI for the nightly only; the
   owner wants to try it on their Hackintosh some other time, and only

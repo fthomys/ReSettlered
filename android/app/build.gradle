@@ -9,14 +9,14 @@ def abis = (project.findProperty('abis') ?: 'x86_64,arm64-v8a').split(',')
 
 android {
     namespace = 'io.github.fthomys.resettlered'
-    compileSdk = 36
+    compileSdk = 37
     ndkVersion = '30.0.16248370'
 
     defaultConfig {
         applicationId = 'io.github.fthomys.resettlered'
         // timespec_get, which the recompiler uses, came with Android 10
         minSdk = 29
-        targetSdk = 36
+        targetSdk = 37
         // the CI's run number, so each nightly installs over the last
         versionCode = (project.findProperty('versionCode') ?: '1').toInteger()
         versionName = project.findProperty('appVersion') ?: 'dev'

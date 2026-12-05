@@ -200,7 +200,7 @@ jobs:
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-            "ndk;30.0.16248370" "cmake;4.1.2" "platforms;android-36"
+            "ndk;30.0.16248370" "cmake;4.1.2" "platforms;android-37.2"
       - name: Build
         env:
           VERSION: ${{ needs.version.outputs.version }}

@@ -12,7 +12,10 @@ work; the game itself has not been checked there since the arm64 fixes.
 
 ## Building
 
-Needs the Android SDK with NDK 30.0.16248370 and CMake 4.1.2, plus a JDK.
+Needs the Android SDK with NDK 30.0.16248370, CMake 4.1.2 and the
+Android 37 platform, plus a JDK (17 or later). The Android Gradle plugin
+is 9.5.3; it needs Gradle 9.6 or later, newer than the wrapper in SDL's
+source, so `tools/android.sh` points that wrapper at Gradle 9.9.3.
 `tools/android.sh` looks for both where Android Studio puts them, or
 uses `ANDROID_HOME` and `JAVA_HOME`. On Windows, run it in the MSYS2
 UCRT64 shell like `make`:

@@ -475,10 +475,10 @@ were made that way. The steps are in
 
 | Directory | What | License |
 |---|---|---|
-| `third_party/SDL3/include` | SDL3 headers | zlib |
+| `third_party/SDL3/include` | SDL3 3.4.22 headers | zlib |
 | `third_party/tsf` | TinySoundFont | MIT |
 | `third_party/nuked-opl3` | Nuked OPL3 1.8 | LGPL 2.1 or later |
-| `third_party/capstone` | Capstone 5.0.7, the x86 part: the recompiler's disassembler | BSD 3-clause; the X86 tables from LLVM under `LICENSE_LLVM.TXT` |
+| `third_party/capstone` | Capstone 5.0.9, the x86 part: the recompiler's disassembler | BSD 3-clause; the X86 tables from LLVM under `LICENSE_LLVM.TXT` |
 | `third_party/tinycc` | TinyCC (libtcc), compiles the game code in the launcher build | LGPL 2.1 or later; parts MIT (`RELICENSING`) |
 | `third_party/unifrakturcook` | UnifrakturCook, the typeface of the logo (`tools/logo.py`) and of the launcher window's title | SIL Open Font License 1.1 |
 | `third_party/alegreyasans` | Alegreya Sans, the launcher window's text (Google Fonts, commit 3fc01a2) | SIL Open Font License 1.1 |

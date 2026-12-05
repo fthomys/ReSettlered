@@ -17,7 +17,7 @@ the player's game files and never committed.
 
 ## The recompiler (recomp/)
 
-`build/recomp/recomp`, built from `recomp/` with Capstone 5.0.7 (x86
+`build/recomp/recomp`, built from `recomp/` with Capstone 5.0.9 (x86
 only, `third_party/capstone`), translates `S2.EXE` into `gen/`. It began
 as a port of a Python recompiler and wrote the same `gen/` byte for byte
 for the German, English and GOG 1.51 before the Python version was

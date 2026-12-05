@@ -57,10 +57,14 @@ mkdir -p "$OUT/res/mipmap-xxxhdpi"
 cp assets/icon-256.png "$OUT/res/mipmap-xxxhdpi/ic_launcher.png"
 
 # SDL's source brings a Gradle wrapper; it runs from build/, so nothing of
-# it goes into the repository
+# it goes into the repository. Its Gradle is older than the Android plugin
+# in android/build.gradle needs, so the wrapper fetches GRADLE_VERSION.
+GRADLE_VERSION=9.9.3
 mkdir -p "$OUT/wrapper"
 cp -R "$OUT/SDL3-$SDL_VERSION/android-project/gradlew" \
       "$OUT/SDL3-$SDL_VERSION/android-project/gradle" "$OUT/wrapper/"
+sed -i.bak "s|gradle-[0-9.]*-bin.zip|gradle-$GRADLE_VERSION-bin.zip|" \
+    "$OUT/wrapper/gradle/wrapper/gradle-wrapper.properties"
 "$OUT/wrapper/gradlew" -p android -PsdlVersion=$SDL_VERSION -Pabis="$ABIS" \
     -PappVersion="${VERSION:-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}" \
     -PversionCode="${VERSION_CODE:-1}" assembleDebug
