@@ -123,6 +123,11 @@ typedef enum {
     T_UPDATE_CHECK_FAILED,
     T_UPDATE_SELF_BUILT,
     T_LANGUAGE_TITLE,
+    T_HUD_MENU,
+    T_HUD_SITES,
+    T_HUD_RIGHT,
+    T_HUD_SPEED,
+    T_HUD_PAUSE,
     T_COUNT
 } Text;
 

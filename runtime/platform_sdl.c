@@ -114,6 +114,9 @@ void platform_init(void)
     SDL_SetRenderVSync(renderer, 1);
     SDL_HideCursor();               /* the game draws its own pointer */
     SDL_AddEventWatch(app_events, NULL);
+#ifdef __ANDROID__
+    hud_init(window, renderer);
+#endif
     const SDL_DisplayMode *dm = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay());
     if (dm) {
         desktop_w = dm->w;
@@ -121,6 +124,10 @@ void platform_init(void)
 #ifdef __APPLE__
         desktop_w = (int)SDL_lroundf(dm->w * dm->pixel_density);
         desktop_h = (int)SDL_lroundf(dm->h * dm->pixel_density);
+#endif
+#ifdef __ANDROID__
+        /* the game's screen is what the touch bar leaves */
+        desktop_w -= hud_width(desktop_h);
 #endif
     }
 }
@@ -281,8 +288,11 @@ static void present(void)
             texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888,
                                         SDL_TEXTUREACCESS_STREAMING, frame_w, frame_h);
             set_scale_mode();
+#ifndef __ANDROID__
+            /* on a phone hud.c places the picture beside its touch bar */
             SDL_SetRenderLogicalPresentation(renderer, frame_w, frame_h,
                                              SDL_LOGICAL_PRESENTATION_LETTERBOX);
+#endif
             tex_w = frame_w;
             tex_h = frame_h;
         }
@@ -290,11 +300,15 @@ static void present(void)
         frame_new = false;
     }
     SDL_UnlockMutex(frame_lock);
+#ifdef __ANDROID__
+    hud_present(texture, tex_w, tex_h);
+#else
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
     if (texture)
         SDL_RenderTexture(renderer, texture, NULL, NULL);
     SDL_RenderPresent(renderer);
+#endif
 }
 
 static void write_shot(const char *path)
@@ -459,6 +473,10 @@ void platform_run(void)
 #endif
         while (SDL_PollEvent(&ev)) {
             SDL_ConvertEventToRenderCoordinates(renderer, &ev);
+#ifdef __ANDROID__
+            if (hud_event(&ev))
+                continue;
+#endif
             switch (ev.type) {
             case SDL_EVENT_QUIT:
                 INFO("window closed");

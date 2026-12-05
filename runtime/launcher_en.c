@@ -111,4 +111,10 @@ const char *const launcher_en[T_COUNT] = {
     [T_UPDATE_SELF_BUILT] = "This copy was built from source and does not update "
         "itself. Use git pull to get the new version.",
     [T_LANGUAGE_TITLE] = "Language",
+    /* the phone's touch bar beside the game (hud.c), 80 design pixels wide */
+    [T_HUD_MENU] = "Menu",
+    [T_HUD_SITES] = "Sites",
+    [T_HUD_RIGHT] = "Right",
+    [T_HUD_SPEED] = "Speed",
+    [T_HUD_PAUSE] = "Pause",
 };

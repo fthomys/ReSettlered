@@ -283,6 +283,18 @@ void platform_set_icon(struct SDL_Window *w);
 union SDL_Event;
 void touch_event(const union SDL_Event *e);
 void touch_poll(void);
+/* the touch bar's Right: the next tap is a right click */
+void touch_arm_right(bool on);
+bool touch_right_armed(void);
+/* runtime/hud.c, the phone's touch bar left of the game: its width in
+ * pixels for a screen this high, drawing it with the game's picture, and
+ * the finger events, which it takes (true) or turns into game pixels */
+struct SDL_Renderer;
+struct SDL_Texture;
+int hud_width(int screen_h);
+void hud_init(struct SDL_Window *w, struct SDL_Renderer *r);
+void hud_present(struct SDL_Texture *tex, int fw, int fh);
+bool hud_event(union SDL_Event *e);
 
 /* input events produced by the platform thread for the guest thread */
 void input_push_key(int scancode, bool down);

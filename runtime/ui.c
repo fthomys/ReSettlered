@@ -332,7 +332,6 @@ bool ui_open(const char *title)
     SDL_WindowFlags flags = SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN;
 #ifdef __ANDROID__
     android_window_flags(&flags);
-    compact = true;
 #endif
     window = SDL_CreateWindow(title, (int)(UI_W * cs), (int)(UI_H * cs), flags);
     if (!window) {
@@ -351,12 +350,24 @@ bool ui_open(const char *title)
     if (!SDL_GetHint(SDL_HINT_RENDER_DRIVER))
         driver = SDL_SOFTWARE_RENDERER;
 #endif
-    renderer = SDL_CreateRenderer(window, driver);
-    if (!renderer) {
+    SDL_Renderer *r = SDL_CreateRenderer(window, driver);
+    if (!r) {
         WARN("SDL_CreateRenderer: %s", SDL_GetError());
         return false;
     }
-    SDL_SetRenderVSync(renderer, 1);
+    SDL_SetRenderVSync(r, 1);
+    ui_attach(window, r);
+    SDL_ShowWindow(window);
+    return true;
+}
+
+void ui_attach(SDL_Window *w, SDL_Renderer *r)
+{
+    window = w;
+    renderer = r;
+#ifdef __ANDROID__
+    compact = true;
+#endif
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
     for (int q = 0; q < MAXQUADS; q++) {
         static const int corner[6] = {0, 1, 2, 1, 3, 2};
@@ -374,8 +385,6 @@ bool ui_open(const char *title)
     hand_cursor = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_POINTER);
     arrow_cursor = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_DEFAULT);
     rescale();
-    SDL_ShowWindow(window);
-    return true;
 }
 
 void ui_close(void)

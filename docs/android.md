@@ -71,8 +71,17 @@ the next one goes on.
   game drew them for and the map fills a wide phone. A size chosen in
   the game's resolution menu stays.
 - **Touch** (`runtime/touch.c`): a tap is a left click, holding the
-  finger still is a right click, dragging one finger scrolls the map
-  (the right-drag of the game), and pinching zooms (the wheel).
+  finger still or tapping with two fingers is a right click, dragging one
+  finger scrolls the map (the right-drag of the game), and pinching zooms
+  (the wheel).
+- **The touch bar** (`runtime/hud.c`): a column of buttons left of the
+  game, drawn with the launcher's kit (`ui_attach`), presses what the
+  game has keys for: Menü (M, the main selection), Bauhilfe (Space),
+  Rechts (the next tap is a right click; red while armed), Zoom + and -
+  (the wheel at the middle of the map), Tempo (V) and Pause (P). The
+  runtime tells the game the screen is that much narrower, so it keeps
+  its 480 lines, and draws the picture beside the bar without SDL's
+  logical size; `hud_event` turns finger positions into game pixels.
 - **Back** is Escape, in the launcher and in the game.
 - **The launcher's layout** fills the screen: its design is 400 pixels
   high and as wide as the screen (`ui_compact` in `runtime/ui.c`), with
@@ -113,6 +122,7 @@ runs while the phone is locked: SDL waits for a surface.
 - The copy in the cache stays after the import until Android clears it
 - The log on the phone is only readable with adb (`run-as`); the
   launcher cannot share it yet
-- Larger windows and buttons in the game itself, and controls made for
-  touch
+- Tapping with two fingers is not tried yet: adb cannot touch with two
+- Building roads by dragging a finger, a magnifier under a held finger,
+  a ring menu on building sites (the proposal's stages 2 and 3)
 - A release build with its own signing key

@@ -125,10 +125,12 @@ Still open:
 ## Next, in this order
 
 1. Whatever the checks above turn up. Android (docs/android.md, "Open"):
-   the launcher has its phone layout (tested in the emulator). Next the
-   game's own UI for touch: the owner wants larger windows and buttons
-   by default on a phone and real controls built for touch (ask what
-   exactly first). Then start the game on the owner's arm64 phone,
+   the launcher has its phone layout and the game a touch bar (stage 1
+   of the touch proposal, tested in the emulator). The owner wants the
+   touch UI to be thorough and not cheap: stage 2 is building roads by
+   dragging a finger, stage 3 a magnifier under a held finger and a ring
+   menu on building sites. The owner also asked whether the game's own
+   bottom bar (globe, map, building help) could move into the touch bar. Then start the game on the owner's arm64 phone,
    which has not run since the arm64 fixes (MEMBASE, lib-arm64.c), and
    set up the CI keystore secret.
 2. Updates: built (docs/launcher.md step 6), tested on Windows against

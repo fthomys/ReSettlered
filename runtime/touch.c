@@ -1,7 +1,8 @@
 /* Touch screens: fingers become the mouse the game knows.
  *
- *   tap                   left click
+ *   tap                   left click, or right after the touch bar's Right
  *   hold still            right click (closes windows, cancels)
+ *   tap two fingers       right click, between them
  *   drag one finger       right-drag, which scrolls the map (or grabs it,
  *                         input_drag_board) and moves sliders
  *   pinch two fingers     the wheel, which zooms the map (patches/s2/zoom.c)
@@ -25,6 +26,9 @@
 /* A click's button stays down this long: parts of the game (the title
  * picture) look at the button now and then instead of at its events. */
 #define CLICK_US 60000
+/* two fingers that touch and leave within this time, without pinching,
+ * are a tap */
+#define TAP2_US 300000
 
 static struct {
     SDL_FingerID id, second;
@@ -34,6 +38,9 @@ static struct {
     enum { IDLE, PENDING, DRAGGING, DONE, PINCH } state;
     float sx, sy;               /* the second finger */
     float pinch_ref;
+    uint64_t pinch_t0;
+    bool pinch_moved;           /* zoomed, or already tapped */
+    bool armed;                 /* the touch bar's Right */
     int held;                   /* button of a click not yet released */
     int hx, hy;
     uint64_t held_until;
@@ -46,6 +53,16 @@ static void click(int x, int y, int button)
     t.hx = x;
     t.hy = y;
     t.held_until = host_time_us() + CLICK_US;
+}
+
+void touch_arm_right(bool on)
+{
+    t.armed = on;
+}
+
+bool touch_right_armed(void)
+{
+    return t.armed;
 }
 
 static float finger_distance(void)
@@ -85,6 +102,8 @@ void touch_event(const union SDL_Event *e)
             t.sy = f->y;
             t.state = PINCH;
             t.pinch_ref = finger_distance();
+            t.pinch_t0 = host_time_us();
+            t.pinch_moved = false;
         }
         break;
     case SDL_EVENT_FINGER_MOTION:
@@ -101,10 +120,12 @@ void touch_event(const union SDL_Event *e)
                 while (d > t.pinch_ref * PINCH_STEP) {
                     input_push_wheel(1);
                     t.pinch_ref *= PINCH_STEP;
+                    t.pinch_moved = true;
                 }
                 while (d < t.pinch_ref / PINCH_STEP) {
                     input_push_wheel(-1);
                     t.pinch_ref /= PINCH_STEP;
+                    t.pinch_moved = true;
                 }
             }
             break;
@@ -126,6 +147,10 @@ void touch_event(const union SDL_Event *e)
         if (t.fingers > 0)
             t.fingers--;
         if (t.state == PINCH) {
+            if (!t.pinch_moved && e->type == SDL_EVENT_FINGER_UP &&
+                host_time_us() - t.pinch_t0 < TAP2_US)
+                click((int)((t.x + t.sx) / 2), (int)((t.y + t.sy) / 2), 2);
+            t.pinch_moved = true;
             /* the finger left on the glass does nothing until it is lifted */
             if (t.fingers == 0)
                 t.state = IDLE;
@@ -133,8 +158,10 @@ void touch_event(const union SDL_Event *e)
         }
         if (f->fingerID != t.id)
             break;
-        if (t.state == PENDING && e->type == SDL_EVENT_FINGER_UP)
-            click((int)t.x0, (int)t.y0, 1);
+        if (t.state == PENDING && e->type == SDL_EVENT_FINGER_UP) {
+            click((int)t.x0, (int)t.y0, t.armed ? 2 : 1);
+            t.armed = false;
+        }
         release_drag();
         t.state = IDLE;
         break;

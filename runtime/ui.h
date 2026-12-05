@@ -50,6 +50,9 @@ typedef enum {
 } UiButtonStyle;
 
 bool ui_open(const char *title);
+/* the kit on a window and renderer of someone else: the game's, for the
+ * phone's touch bar (hud.c) */
+void ui_attach(SDL_Window *w, SDL_Renderer *r);
 void ui_close(void);
 SDL_Window *ui_window(void);
 /* the phone's layout, and the design's size: UI_W x UI_H on a computer */
