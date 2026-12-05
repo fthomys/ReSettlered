@@ -135,11 +135,23 @@ windows)
     rm -rf "$dir"
     mkdir -p "$dir"
     cp "$exe" "$dir/ReSettlered.exe"
-    # SDL3 and whatever else of MSYS2 the program needs
-    for dll in $(ldd "$exe" | awk '$3 ~ /^\/ucrt64\// {print $3}'); do
-        cp "$dll" "$dir/"
+    # SDL3 and whatever else of MSYS2 the program needs, read from the
+    # import tables (ldd starts the program and printed no MSYS2 paths in
+    # the CI); the DLLs Windows has itself are not in MSYS2's bin
+    bin=${MINGW_PREFIX:-/ucrt64}/bin
+    todo=("$exe")
+    while [ ${#todo[@]} -gt 0 ]; do
+        file=${todo[0]}
+        todo=("${todo[@]:1}")
+        for name in $(objdump -p "$file" | awk '/DLL Name:/ {print $3}' | tr -d '\r'); do
+            if [ -e "$bin/$name" ] && [ ! -e "$dir/$name" ]; then
+                cp "$bin/$name" "$dir/"
+                todo+=("$bin/$name")
+            fi
+        done
     done
-    [ -e "$dir/SDL3.dll" ] || { echo "package.sh: SDL3.dll not found" >&2; exit 1; }
+    [ -e "$dir/SDL3.dll" ] || { echo "package.sh: SDL3.dll not found in $bin" >&2; exit 1; }
+    echo "package.sh: DLLs: $(cd "$dir" && ls *.dll | tr '\n' ' ')"
     resources "$dir"
     licenses "$dir"
     readme "$dir/README.txt"
