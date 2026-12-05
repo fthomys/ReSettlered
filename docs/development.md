@@ -35,14 +35,15 @@ make -j GAME=orig-en GEN=gen/en BUILD=build/en
 build/en/resettlered -g orig-en
 ```
 
-`make tcc` builds `build/resettlered-tcc`, the program the launcher grows
-from ([launcher.md](launcher.md)). It needs no game directory to build:
-it links the recompiler instead of game code, translates the `S2.EXE` of
+`make tcc` builds `build/resettlered-tcc`, the program for players
+([launcher.md](launcher.md)). It needs no game directory to build: it
+links the recompiler instead of game code, translates the `S2.EXE` of
 `-g DIR` into `gen/` in the data folder when it starts and compiles that
 with TinyCC, in under a second. Headless it needs `--user-dir`, as there
 is no data folder otherwise; `--gen DIR` compiles a `gen/` that make
-wrote instead. `--install DIR` copies a game folder into `game/` in the
-data folder, as the launcher will; without `-g` the program then plays
+wrote instead. Without `-g`, `--gen` and `--headless` it opens the
+launcher window. `--install DIR` copies a game folder into `game/` in the
+data folder without the window; headless without `-g` the program plays
 that copy. The files the recompiler and TinyCC read are copied to
 `build/tcc/`. It takes the same options and tests as `build/resettlered`:
 
@@ -51,6 +52,21 @@ make tcc
 build/resettlered-tcc -g orig --headless --nosound --user-dir /tmp/user \
     --shots /tmp/shots --script tests/scripts/free-game.txt
 ```
+
+The launcher window runs test scripts too, with SDL's offscreen video
+driver so no window opens: clicks are in design pixels of its 800x600
+window, `choose PATH` answers the next file or folder dialog, `game ARGS`
+gives the next game start more options (`runtime/launcher.c` lists the
+steps). `tests/scripts/launcher.txt` goes through the first start with
+`orig/` and the DS image and plays until `--quit-after`, which the window
+hands to the game:
+
+```
+SDL_VIDEO_DRIVER=offscreen build/resettlered-tcc --user-dir /tmp/user \
+    --shots /tmp/shots --script tests/scripts/launcher.txt --nosound --quit-after 14
+```
+
+Start it with `LANG=de_DE.UTF-8` for the German texts.
 
 Headless runs follow the real clock, and the game animates trees, water
 and flags by its timer. A screenshot of a game scene therefore catches
@@ -64,7 +80,7 @@ from the `+` the version label shows when the working tree had changes.
 | Path | Contents |
 |---|---|
 | `recomp/` | The recompiler in C, which the build runs and the launcher will carry |
-| `tools/` | Developer tools in Python: `addrmap.py` (with `le.py`), `peek.py`, `logo.py`; and `pngtoc.c`, which the build compiles and runs for the window icon |
+| `tools/` | Developer tools in Python: `addrmap.py` (with `le.py`), `peek.py`, `logo.py`; and `pngtoc.c` and `bin2c.c`, which the build compiles and runs for the window icon and the launcher window's fonts |
 | `runtime/` | The native runtime (C) |
 | `config/` | One JSON file per supported executable |
 | `patches/s2/` | Fixes and features for `S2.EXE`, written against `runtime/mod.h`; `<version>/addr.h` has the addresses for each version |
@@ -145,9 +161,8 @@ the game's own scale; `tests/scripts/seafaring.txt` (also 1360x768, with
 first map of the "ReSettlered" section; `tests/scripts/ds-maps.txt`
 (1360x768) does the same in "Siedler DS" and needs a `--user-dir` whose
 `dsmaps/` `--ds-maps` filled from a cartridge image;
-`tests/scripts/launcher.txt` needs `resettlered-tcc` with an installed
-copy (`--install DIR`, then no `-g`, same scratch `--user-dir`) and goes
-from the launcher page to the settings, back, and on to the main menu;
+`tests/scripts/launcher.txt` drives the launcher window instead of the
+game (see above);
 `tests/scripts/settings-pages.txt` opens every page of the ReSettlered
 settings and goes back up each level (use a scratch `--user-dir`, it
 switches the scaling);

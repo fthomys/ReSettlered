@@ -38,7 +38,9 @@ The files linked there are the project memory carried between machines
 - Tests never talk to the owner's real Discord: headless runs connect
   only with `S2R_DISCORD_DIR`, pointed at `tests/discord-standin.py`.
 - Text the player sees goes into `patches/s2/lang_en.c` and `lang_de.c`
-  (UTF-8, through `lang()`), never as a literal in the patch code.
+  (UTF-8, through `lang()`), never as a literal in the patch code; the
+  launcher window's into `runtime/launcher_en.c` and `launcher_de.c`
+  (through `tr()`).
 - Keep `docs/`, `README.md`, this file and `.claude/` up to date with
   every change, in the same commit as the change: new features, options,
   files, findings, decisions and the state in `.claude/memory/`. A change
@@ -60,8 +62,9 @@ python3 tests/discord-standin.py $SCRATCH/dc $SCRATCH/dc.log 30 &             # 
 python3 tools/logo.py                              # redraw assets/ (needs Pillow)
 make tcc                                           # build/resettlered-tcc: translates S2.EXE and compiles it with TinyCC at start
 build/resettlered-tcc -g orig --headless --nosound --user-dir $SCRATCH/user --script tests/scripts/free-game.txt
-build/resettlered-tcc --headless --user-dir $SCRATCH/user --install orig   # copy the game in; then run without -g
-build/resettlered-tcc --headless --nosound --user-dir $SCRATCH/user --shots $SCRATCH/s --script tests/scripts/launcher.txt
+build/resettlered-tcc --headless --user-dir $SCRATCH/user --install orig   # copy the game in without the window
+SDL_VIDEO_DRIVER=offscreen build/resettlered-tcc --user-dir $SCRATCH/user --shots $SCRATCH/s \
+    --script tests/scripts/launcher.txt --nosound --quit-after 14            # the launcher window, no window on screen
 ```
 
 On Windows (`docs/porting.md`) the same commands run in an MSYS2 UCRT64

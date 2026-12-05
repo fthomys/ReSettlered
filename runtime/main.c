@@ -24,6 +24,7 @@ static const char *opt_install;
 const GameModule *game;
 bool opt_sound = true;
 bool opt_headless;
+bool opt_launched;
 const char *opt_shot_dir;
 const char *opt_script;
 int opt_shot_ms;
@@ -46,10 +47,14 @@ static void log_open(void)
     char prev[1100];
     snprintf(log_path, sizeof log_path, "%sresettlered.log", dir);
     snprintf(prev, sizeof prev, "%sresettlered-previous.log", dir);
-    /* the last start's log stays, in case that one went wrong */
-    remove(prev);
-    rename(log_path, prev);
-    log_file = fopen(log_path, "w");
+    /* The last start's log stays, in case that one went wrong; a game the
+     * launcher window started writes on in the window's log. Both
+     * processes append, so neither writes over the other's lines. */
+    if (!opt_launched) {
+        remove(prev);
+        rename(log_path, prev);
+    }
+    log_file = fopen(log_path, "a");
     if (!log_file) {
         WARN("cannot write %s", log_path);
         return;
@@ -125,6 +130,7 @@ void fatal(const char *fmt, ...)
     va_start(ap, fmt);
     vsnprintf(msg, sizeof msg, fmt, ap);
     va_end(ap);
+    fflush(stdout);                 /* what the game printed before, for the launcher window */
     log_line(stderr, "fatal", msg);
     if (log_file)
         log_line(log_file, "fatal", msg);
@@ -135,7 +141,8 @@ void fatal(const char *fmt, ...)
             fflush(log_file);
         }
     }
-    if (!opt_headless) {
+    /* the launcher window reads the line above and shows it */
+    if (!opt_headless && !opt_launched) {
         char text[3300];
         if (log_file)
             snprintf(text, sizeof text, "%s\n\nThe log is in %s", msg, log_path);
@@ -217,7 +224,8 @@ static void usage(const char *prog)
 {
     fprintf(stderr,
             "usage: %s [options] [-- game arguments]\n"
-            "  -g DIR      game directory with DATA/, GFX/, ... (default: .)\n"
+            "  -g DIR      game directory with DATA/, GFX/, ... (default: .; resettlered-tcc\n"
+            "              opens its launcher window instead, unless headless)\n"
             "  -v          more log output (repeat for more)\n"
             "  -q          errors only\n"
             "  --res WxH   start in WxH, e.g. 1920x1080 (the resolution menu offers modern sizes too)\n"
@@ -233,7 +241,7 @@ static void usage(const char *prog)
             "  --shots DIR save screenshots to DIR (PrintScreen, script, --shot-ms)\n"
             "  --shot-ms N in headless mode, save a screenshot every N ms\n"
             "  --script F  timed input script (see runtime/platform_sdl.c)\n"
-            "  --quit-after S  exit after S seconds\n"
+            "  --quit-after S  exit after S seconds (the launcher window hands it to the game)\n"
             "  --gen DIR   (resettlered-tcc) compile the game code in DIR instead of\n"
             "              translating S2.EXE into the data folder\n"
             "  --ds-maps F copy the maps of a Die Siedler DS cartridge image F into\n"
@@ -280,7 +288,6 @@ static void check_game_exe(void)
 int main(int argc, char **argv)
 {
     module_init(argc, argv);
-    launcher_args(argc, argv);
     bool music_given = false;
     int i;
     for (i = 1; i < argc; i++) {
@@ -316,6 +323,7 @@ int main(int argc, char **argv)
             opt_res = true;
         }
         else if (!strcmp(argv[i], "--headless")) opt_headless = true;
+        else if (!strcmp(argv[i], "--launched")) opt_launched = true;
         else if (!strcmp(argv[i], "--gen") && i + 1 < argc) opt_gen_dir = argv[++i];
         else if (!strcmp(argv[i], "--ds-maps") && i + 1 < argc) opt_ds_maps = argv[++i];
         else if (!strcmp(argv[i], "--install") && i + 1 < argc) opt_install = argv[++i];
@@ -360,9 +368,15 @@ int main(int argc, char **argv)
     }
     if (opt_install) {
         char err[4400];
-        if (module_install(opt_install, err, sizeof err))
+        if (module_install(opt_install, NULL, err, sizeof err))
             fatal("%s", err);
+        printf("Copied the game in %s into the data folder\n", opt_install);
         exit(0);
+    }
+    if (!game_dir && !opt_gen_dir && !opt_headless) {
+        int code = launcher_run(argc, argv);
+        if (code >= 0)
+            exit(code);
     }
     if (!game_dir)
         game_dir = module_game_dir();

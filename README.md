@@ -27,10 +27,10 @@ The repository holds no game files. You need your own copy.
 | Discord status ("Rich Presence"): menu or game, kind of game, map, time | works; on by default, can be switched off on the ReSettlered page |
 | Window and task bar icon | works; the R of the ReSettlered logo |
 | Maps from Die Siedler DS | works; `--ds-maps` takes them from your own cartridge image, the chooser lists them under "Siedler DS" |
-| Launcher (`make tcc`): copies your game in, translates `S2.EXE` itself, first page in the game's look | works on Linux; the file and folder dialogs are not tested yet, no packages yet |
+| Launcher window (`make tcc`): first start with your game folder and DS image, copies the game in, translates `S2.EXE` itself, starts the game | works on Linux; the system's file and folder dialogs are not tested yet, no packages yet |
 | Mods (C code that replaces or wraps game functions) | works, see [mods/README.md](mods/README.md) |
 | Credits | work; without the CD the German and English (UK) versions show them on the options page's picture |
-| Intro video (`VIDEO\INTRO.SMK`) | not played yet; "Intro" ends the program, as there is no player for Smacker videos |
+| Intro video (`VIDEO\INTRO.SMK`) | not played yet, as there is no player for Smacker videos; "Intro" ends the game, and the launcher window starts it again |
 | Map editor (S2EDIT.EXE) | not supported |
 | Linux | tested |
 | Windows 11 (x86-64, built with MSYS2) | tested with the German 1.51 |
@@ -146,14 +146,17 @@ game: it copies your game into the data folder, translates its `S2.EXE`
 there and compiles the result when it starts.
 
 ```
-build/resettlered-tcc --install /path/to/settlers2   # once
 build/resettlered-tcc
 ```
 
-Started without `-g`, it shows a page in the style of the main menu
-first: "Spielen" goes on to the main menu, and the other buttons open the
-ReSettlered settings, take the maps of a Die Siedler DS cartridge image,
-copy in another game folder and open the log.
+Started without `-g`, it opens the launcher window, in German or English
+as the system is set. The first start asks for the folder Die Siedler II
+is installed in, copies the game from there into the data folder, offers
+to take the maps of a Die Siedler DS cartridge image and translates
+`S2.EXE`. Afterwards the window starts the game (Play), copies in another
+game folder, takes DS maps and opens the log. It hides while the game
+runs and comes back when it ends, with the game's message if it ended
+with an error. `--install DIR` copies a folder in without the window.
 
 ### Saved games and settings
 
@@ -170,7 +173,7 @@ in the player's data folder: `~/.local/share/ReSettlered/` on Linux,
 | `s2_v151/REMAP.DAT`, `HEAP.LOG`, `SYSTEM.LOG` | a colour table the game rebuilds at every start, and its error logs |
 | `dsmaps/` | maps taken from Die Siedler DS (see below) |
 | `resettlered.log` | what happened at the last start, for bug reports; the start before is in `resettlered-previous.log` |
-| `game/`, `gen/` | the launcher build's copy of the game (`resettlered-tcc --install`) and its translation of `S2.EXE` |
+| `game/`, `gen/` | the launcher window's copy of the game and its translation of `S2.EXE` |
 
 On the first start of a version its `SAVE` folder is filled from the game
 directory's (for GOG from `__support/save/SAVE`), so saved games and
@@ -406,7 +409,9 @@ were made that way. The steps are in
 | `third_party/nuked-opl3` | Nuked OPL3 1.8 | LGPL 2.1 or later |
 | `third_party/capstone` | Capstone 5.0.7, the x86 part: the recompiler's disassembler | BSD 3-clause; the X86 tables from LLVM under `LICENSE_LLVM.TXT` |
 | `third_party/tinycc` | TinyCC (libtcc), compiles the game code in the launcher build | LGPL 2.1 or later; parts MIT (`RELICENSING`) |
-| `third_party/unifrakturcook` | UnifrakturCook, the typeface of the logo (only `tools/logo.py` reads it) | SIL Open Font License 1.1 |
+| `third_party/unifrakturcook` | UnifrakturCook, the typeface of the logo (`tools/logo.py`) and of the launcher window's title | SIL Open Font License 1.1 |
+| `third_party/crimsontext` | Crimson Text, the launcher window's text (Google Fonts, commit 7380f7c) | SIL Open Font License 1.1 |
+| `third_party/stb` | stb_truetype 1.28, renders the launcher window's fonts (commit 6b5799b) | public domain (or MIT) |
 
 The logo in `assets/` (a gold blackletter R, drawn by `tools/logo.py`) is
 the project's own and under its license; it takes the style of the

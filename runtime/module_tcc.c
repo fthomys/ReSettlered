@@ -22,6 +22,7 @@
 #include "../recomp/recomp.h"
 #include "../third_party/tinycc/libtcc.h"
 #include "host.h"
+#include "launcher.h"
 #include "mod.h"
 #include "module.h"
 #include "rt.h"
@@ -41,7 +42,7 @@ static const struct { const char *name; const void *addr; } exports[] = {
     S(discord_show) S(host_time_us) S(video_custom_w) S(video_custom_h) S(opt_res)
     S(desktop_w) S(desktop_h) S(input_drag_percent) S(input_game_pointer)
     S(input_key_held) S(input_mouse_buttons) S(input_take_wheel)
-    S(launcher_on) S(launcher_ds_maps) S(launcher_change_game) S(launcher_open_log) S(rt_exit)
+    S(rt_exit)
     /* C library, as declared in runtime/tcclibc */
     S(memcpy) S(memmove) S(memset) S(memcmp) S(strlen) S(strcmp) S(strncmp)
     S(strcpy) S(strncpy) S(strcat) S(strchr) S(strrchr) S(strstr)
@@ -87,11 +88,11 @@ void module_init(int argc, char **argv)
 
 /* What the generated sources were made from. A build with uncommitted
  * changes ("+" in its revision) may carry another recompiler under the
- * same name, so the caller translates again at every start. */
-static void source_stamp(char *out, size_t n)
+ * same name, so it translates again at every start. */
+static void source_stamp(const char *game, char *out, size_t n)
 {
     char digest[65] = "none";
-    char *exe = find_file(game_dir, "S2.EXE");
+    char *exe = find_file(game, "S2.EXE");
     uint8_t *data;
     size_t size;
     if (exe && read_file(exe, &data, &size)) {
@@ -102,16 +103,11 @@ static void source_stamp(char *out, size_t n)
     snprintf(out, n, "ReSettlered %s\nS2.EXE %s\n", rt_revision, digest);
 }
 
-/* Translating takes a second or two, and the recompiler never frees its
- * memory (some 150 MB), so it runs as a process of its own: this program,
- * started again with --translate. A crash there ends only that process.
- * The sources stay in the data folder until S2.EXE or the program
- * changes. */
-static void translate(const char *gen_dir)
+bool module_translated(const char *game, const char *gen_dir)
 {
     char stamp_path[2048], stamp[256];
     snprintf(stamp_path, sizeof stamp_path, "%s/source.txt", gen_dir);
-    source_stamp(stamp, sizeof stamp);
+    source_stamp(game, stamp, sizeof stamp);
     uint8_t *old;
     size_t old_size;
     bool fresh = false;
@@ -119,21 +115,32 @@ static void translate(const char *gen_dir)
         fresh = !strcmp((const char *)old, stamp) && !strchr(rt_revision, '+');
         free(old);
     }
-    if (fresh) {
-        INFO("the translated game in %s is up to date", gen_dir);
-        return;
-    }
+    return fresh;
+}
+
+/* Translating takes a second or two, and the recompiler never frees its
+ * memory (some 150 MB), so it runs as a process of its own: this program,
+ * started again with --translate. A crash there ends only that process.
+ * The sources stay in the data folder until S2.EXE or the program
+ * changes. The launcher window calls this on a thread of its own. */
+bool module_translate(const char *game, const char *gen_dir, char *err, size_t errsz)
+{
+    char stamp_path[2048], stamp[256];
+    snprintf(stamp_path, sizeof stamp_path, "%s/source.txt", gen_dir);
     remove(stamp_path);
+    source_stamp(game, stamp, sizeof stamp);
     uint64_t t0 = host_time_us();
-    const char *args[] = {self, "--translate", game_dir, gen_dir, NULL};
+    const char *args[] = {self, "--translate", game, gen_dir, NULL};
     SDL_PropertiesID props = SDL_CreateProperties();
     SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void *)args);
     SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_APP);
     SDL_SetBooleanProperty(props, SDL_PROP_PROCESS_CREATE_STDERR_TO_STDOUT_BOOLEAN, true);
     SDL_Process *proc = SDL_CreateProcessWithProperties(props);
     SDL_DestroyProperties(props);
-    if (!proc)
-        fatal("cannot start %s to translate S2.EXE: %s", self, SDL_GetError());
+    if (!proc) {
+        snprintf(err, errsz, "cannot start %s to translate S2.EXE: %s", self, SDL_GetError());
+        return false;
+    }
     size_t n;
     int code = -1;
     char *out = SDL_ReadProcess(proc, &n, &code);
@@ -145,8 +152,11 @@ static void translate(const char *gen_dir)
         last = line;
     }
     if (code != 0)
-        fatal("translating the S2.EXE in %s failed: %s", game_dir, last[0] ? last : "no message");
+        snprintf(err, errsz, "translating the S2.EXE in %s failed: %s", game,
+                 last[0] ? last : "no message");
     SDL_free(out);
+    if (code != 0)
+        return false;
     FILE *f = fopen(stamp_path, "wb");
     if (f) {
         fputs(stamp, f);
@@ -154,6 +164,7 @@ static void translate(const char *gen_dir)
     }
     INFO("translated S2.EXE into %s in %llu ms", gen_dir,
          (unsigned long long)((host_time_us() - t0) / 1000));
+    return true;
 }
 
 /* gen/files.mk, which the recompiler writes for make, also says which sources
@@ -192,7 +203,11 @@ const GameModule *module_load(const char *gen_dir)
         if (!data)
             fatal("no data folder to translate the game into: give --user-dir DIR (or --gen DIR)");
         snprintf(translated, sizeof translated, "%sgen", data);
-        translate(translated);
+        char err[1400];
+        if (module_translated(game_dir, translated))
+            INFO("the translated game in %s is up to date", translated);
+        else if (!module_translate(game_dir, translated, err, sizeof err))
+            fatal("%s", err);
         gen_dir = translated;
     }
     uint64_t t0 = host_time_us();

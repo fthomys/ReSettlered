@@ -32,8 +32,9 @@ int desktop_w, desktop_h;
 
 /* The R of the ReSettlered logo (runtime/icon.h). The other sizes go
  * along, so title bar, task bar and switcher each get a sharp one; on
- * Wayland the compositor needs the icon protocol for this (KDE has it). */
-static void set_icon(void)
+ * Wayland the compositor needs the icon protocol for this (KDE has it).
+ * The launcher window gets the same. */
+void platform_set_icon(SDL_Window *w)
 {
     SDL_Surface *icon = NULL;
     for (int i = 0; i < icon_count; i++) {
@@ -49,7 +50,7 @@ static void set_icon(void)
         SDL_AddSurfaceAlternateImage(icon, s);
         SDL_DestroySurface(s);
     }
-    if (icon && !SDL_SetWindowIcon(window, icon))
+    if (icon && !SDL_SetWindowIcon(w, icon))
         INFO("no window icon: %s", SDL_GetError());
     SDL_DestroySurface(icon);
 }
@@ -79,7 +80,7 @@ void platform_init(void)
     window = SDL_CreateWindow("Die Siedler II - ReSettlered", 1280, 960, flags);
     if (!window)
         fatal("SDL_CreateWindow: %s", SDL_GetError());
-    set_icon();
+    platform_set_icon(window);
     renderer = SDL_CreateRenderer(window, NULL);
     if (!renderer)
         fatal("SDL_CreateRenderer: %s", SDL_GetError());
@@ -110,11 +111,6 @@ void platform_set_fullscreen(bool on)
     SDL_LockMutex(frame_lock);
     pending_fullscreen = on;
     SDL_UnlockMutex(frame_lock);
-}
-
-SDL_Window *platform_window(void)
-{
-    return window;
 }
 
 const char *platform_base_dir(void)
@@ -422,7 +418,8 @@ void platform_run(void)
     }
     uint64_t start = host_time_us();
     for (;;) {
-        if (!run_script((host_time_us() - start) / 1e6))
+        double t = (host_time_us() - start) / 1e6;
+        if (!run_script(t) || (opt_quit_after > 0 && t >= opt_quit_after))
             return;
         SDL_Event ev;
         while (SDL_PollEvent(&ev)) {

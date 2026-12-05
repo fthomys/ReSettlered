@@ -33,7 +33,7 @@ tested with the code they produce; comments in `an.c` mark them.
 | `json.c`, `sha256.c`, `util.c` | Reads the configs, hashes the executable; memory, strings, hash maps and files. |
 
 The developer tools in `tools/` are Python 3 with the standard library
-unless noted; only `pngtoc.c` is part of the build.
+unless noted; only `pngtoc.c` and `bin2c.c` are part of the build.
 
 | File | Job |
 |---|---|
@@ -41,6 +41,7 @@ unless noted; only `pngtoc.c` is part of the build.
 | `peek.py` | Prints bytes or strings of the relocated image at a guest address, for reading the game's tables. |
 | `logo.py` | Draws the logo and the window icons in `assets/` from the font in `third_party/unifrakturcook`. Needs Pillow; not part of the build. |
 | `pngtoc.c` | Turns `assets/icon-*.png` into `build/icon.c` for the window icon. C with its own inflate, so the build needs no Python; the runtime cannot decode PNGs with SDL itself, since `SDL_LoadPNG_IO` is new in SDL 3.4 and the program also runs on 3.2. |
+| `bin2c.c` | Turns the launcher window's fonts into `build/fonts.c`, so the window can show its pages and errors even when nothing next to the program can be read. |
 | `addrmap.py` | Finds the addresses of one build of the game in another (German and English 1.51, for example) by pairing their relocation records, and checks each result against the bytes. Not part of the build. |
 
 ### Finding code
@@ -170,9 +171,22 @@ original file embedded, registered in `gen/drivers.c`. Helpers are in
 | `cpu.h`, `fpu.h` | CPU state and helpers used by the generated code |
 | `rt.h`, `image.h` | Shared declarations, memory map |
 | `module.h`, `module_static.c` | The game module (`game`): what the runtime takes from `gen/`; the build with make links it in |
-| `launcher.c` | The system's part of the launcher page: file and folder dialogs opened on the main thread for the game thread, another game folder copied in and the program started again, the log opened |
-| `install.c` | `resettlered-tcc --install DIR`: checks the `S2.EXE`'s sha256 against the configs and copies what the game opens into `game/` in the data folder, which the program plays without `-g` |
+| `launcher.c`, `launcher.h` | The launcher window of `resettlered-tcc`: first start (game folder, copy, DS image, translation), main page, the game as a process of its own that it hides for, its fatal error or the game's own message afterwards, a new start on exit code 2 and 3; copying and translating on a thread of its own; test scripts |
+| `ui.c`, `ui.h`, `truetype.c` | The launcher window's drawing kit: text in Crimson Text and UnifrakturCook (built in by `tools/bin2c.c`, rendered by stb_truetype at the screen's pixel size), buttons in the look of the game's, a progress bar, keyboard focus |
+| `launcher_de.c`, `launcher_en.c` | The launcher window's texts, one UTF-8 table per language, picked by the system's language with English as the fallback |
+| `install.c` | The game's copy in `game/` of the data folder: checks the `S2.EXE`'s sha256 against the configs and copies what the game opens, for the launcher window and `--install DIR`, reporting its progress |
 | `module_tcc.c`, `tcclibc/` | `resettlered-tcc`: translates `S2.EXE` into the data folder by starting itself as `--translate` (the recompiler is linked in), compiles `gen/` and the patches with libtcc at start, hands the runtime and C library functions to TinyCC (`exports`), runs the constructors; `tcclibc/` are the only C headers the game code sees there |
+
+### Processes
+
+`resettlered-tcc` started without a game to play opens the launcher
+window. That process never runs game code: for Play it starts itself
+again with `-g`, `--gen` and `--launched`, hides its window and reads what
+the game prints until it ends. To translate `S2.EXE` it starts itself with
+`--translate`, since the recompiler keeps its memory to the end. All of
+them write to the same `resettlered.log`, in append mode; a game started
+with `--launched` leaves fatal errors to the window instead of opening a
+message box.
 
 ### Threads
 
@@ -286,7 +300,6 @@ The patches:
 | `speed.c` | Game speed |
 | `seafaring.c` | Harbours and ships in free games: ship pictures always, the shipyard's button on maps with harbour sites, generated harbour sites when switched on |
 | `cdfiles.c` | A picture of the game's own for the credits picture the German and English (UK) versions leave on the CD |
-| `launcher.c` | The launcher page in place of the first main menu when the launcher build plays its copy: Spielen, Einstellungen, DS maps, another game folder, the log |
 | `maps.c` | The map chooser's "ReSettlered" section, listing `maps/`, and "Siedler DS", listing the maps `--ds-maps` (`runtime/dsmaps.c`) put into the data folder |
 | `discord.c` | What the Discord status says: main menu, or kind of game, map title and start time; switched on the ReSettlered page |
 | `features.h` | What these files call in each other |

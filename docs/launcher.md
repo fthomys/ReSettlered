@@ -134,6 +134,47 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
    Python at all.
 4. **Launcher** (in progress): first-start wizard, main page, log file,
    error window, DS maps in C.
+   - Done, stage 1 of the window: `resettlered-tcc` started without `-g`,
+     `--gen` and `--headless` opens the launcher window
+     (`runtime/launcher.c`), 800x600 design pixels scaled to the display,
+     in German or English as the system is set (`launcher_de.c`,
+     `launcher_en.c`). The first start shows a welcome page that asks for
+     the game folder, copies the game in with a progress bar, offers the
+     Die Siedler DS image and translates `S2.EXE` with a moving bar. The
+     main page has a column of buttons where the game's main menu has its
+     own: Spielen, Spielordner wechseln, Karten von Siedler DS, Log
+     öffnen and the red Beenden; next to it the version found, the number
+     of DS maps, the data folder, and what the last action did. Copying,
+     DS maps and translating run on a thread of their own. Look: a dark
+     version of the main menu's grey, the logo with "ReSettlered" in its
+     blackletter (UnifrakturCook) and gold, text in Crimson Text, buttons
+     drawn like the game's (grey line, light and dark edge, dark green
+     face, letters from yellow to orange; red for leaving). The fonts are
+     built into the program (`tools/bin2c.c`) and rendered by
+     stb_truetype at the screen's pixel size (`runtime/ui.c`). Tab moves
+     a focus ring, Enter plays, Escape quits.
+   - Done: the game as a process of its own. Play starts the program again
+     with the window's options and `-g <data>/game --gen <data>/gen
+     --launched`, after translating if `gen/source.txt` is out of date.
+     The window hides meanwhile, reads what the game prints and comes
+     back when it ends: with the runtime's fatal error, or the game's
+     own "CRITICAL ERROR" and "OUTER MAIN LOOP ERROR" lines, or a crash's
+     exit code. On exit code 2 (Intro) and 3 it starts the game again at
+     once, as `SIEDLER2.EXE` did around its videos. Both processes append
+     to the same `resettlered.log`; the game's console lines go there too
+     (as `game:`), which they did not before.
+   - Done: the launcher page the game drew (`patches/s2/launcher.c` and
+     its `redirect` and `background` hooks in `menu.c`) is gone. Its
+     limits were the menu music, no first start, one-line texts in
+     640x480 and a restart of the program for another game folder.
+   - Done: test scripts for the window (`tests/scripts/launcher.txt`,
+     with `SDL_VIDEO_DRIVER=offscreen`), which answer the dialogs with
+     `choose PATH`. Tested on Linux with the German, English and GOG
+     copies; the system's dialogs and opening the log need a desktop and
+     are not tried yet, nor are Windows and macOS.
+   - Next: stage 2, the game's background pictures (LBM) behind the
+     main page once the game is copied; stage 3, the settings, including
+     those that take effect at the next start.
    - Done: `resettlered-tcc --install DIR` checks the `S2.EXE` in `DIR`
      against the configs' sha256 and copies what the game opens into
      `game/` in the data folder: `S2.EXE`, `SETUP.INI`, `DATA`, `GFX`,
@@ -141,36 +182,11 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      folder has 353 MB with DOSBox, installer files, the intro and a CD
      image). It copies into `game.new/` and replaces `game/` only once
      the copy is complete; missing folders are reported before anything
-     is written. Without `-g` the program plays that copy and says how to
-     make one when there is none (`runtime/install.c`).
+     is written (`runtime/install.c`). The window copies the same way.
    - Done: `--ds-maps FILE` (`runtime/dsmaps.c`, in both programs)
      copies the maps of a Die Siedler DS cartridge image into `dsmaps/`
      in the data folder and exits; it writes the same 106 files as the
-     Python tool it replaces. The wizard will call the same function.
-   - Done: the launcher page. The owner chose (2026-12-05) a launcher in
-     the game's look over system dialogs with the settings in the game's
-     menu and over a window in a style of our own. The game draws it:
-     `patches/s2/launcher.c` turns the first build of the main menu into
-     a page of ours (`redirect` hook in `menu.c`) with the main menu's
-     background (`background` hook) and buttons in the main menu's
-     column: Spielen (on to the main menu, for the rest of the session),
-     Einstellungen (the ReSettlered settings; their "Zurück" comes back),
-     Karten von Siedler DS, Spielordner wechseln, Log öffnen, and the red
-     Programm verlassen. The English versions get the main menu's title
-     text, which their background lacks. A line under the buttons says
-     how the last action went. The page appears only when the launcher
-     build plays its copy (`launcher_on`), so `-g` and the test scripts
-     go straight to the main menu. `runtime/launcher.c` does the
-     system's part: SDL's file and folder dialogs have to be opened on
-     the main thread, so the game thread has the main thread open them
-     (`SDL_RunOnMainThread`) and waits on a semaphore; another game folder
-     is copied in with `module_install` and the program starts itself
-     again with the same arguments. Tested headless with all three
-     versions (`tests/scripts/launcher.txt`); the dialogs, the restart
-     and opening the log are not tried yet, as they need a desktop.
-   - Not started: the first start without a copy of the game. It needs
-     a plain look, since the game's pictures are not there yet; today
-     the program says to run `--install DIR`.
+     Python tool it replaces. The window calls the same function.
    - Done: the log goes to `resettlered.log` in the data folder too
      (with at least the info lines, the start before in
      `resettlered-previous.log`), and a fatal error opens a message box

@@ -1,0 +1,4 @@
+Crimson Text by Sebastian Kosch, Regular and SemiBold, as Google Fonts
+ships them (github.com/google/fonts, ofl/crimsontext, commit 7380f7c),
+unchanged. SIL Open Font License 1.1, see OFL.txt. The launcher window's
+text; the build turns the files into C data (tools/bin2c.c).

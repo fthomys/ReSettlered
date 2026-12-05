@@ -68,10 +68,12 @@ recomp-check` and the venv are gone; `tools/le.py` stays for
      window for fatal errors. The window was not looked at yet: run a
      windowed build against a folder with a wrong `S2.EXE` to see it.
    - Done: DS maps in C (`--ds-maps`, `runtime/dsmaps.c`).
-   - Done: main page in the game's look (the owner's choice), drawn by
-     the game: `patches/s2/launcher.c`, `runtime/launcher.c`. Not tried:
-     the dialogs, the restart, opening the log (need a desktop).
-   - Open: the first start without a copy of the game (plain look).
+   - Done: the launcher window, stage 1 (`runtime/launcher.c`, `ui.c`):
+     first start, main page, the game as a child process; the page the
+     game drew is gone. Not tried: the system's dialogs and opening the
+     log (need a desktop), Windows and macOS.
+   - Next: stage 2 (the game's LBM pictures behind the main page), stage
+     3 (settings, including those for the next start).
    - Configs, headers and patches embedded in the program.
 6. Step 5: `.app` zip, AppImage with `.desktop`, Windows zip, GitHub
    Actions without game files.
@@ -83,10 +85,15 @@ recomp-check` and the venv are gone; `tools/le.py` stays for
    the game's exit codes like `SIEDLER2.EXE` did (2 intro, 3 probably
    the credits video). The owner approved all of it (2026-12-05); the
    plan is in `docs/launcher.md`, Decisions.
+   Stage 1 is done, see step 4 in `docs/launcher.md`. The owner also
+   asked whether the Makefile needs a rework: yes, together with the
+   packages: `make` without `GAME` should build the player program and
+   the build with linked-in `gen/` become a developer target.
 8. Game errors now unwind into the game's own handlers (config `setjmp`,
-   docs/game-notes.md "Errors and exit codes"). Open: "Intro" (exit 2)
-   restarts nothing yet, the game's error message after an outer-loop
-   error is only in the log, and `--install` should copy `VIDEO`.
+   docs/game-notes.md "Errors and exit codes"). The launcher window
+   starts the game again on exit 2 and 3 and shows the game's error
+   lines after an outer-loop error. Open: `--install` should copy `VIDEO`
+   once there is a Smacker player.
 
 Also not yet tried: the TinyCC variant on Windows (PE: `tcc_add_symbol`
 through imports, the constructor table may differ), fullscreen on the

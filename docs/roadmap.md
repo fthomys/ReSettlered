@@ -87,7 +87,7 @@ What is open, roughly in the order the owner asked for it.
   program, and Discord's picture once uploaded as the art asset "logo". On
   Wayland the task bar shows it where the compositor has the toplevel
   icon protocol (KDE); GNOME needs a `.desktop` file, which belongs to the
-  launcher.
+  launcher's packages.
 - **UI scale** (later). Windows and menus bigger without losing map
   detail. Today the only way is a lower resolution (the 100% to 300%
   entries), which scales the map too. A real UI scale would run the game at the lower

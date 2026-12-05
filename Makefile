@@ -53,8 +53,11 @@ endif
 GAME_EXE := $(firstword $(wildcard $(GAME)/S2.EXE $(GAME)/s2.exe $(GAME)/S2.exe))
 
 # module_static.c links gen/ in; module_tcc.c compiles it at start, and
-# install.c copies the game into the data folder for it
-RT_SRCS := $(filter-out runtime/module_tcc.c runtime/install.c,$(RT_SRCS))
+# the launcher window (launcher.c and the files after it) copies the game
+# into the data folder for it (install.c)
+LAUNCHER_SRCS := runtime/module_tcc.c runtime/install.c runtime/launcher.c runtime/launcher_de.c \
+    runtime/launcher_en.c runtime/ui.c runtime/truetype.c
+RT_SRCS := $(filter-out $(LAUNCHER_SRCS),$(RT_SRCS))
 RT_OBJS := $(RT_SRCS:runtime/%.c=$(BUILD)/rt/%.o)
 
 RECOMP := $(BUILD)/recomp/recomp$(EXE)
@@ -66,7 +69,7 @@ CS_FLAGS := -DCAPSTONE_HAS_X86 -DCAPSTONE_USE_SYS_DYN_MEM -Ithird_party/capstone
 # TinyCC when it starts (docs/launcher.md): no gen/ linked in, the recompiler
 # is, and the files it and TinyCC read are in tcc/.
 TCC_BIN := $(BUILD)/resettlered-tcc$(suffix $(BIN))
-TCC_OBJS := $(filter-out $(BUILD)/rt/module_static.o,$(RT_OBJS)) $(BUILD)/rt/module_tcc.o $(BUILD)/rt/install.o \
+TCC_OBJS := $(filter-out $(BUILD)/rt/module_static.o,$(RT_OBJS)) $(LAUNCHER_SRCS:runtime/%.c=$(BUILD)/rt/%.o) \
     $(BUILD)/third_party/libtcc.o \
     $(filter-out $(BUILD)/recomp/main.o,$(RC_OBJS)) $(CS_OBJS)
 TCC_DIR := $(BUILD)/tcc
@@ -108,6 +111,12 @@ SOUNDFONT_URL := https://github.com/mrbumpy409/GeneralUser-GS/raw/main/GeneralUs
 ICON_PNGS := $(wildcard assets/icon-*.png)
 ICON_OBJ := $(BUILD)/icon.o
 PNGTOC := $(BUILD)/pngtoc$(EXE)
+# The launcher window's fonts, as C data in the program (runtime/ui.c)
+FONTS := font_crimson_regular third_party/crimsontext/CrimsonText-Regular.ttf \
+    font_crimson_semibold third_party/crimsontext/CrimsonText-SemiBold.ttf \
+    font_unifraktur third_party/unifrakturcook/UnifrakturCook-Bold.ttf
+FONT_OBJ := $(BUILD)/fonts.o
+BIN2C := $(BUILD)/bin2c$(EXE)
 
 # Maps that come with ReSettlered go next to the program (patches/s2/maps.c)
 MAP_SRCS := $(wildcard maps/*.SWD)
@@ -156,7 +165,7 @@ $(BIN): $(RT_OBJS) $(OPL_OBJ) $(ICON_OBJ) $(GEN_OBJS) $(PATCH_OBJS) $(MOD_OBJS) 
 
 tcc: $(TCC_BIN) $(TCC_STAMP) $(MAP_OUT) $(SDL_DLL)
 
-$(TCC_BIN): $(TCC_OBJS) $(OPL_OBJ) $(ICON_OBJ)
+$(TCC_BIN): $(TCC_OBJS) $(OPL_OBJ) $(ICON_OBJ) $(FONT_OBJ)
 	$(CC) -o $@ $^ $(LIBS)
 
 $(BUILD)/third_party/libtcc.o: third_party/tinycc/libtcc.c $(wildcard third_party/tinycc/*.[ch]) | $(BUILD)/third_party
@@ -194,6 +203,19 @@ $(BUILD)/icon.c: $(ICON_PNGS) $(PNGTOC)
 
 $(ICON_OBJ): $(BUILD)/icon.c
 	$(CC) $(CFLAGS) $(WARN) -c -o $@ $<
+
+$(BIN2C): tools/bin2c.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) $(WARN) -o $@ $<
+
+$(BUILD)/fonts.c: $(filter %.ttf,$(FONTS)) $(BIN2C)
+	$(BIN2C) $(FONTS) > $@.tmp && mv $@.tmp $@
+
+$(FONT_OBJ): $(BUILD)/fonts.c
+	$(CC) $(CFLAGS) -c -o $@ $<
+
+# stb_truetype is built as it comes
+$(BUILD)/rt/truetype.o: WARN := -w
 
 $(BUILD)/rt/%.o: runtime/%.c | $(BUILD)/rt
 	$(CC) $(CFLAGS) $(WARN) $(SDL_CFLAGS) -c -o $@ $<

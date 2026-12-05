@@ -150,12 +150,9 @@ void dos_text_utf8(const uint8_t *p, size_t n, char *out, size_t outsz);
  * take the maps. */
 int dsmaps_import(const char *nds, const char *out_dir, char *err, size_t errsz);
 
-/* runtime/launcher.c: what the launcher page (patches/s2/launcher.c) asks
- * of the system. launcher_on is set when the launcher build plays its copy
- * of the game in the data folder, which is when the page is shown. The
- * dialogs block the calling thread until the player has chosen. */
+/* Why an action of the launcher failed: install.c, dsmaps.c */
 enum {
-    LAUNCH_CANCELLED = -1,      /* no file chosen, or no dialogs (headless) */
+    LAUNCH_CANCELLED = -1,      /* nothing chosen */
     LAUNCH_NOT_DS = -2,         /* not an image of Die Siedler DS */
     LAUNCH_NOT_SAVED = -3,      /* the maps could not be written */
     LAUNCH_NO_EXE = -4,         /* the folder has no S2.EXE */
@@ -163,14 +160,14 @@ enum {
     LAUNCH_INCOMPLETE = -6,     /* DATA, GFX or DRIVERS missing */
     LAUNCH_COPY_FAILED = -7,    /* copying into the data folder failed */
 };
-extern bool launcher_on;
-void launcher_args(int argc, char **argv);
-/* DS maps from a cartridge image the player picks: how many, or LAUNCH_* */
-int launcher_ds_maps(void);
-/* another game folder: copies it in and starts the program again; returns
- * only when that did not happen, with LAUNCH_* */
-int launcher_change_game(void);
-void launcher_open_log(void);
+/* runtime/launcher.c: the launcher window, which the launcher build opens
+ * when it is started without a game to play. Returns the program's exit
+ * code; -1 in the build with make, which has no window and plays the
+ * current directory. */
+int launcher_run(int argc, char **argv);
+/* started by the launcher window to play (--launched): the window shows
+ * fatal errors itself, and the log goes on in the window's file */
+extern bool opt_launched;
 
 /* runtime/userdata.c: the player's data folder for ReSettlered, ending in
  * a slash (SDL's pref path, or --user-dir); NULL when headless without
@@ -248,8 +245,9 @@ void platform_set_smooth(bool on);      /* same, linear instead of pixel art sca
 /* Directory of the ReSettlered program, ending in a slash; data that comes
  * with it (maps/) lives there */
 const char *platform_base_dir(void);
-/* the game's window, for dialogs that belong to it; NULL headless */
-struct SDL_Window *platform_window(void);
+/* the window icon, also for the launcher window */
+struct SDL_Window;
+void platform_set_icon(struct SDL_Window *w);
 
 /* input events produced by the platform thread for the guest thread */
 void input_push_key(int scancode, bool down);

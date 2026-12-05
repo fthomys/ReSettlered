@@ -1,18 +1,23 @@
-# The launcher page: resettlered-tcc playing its copy of the game, so run
-# it with --install DIR once, then without -g and with the same scratch
-# --user-dir. Opens the ReSettlered settings from the page, comes back with
-# "Zurück" and goes on to the main menu with "Spielen". Screenshots: the
-# page, the settings, the page again, the main menu.
-3.0 mouse 320 240
-3.5 click 320 240
-5.0 shot launcher
-5.5 mouse 160 180
-6.0 click 160 180
-8.0 shot settings
-8.5 mouse 320 450
-9.0 click 320 450
-11.0 shot launcher-again
-11.5 mouse 160 150
-12.0 click 160 150
-14.0 shot main
-15.0 quit
+# The launcher window's first start and main page, run from the checkout
+# with an empty --user-dir in a scratch folder and no window on the screen:
+#   SDL_VIDEO_DRIVER=offscreen build/resettlered-tcc --user-dir $SCRATCH/user \
+#       --shots $SCRATCH/s --script tests/scripts/launcher.txt --nosound --quit-after 14
+# The paths are answers to the folder and file dialogs, which do not open.
+# A folder without S2.EXE is refused, orig/ is copied in, the DS maps come
+# from orig-nintendo-ds/s2.nds (leave it out and the DS page stays), S2.EXE
+# is translated; Play starts the game, which quits after the 14 s given above,
+# and the window comes back. Screenshots: welcome, refused, ds, main, back.
+# The coordinates are design pixels of the 800x600 window.
+1.0 shot welcome
+1.5 choose tests
+1.6 click 600 540
+2.5 shot refused
+3.0 choose orig
+3.1 click 600 540
+6.0 shot ds
+6.5 choose orig-nintendo-ds/s2.nds
+6.6 click 600 540
+12.0 shot main
+12.5 click 200 200
+40.0 shot back
+40.5 quit

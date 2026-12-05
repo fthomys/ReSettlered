@@ -15,12 +15,21 @@ const char *module_game_dir(void)
     return ".";
 }
 
-int module_install(const char *from_dir, char *err, size_t errsz)
+int module_install(const char *from_dir, struct Progress *progress, char *err, size_t errsz)
 {
     (void)from_dir;
+    (void)progress;
     snprintf(err, errsz, "--install is for the launcher build (make tcc), which translates "
              "the game itself");
     return LAUNCH_COPY_FAILED;
+}
+
+/* the build with make has no launcher window and plays a game directory */
+int launcher_run(int argc, char **argv)
+{
+    (void)argc;
+    (void)argv;
+    return -1;
 }
 
 const GameModule *module_load(const char *gen_dir)

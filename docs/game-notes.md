@@ -60,8 +60,12 @@ when the main menu's "Intro" was chosen, 3 in a third case, probably
 after a won campaign. `SIEDLER2.EXE`, the small DOS program `START.BAT`
 runs, starts `S2.EXE` and acts on that code: it plays `VIDEO\INTRO.SMK`
 (or `CREDITS.SMK`) with `SMACKPLY.EXE` from the CD or the game folder and
-starts `S2.EXE` again. ReSettlered has no video player yet, so "Intro"
-ends the program.
+starts `S2.EXE` again. ReSettlered has no video player yet; the
+launcher window starts the game again on 2 and 3 (`runtime/launcher.c`),
+and with `-g` "Intro" ends the program. The game prints its two error
+lines to the DOS console, so the launcher window, reading the game's
+output, shows them when the game has ended after "OUTER MAIN LOOP
+ERROR"; a quit and an error both end with 1.
 
 The German and the English (UK) installation leave the intro and the
 credits picture `GFX\PICS2\CREDIT00.LBM` on the CD, which the game finds
@@ -118,16 +122,14 @@ The menu "Optionen > Bildschirm-Auflösung im Spiel":
 The event handler 0x45ee7a returns 0 for items it handled. Text and item
 IDs from 0x3a00 are free: `patches/s2/resolution.c` uses 0x3a00 up,
 `patches/s2/options.c` 0x3b00 up (settings 0x3b10 up, categories 0x3b30
-up), `maps.c` 0x3c00 and 0x3c01, `launcher.c` 0x3c40 up, and page
-numbers from 12 (12 the ReSettlered page, 13 the key overview, 14 up one
-per category, 44 the launcher page)
+up), and `maps.c` 0x3c00 and 0x3c01, and page numbers from 12 (12 the
+ReSettlered page, 13 the key overview, 14 up one per category)
 (`menu.h`). Texts are in code page 437 (ü 0x81, ö 0x94, ß 0xe1).
 
 The main menu's nine buttons (descriptors at 0x5fd6f0) are 200 by 20
 from x 60; only the first has its y (140), the game places the others 30
 apart. Their texts are 0x155 to 0x15b, the last one, red (style 1), is
-"Programm verlassen" ("Quit program" in the English build), which the
-launcher page (`patches/s2/launcher.c`) uses for its own red button. The
+"Programm verlassen" ("Quit program" in the English build). The
 English main menu draws "The Settlers II Gold Edition" as text above the
 buttons, since its background has no logo; the German one has the logo
 in the picture.

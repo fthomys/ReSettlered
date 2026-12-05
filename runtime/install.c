@@ -1,8 +1,8 @@
-/* The launcher's copy of the game (docs/launcher.md). --install DIR checks
- * that DIR holds a supported S2.EXE and copies what the game reads into
- * game/ in the data folder, so the game runs without the CD, the USB
- * stick or the folder it came from. Without -g the launcher plays that
- * copy.
+/* The launcher's copy of the game (docs/launcher.md). The first start in
+ * the launcher window and --install DIR check that DIR holds a supported
+ * S2.EXE and copy what the game reads into game/ in the data folder, so the
+ * game runs without the CD, the USB stick or the folder it came from. The
+ * window plays that copy.
  *
  * Only what the game opens comes along: S2.EXE and SETUP.INI, DATA, GFX,
  * DRIVERS, SAVE, WORLDS (the map chooser's own maps) and GOG's
@@ -17,6 +17,7 @@
 
 #include "../recomp/recomp.h"
 #include "host.h"
+#include "launcher.h"
 #include "module.h"
 #include "rt.h"
 
@@ -33,9 +34,10 @@ typedef struct {
     unsigned files;
     bool failed;
     char err[4400];       /* a path and SDL's reason */
+    Progress *progress;   /* NULL from the command line */
 } Copy;
 
-static const char *installed(void)
+const char *module_installed_dir(void)
 {
     static char dir[1100];
     const char *data = user_dir();
@@ -71,6 +73,46 @@ typedef struct {
 
 static void copy_tree(Copy *c, const char *from, const char *to);
 
+static void copy_file(Copy *c, const char *from, const char *to, uint64_t size)
+{
+    if (!SDL_CopyFile(from, to)) {
+        snprintf(c->err, sizeof c->err, "cannot copy %s: %s", from, SDL_GetError());
+        c->failed = true;
+        return;
+    }
+    c->bytes += size;
+    c->files++;
+    if (c->progress)
+        SDL_SetAtomicInt(&c->progress->done, (int)(c->bytes >> 10));
+}
+
+/* the bytes below a path, for the progress bar */
+static SDL_EnumerationResult measure_entry(void *data, const char *dir, const char *name)
+{
+    char path[2048];
+    snprintf(path, sizeof path, "%s%s", dir, name);
+    SDL_PathInfo info;
+    if (!SDL_GetPathInfo(path, &info))
+        return SDL_ENUM_CONTINUE;
+    if (info.type == SDL_PATHTYPE_DIRECTORY)
+        SDL_EnumerateDirectory(path, measure_entry, data);
+    else
+        *(uint64_t *)data += info.size;
+    return SDL_ENUM_CONTINUE;
+}
+
+static uint64_t measure(const char *path)
+{
+    SDL_PathInfo info;
+    if (!SDL_GetPathInfo(path, &info))
+        return 0;
+    if (info.type != SDL_PATHTYPE_DIRECTORY)
+        return info.size;
+    uint64_t total = 0;
+    SDL_EnumerateDirectory(path, measure_entry, &total);
+    return total;
+}
+
 static SDL_EnumerationResult copy_entry(void *data, const char *dir, const char *name)
 {
     Level *lv = data;
@@ -84,13 +126,7 @@ static SDL_EnumerationResult copy_entry(void *data, const char *dir, const char 
     if (info.type == SDL_PATHTYPE_DIRECTORY) {
         copy_tree(c, from, to);
     } else if (info.type == SDL_PATHTYPE_FILE) {
-        if (!SDL_CopyFile(from, to)) {
-            snprintf(c->err, sizeof c->err, "cannot copy %s: %s", from, SDL_GetError());
-            c->failed = true;
-        } else {
-            c->bytes += info.size;
-            c->files++;
-        }
+        copy_file(c, from, to, info.size);
     }
     return c->failed ? SDL_ENUM_FAILURE : SDL_ENUM_CONTINUE;
 }
@@ -160,21 +196,31 @@ static bool supported(const char *exe, char *config, size_t configsz, char diges
     return found;
 }
 
+bool module_installed(char *config, size_t configsz)
+{
+    const char *dir = module_installed_dir();
+    char *exe = dir ? find_file(dir, "S2.EXE") : NULL;
+    char digest[65];
+    bool ok = exe && supported(exe, config, configsz, digest);
+    free(exe);
+    return ok;
+}
+
+/* reached headless or with --gen alone; the window has its own first start */
 const char *module_game_dir(void)
 {
-    const char *dir = installed();
+    const char *dir = module_installed_dir();
     char *exe = dir ? find_file(dir, "S2.EXE") : NULL;
     if (!exe)
-        fatal("there is no game to play yet: start once with --install DIR, DIR being "
-              "your Siedler II folder, or play a folder directly with -g DIR");
+        fatal("there is no game to play yet: start ReSettlered without options to choose "
+              "your Siedler II folder, or give --install DIR, or play a folder with -g DIR");
     free(exe);
-    launcher_on = true;
     return dir;
 }
 
-int module_install(const char *from, char *err, size_t errsz)
+int module_install(const char *from, Progress *progress, char *err, size_t errsz)
 {
-    const char *to = installed();
+    const char *to = module_installed_dir();
     if (!to) {
         snprintf(err, errsz, "no data folder to copy the game into: give --user-dir DIR");
         return LAUNCH_COPY_FAILED;
@@ -219,7 +265,14 @@ int module_install(const char *from, char *err, size_t errsz)
     remove_tree(staging);
     remove_tree(old);
     uint64_t t0 = host_time_us();
-    Copy c = {0};
+    Copy c = {.progress = progress};
+    if (progress) {
+        uint64_t total = 0;
+        for (size_t i = 0; i < NWANTED; i++)
+            if (srcs[i])
+                total += measure(srcs[i]);
+        SDL_SetAtomicInt(&progress->total, (int)(total >> 10));
+    }
     if (!SDL_CreateDirectory(staging)) {
         snprintf(c.err, sizeof c.err, "cannot create %s: %s", staging, SDL_GetError());
         c.failed = true;
@@ -238,15 +291,12 @@ int module_install(const char *from, char *err, size_t errsz)
             SDL_CreateDirectory(parent);
         }
         SDL_PathInfo info;
-        if (SDL_GetPathInfo(src, &info) && info.type == SDL_PATHTYPE_DIRECTORY) {
+        if (!SDL_GetPathInfo(src, &info))
+            info.size = 0;
+        if (info.type == SDL_PATHTYPE_DIRECTORY)
             copy_tree(&c, src, dst);
-        } else if (!SDL_CopyFile(src, dst)) {
-            snprintf(c.err, sizeof c.err, "cannot copy %s: %s", src, SDL_GetError());
-            c.failed = true;
-        } else {
-            c.bytes += info.size;
-            c.files++;
-        }
+        else
+            copy_file(&c, src, dst, info.size);
     }
     for (size_t i = 0; i < NWANTED; i++)
         free(srcs[i]);
@@ -275,6 +325,5 @@ int module_install(const char *from, char *err, size_t errsz)
     INFO("install: copied %u files (%llu MB) from %s to %s in %llu ms", c.files,
          (unsigned long long)(c.bytes >> 20), from, to,
          (unsigned long long)((host_time_us() - t0) / 1000));
-    printf("Copied Die Siedler II (%s) from %s to %s\n", config, from, to);
     return 0;
 }

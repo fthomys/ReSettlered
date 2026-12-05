@@ -73,7 +73,7 @@ void discord_apply(int on)
 
 static void built(uint32_t page, int number)
 {
-    if ((number != PAGE_MAIN && number != PAGE_LAUNCHER) || where == MENUS)
+    if (number != PAGE_MAIN || where == MENUS)
         return;
     where = MENUS;
     show();
