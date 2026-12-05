@@ -58,8 +58,8 @@ python3 tools/addrmap.py orig/S2.EXE orig-theotherversion/Settlr2G/SETTLER2/S2.E
 python3 tools/dsmaps.py orig-nintendo-ds/s2.nds --out $SCRATCH/user/dsmaps   # DS maps for a --user-dir
 python3 tests/discord-standin.py $SCRATCH/dc $SCRATCH/dc.log 30 &             # then S2R_DISCORD_DIR=$SCRATCH/dc
 python3 tools/logo.py                              # redraw assets/ (needs Pillow)
-make tcc GAME=orig                                 # build/resettlered-tcc: compiles gen/ with TinyCC at start
-build/resettlered-tcc --gen gen -g orig --headless --nosound --script tests/scripts/free-game.txt
+make tcc                                           # build/resettlered-tcc: translates S2.EXE and compiles it with TinyCC at start
+build/resettlered-tcc -g orig --headless --nosound --user-dir $SCRATCH/user --script tests/scripts/free-game.txt
 ```
 
 On Windows (`docs/porting.md`) the same commands run in an MSYS2 UCRT64

@@ -61,14 +61,16 @@ RC_OBJS := $(patsubst %.c,$(BUILD)/%.o,$(wildcard recomp/*.c))
 CS_OBJS := $(patsubst %.c,$(BUILD)/%.o,$(wildcard third_party/capstone/*.c third_party/capstone/arch/X86/*.c))
 CS_FLAGS := -DCAPSTONE_HAS_X86 -DCAPSTONE_USE_SYS_DYN_MEM -Ithird_party/capstone/include
 
-# The program that compiles the game code with TinyCC when it starts
-# (docs/launcher.md): no gen/ linked in, the files TinyCC reads in tcc/.
+# The program that translates S2.EXE itself and compiles the game code with
+# TinyCC when it starts (docs/launcher.md): no gen/ linked in, the recompiler
+# is, and the files it and TinyCC read are in tcc/.
 TCC_BIN := $(BUILD)/resettlered-tcc$(suffix $(BIN))
-TCC_OBJS := $(filter-out $(BUILD)/rt/module_static.o,$(RT_OBJS)) $(BUILD)/rt/module_tcc.o $(BUILD)/third_party/libtcc.o
+TCC_OBJS := $(filter-out $(BUILD)/rt/module_static.o,$(RT_OBJS)) $(BUILD)/rt/module_tcc.o $(BUILD)/third_party/libtcc.o \
+    $(filter-out $(BUILD)/recomp/main.o,$(RC_OBJS)) $(CS_OBJS)
 TCC_DIR := $(BUILD)/tcc
 TCC_STAMP := $(TCC_DIR)/.stamp
 TCC_FILES := $(wildcard third_party/tinycc/include/*.h runtime/tcclibc/*.h runtime/*.h \
-    third_party/tinycc/lib/*.c) $(shell find patches -name '*.[ch]')
+    third_party/tinycc/lib/*.c config/*.json) $(shell find patches -name '*.[ch]')
 # Nuked OPL3 (LGPL 2.1), the FM synthesizer
 OPL_OBJ := $(BUILD)/third_party/opl3.o
 
@@ -85,9 +87,9 @@ REV := $(shell git rev-parse --short HEAD 2>/dev/null)
 REV := $(if $(REV),$(REV)$(if $(shell git status --porcelain --untracked-files=no 2>/dev/null),+),dev)
 VERSION_H := $(BUILD)/version.h
 
-# Targets that do not build skip the generated source list, so they work
-# without a game directory.
-NOBUILD_GOALS := clean distclean soundfont
+# Targets that do not build the game's code skip the generated source list,
+# so they work without a game directory.
+NOBUILD_GOALS := clean distclean soundfont tcc
 ifeq ($(filter-out $(NOBUILD_GOALS),$(or $(MAKECMDGOALS),all)),)
 else
 -include $(GEN)/files.mk
@@ -160,7 +162,8 @@ $(BUILD)/third_party/libtcc.o: third_party/tinycc/libtcc.c $(wildcard third_part
 
 $(TCC_STAMP): $(TCC_FILES)
 	rm -rf $(TCC_DIR)
-	mkdir -p $(TCC_DIR)/include $(TCC_DIR)/runtime $(TCC_DIR)/lib
+	mkdir -p $(TCC_DIR)/include $(TCC_DIR)/runtime $(TCC_DIR)/lib $(TCC_DIR)/config
+	cp config/*.json $(TCC_DIR)/config/
 	cp third_party/tinycc/include/*.h runtime/tcclibc/*.h $(TCC_DIR)/include/
 	cp runtime/*.h $(TCC_DIR)/runtime/
 	cp third_party/tinycc/lib/*.c $(TCC_DIR)/lib/

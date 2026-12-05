@@ -31,8 +31,14 @@ typedef struct GameModule {
 extern const GameModule game_module;
 extern const GameModule *game;
 
+/* First thing in main. The launcher build remembers how it was started,
+ * and when it was started as its own translator (--translate GAME_DIR
+ * OUT_DIR) it recompiles that S2.EXE and exits instead of returning. */
+void module_init(int argc, char **argv);
+
 /* The game module: linked in, or compiled from the generated sources in
- * gen_dir. Fatal on failure. */
+ * gen_dir. Without gen_dir the launcher build translates the S2.EXE in
+ * game_dir into the data folder first. Fatal on failure. */
 const GameModule *module_load(const char *gen_dir);
 
 #endif

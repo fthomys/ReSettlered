@@ -36,15 +36,18 @@ build/en/resettlered -g orig-en
 ```
 
 `make tcc` builds `build/resettlered-tcc`, the program the launcher grows
-from ([launcher.md](launcher.md)): it links no game code and compiles a
-`gen/` directory with TinyCC when it starts, in under a second. The files
-TinyCC reads are copied to `build/tcc/`. It takes the same options and
-tests as `build/resettlered`:
+from ([launcher.md](launcher.md)). It needs no game directory to build:
+it links the recompiler instead of game code, translates the `S2.EXE` of
+`-g DIR` into `gen/` in the data folder when it starts and compiles that
+with TinyCC, in under a second. Headless it needs `--user-dir`, as there
+is no data folder otherwise; `--gen DIR` compiles a `gen/` that make
+wrote instead. The files the recompiler and TinyCC read are copied to
+`build/tcc/`. It takes the same options and tests as `build/resettlered`:
 
 ```
-make tcc GAME=orig
-build/resettlered-tcc --gen gen -g orig --headless --nosound --shots /tmp/shots \
-    --script tests/scripts/free-game.txt
+make tcc
+build/resettlered-tcc -g orig --headless --nosound --user-dir /tmp/user \
+    --shots /tmp/shots --script tests/scripts/free-game.txt
 ```
 
 Headless runs follow the real clock, and the game animates trees, water

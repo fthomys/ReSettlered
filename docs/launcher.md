@@ -112,7 +112,19 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
    the Python version is gone; `tools/le.py` stays for `addrmap.py`.
    The window icon comes from `tools/pngtoc.c`, so the build runs no
    Python at all.
-4. **Launcher**: first-start wizard, main page, log file, error window,
-   DS maps (`tools/dsmaps.py` in C).
+4. **Launcher** (in progress): first-start wizard, main page, log file,
+   error window, DS maps (`tools/dsmaps.py` in C).
+   - Done: `build/resettlered-tcc -g DIR` translates the `S2.EXE` in
+     `DIR` itself, into `gen/` in the data folder, and compiles that. The
+     recompiler is linked into the program, which starts itself again as
+     `resettlered-tcc --translate GAME_DIR OUT_DIR` for it: the
+     recompiler never frees its memory (about 150 MB), and a crash in
+     the analysis then ends only that process. Its messages go to the
+     log, the last one into the fatal error. `gen/source.txt` names the
+     program's revision and the `S2.EXE`'s sha256; while both match, the
+     next start skips the translation (1.3 to 1.7 s). A program built
+     from uncommitted changes (`+` in its revision) translates at every
+     start, since its revision does not tell its recompiler apart. The
+     configs come along in `tcc/config/`.
 5. **Packages and CI**: `.app` zip, AppImage, Windows zip, built by
    GitHub Actions for all three systems.

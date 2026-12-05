@@ -157,7 +157,8 @@ static void usage(const char *prog)
             "  --shot-ms N in headless mode, save a screenshot every N ms\n"
             "  --script F  timed input script (see runtime/platform_sdl.c)\n"
             "  --quit-after S  exit after S seconds\n"
-            "  --gen DIR   (resettlered-tcc) compile the game code in DIR at start\n", prog);
+            "  --gen DIR   (resettlered-tcc) compile the game code in DIR instead of\n"
+            "              translating S2.EXE into the data folder\n", prog);
     exit(2);
 }
 
@@ -197,6 +198,7 @@ static void check_game_exe(void)
 
 int main(int argc, char **argv)
 {
+    module_init(argc, argv);
     bool music_given = false;
     int i;
     for (i = 1; i < argc; i++) {

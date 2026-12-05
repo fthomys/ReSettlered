@@ -60,8 +60,9 @@ recomp-check` and the venv are gone; `tools/le.py` stays for
    - First-start wizard: SDL3 folder dialog for the game files and the
      optional DS cartridge image, version by SHA-256, copy the files into
      the data folder.
-   - Recompiler and TinyCC in the same process. `recomp/recomp.h` has
-     `rc_fatal_handler` so a failure reports instead of `exit()`.
+   - Done: recompiler and TinyCC in the same program. The translation
+     runs in a child process of the program (`--translate`), see
+     `docs/launcher.md` step 4 for why.
    - Log file and an error window.
    - DS maps: `tools/dsmaps.py` in C.
    - Main page: play, settings, DS maps, change folder, log.
