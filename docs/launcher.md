@@ -222,15 +222,16 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      with the program's run path set to `$ORIGIN/../lib`, and
      `resettlered.desktop` with the icon. SDL3 is built from source on
      the oldest runner, so the package runs on systems with glibc 2.35 or
-     newer. The layout was tried here: the launcher test runs from the
-     AppDir.
+     newer. The AppImage from the CI passes `tests/scripts/launcher.txt`
+     (first start, DS maps, a game and back).
    - macOS: `ReSettlered.app` in a DMG with a link to Applications. The
      program is `Contents/MacOS/ReSettlered`, `tcc/` and `maps/` are in
      `Contents/Resources/` (where `SDL_GetBasePath` points in an app),
      SDL3 (built for macOS 11) in `Contents/Frameworks/`, signed ad hoc
      after the paths were changed, as Apple Silicon requires.
    - Windows: `ReSettlered.exe` with `SDL3.dll` and every other MSYS2
-     DLL it needs, as a zip and as an Inno Setup installer
+     DLL it needs (read from the import tables with `objdump`; today
+     `libwinpthread-1.dll` and `libiconv-2.dll` too), as a zip and as an Inno Setup installer
      (`packaging/windows/installer.iss`) that installs for the current
      user, adds a Start menu entry and leaves the data folder when it
      uninstalls. The program has the logo as its icon

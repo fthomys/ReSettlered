@@ -78,6 +78,10 @@ pushing a tag makes a release with them:
 git tag v0.1.0 && git push origin v0.1.0
 ```
 
+The artifacts are the package files themselves, not zips, so `gh run
+download` cannot unpack them; the run page offers them, or
+`gh api repos/fthomys/ReSettlered/actions/artifacts/ID/zip > FILE`.
+
 Headless runs follow the real clock, and the game animates trees, water
 and flags by its timer. A screenshot of a game scene therefore catches
 whatever animation step the game reached by then, which depends on how

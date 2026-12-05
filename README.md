@@ -50,7 +50,7 @@ The Windows package is built but not tried yet.
 | Window and task bar icon | works; the R of the ReSettlered logo |
 | Maps from Die Siedler DS | works; `--ds-maps` takes them from your own cartridge image, the chooser lists them under "Siedler DS" |
 | Launcher window (`make tcc`): first start with your game folder and DS image, copies the game in, translates `S2.EXE` itself, starts the game | works on Linux; the system's file and folder dialogs are not tested yet |
-| Packages: Windows installer and zip, macOS DMG, Linux AppImage, built by GitHub Actions | built for every push to `main` and every tag `v*`; only the Linux layout is tried so far |
+| Packages: Windows installer and zip, macOS DMG, Linux AppImage, built by GitHub Actions | built for every push to `main` and every tag `v*`; the AppImage passes the launcher test, the DMG and the Windows packages are not tried yet |
 | Mods (C code that replaces or wraps game functions) | works, see [mods/README.md](mods/README.md) |
 | Credits | work; without the CD the German and English (UK) versions show them on the options page's picture |
 | Intro video (`VIDEO\INTRO.SMK`) | not played yet, as there is no player for Smacker videos; "Intro" ends the game, and the launcher window starts it again |
