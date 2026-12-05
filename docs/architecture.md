@@ -237,9 +237,14 @@ segment values are paragraphs instead of selectors.
 ### Video and frame pacing
 
 Banked VESA modes copy the 64 KB window to and from a VRAM buffer on every
-bank switch. A switch back to bank 0 marks the end of a frame: the runtime
-presents it and caps at 60 frames per second, servicing interrupts while it
-waits. Mode 0x107 has the size in `video_custom_w/h`; see
+bank switch. A patch marks the end of a frame with `video_frame_end()`
+(`patches/s2/present.c`): the runtime presents it and caps at 60 frames per
+second, servicing interrupts while it waits. Without such marks for a
+quarter second, a switch back to bank 0 is taken as the end of a frame
+instead. That guess breaks for games that copy only changed rectangles: at
+2560 pixels a bank holds 25 rows, and with the pointer near the top edge
+one frame returned to bank 0 several times, each time showing half a frame
+and waiting up to 16 ms. Mode 0x107 has the size in `video_custom_w/h`; see
 [game-notes.md](game-notes.md#screen-modes-and-the-resolution-menu).
 
 ### Input
@@ -297,6 +302,7 @@ The patches:
 | `name.c` | The ReSettlered II line on the main menu |
 | `resolution.c` | Modern sizes in the resolution menu |
 | `frame.c` | The map frame at any size |
+| `present.c` | Tells the runtime where a frame ends (the return of the window loop 0x486b80), so banked modes present whole frames |
 | `zoom.c` | Wheel zoom of the map view |
 | `camera.c`, `keys.c` | Keyboard scrolling, and grabbing the map with the middle button and, with `drag_board` on, the right one (`zoom.c` then stops the game's own right-drag); `keys.c` owns the game window's key handler |
 | `speed.c` | Game speed |

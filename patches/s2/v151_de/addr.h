@@ -28,6 +28,7 @@
 #define FN_RENDER_MAP       00477388    /* renders the landscape of a view */
 #define FN_HEAP_ALLOC       0047f4f4    /* memory from the game's heap: EAX the heap, EDX bytes */
 #define FN_WIDGET_ALLOC     0047fba4    /* memory for a widget */
+#define FN_WINDOW_RUN       00486b80    /* one pass of a window loop: screen copies, pointer, events */
 #define FN_WINDOW_QUEUE     00486f40    /* hands a window's event queue on */
 #define FN_MASK_ROW         004875dc    /* row lookup of run-length bitmaps */
 #define FN_PICTURE          0048efb5    /* picture by name from an archive */

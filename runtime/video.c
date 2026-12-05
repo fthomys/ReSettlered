@@ -76,6 +76,7 @@ static void pal_update(int i)
 }
 
 static uint64_t last_banked_frame;
+static uint64_t last_marked_frame;  /* last video_frame_end() from a patch */
 
 static void submit_current(void)
 {
@@ -83,10 +84,9 @@ static void submit_current(void)
     platform_submit_frame(src, scr_w, scr_h, scr_pitch, pal32);
 }
 
-/* The game uploads a frame bank by bank, so going back to bank 0 means
- * the previous frame is complete in video memory. Present it, then hold
- * the game at 60 frames per second; it renders as fast as the CPU allows
- * otherwise. Interrupts keep being serviced while waiting. */
+/* Presents the finished frame, then holds the game at 60 frames per
+ * second; it renders as fast as the CPU allows otherwise. Interrupts keep
+ * being serviced while waiting. */
 static void banked_frame_done(void)
 {
     uint64_t now = host_time_us();
@@ -112,10 +112,28 @@ static void bank_switch(uint32_t nb)
         memcpy(MEM + old, MEM + VGA_WINDOW, 0x10000);
     if (neu + 0x10000 <= LFB_BASE + VRAM_SIZE)
         memcpy(MEM + VGA_WINDOW, MEM + neu, 0x10000);
-    bool frame_end = nb == 0 && bank != 0 && graphics && cur_mode != 0x13;
+    /* Without a patch marking frames, going back to bank 0 is taken as
+     * the end of one: a full-screen upload runs from the top bank by
+     * bank. Games that only upload changed rectangles return to bank 0
+     * several times per frame, and each return here showed a half-drawn
+     * frame and waited up to 16 ms, so a patch that knows the real end
+     * calls video_frame_end() instead. */
+    bool marked = last_marked_frame && host_time_us() - last_marked_frame < 250000;
+    bool frame_end = nb == 0 && bank != 0 && graphics && cur_mode != 0x13 && !marked;
     bank = nb;
     if (frame_end)
         banked_frame_done();
+}
+
+void video_frame_end(void)
+{
+    if (!graphics || lfb_mode || cur_mode == 0x13)
+        return;
+    last_marked_frame = host_time_us();
+    /* the current bank lives in the window until the next switch */
+    if (LFB_BASE + bank * 0x10000 + 0x10000 <= LFB_BASE + VRAM_SIZE)
+        memcpy(MEM + LFB_BASE + bank * 0x10000, MEM + VGA_WINDOW, 0x10000);
+    banked_frame_done();
 }
 
 void video_init(void)

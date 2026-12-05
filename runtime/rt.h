@@ -201,6 +201,9 @@ void video_int10(Regs *r);
 uint8_t video_port_in(uint16_t port);
 void video_port_out(uint16_t port, uint8_t v);
 void video_frame_tick(void);
+/* For patches: the game has finished a frame. In banked modes this then
+ * replaces the guess that a switch back to bank 0 ends one. */
+void video_frame_end(void);
 void video_vbe_window_fn(void);
 int video_width(void);
 extern RT_DATA uint32_t video_custom_w, video_custom_h;

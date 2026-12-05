@@ -491,6 +491,8 @@ German and English Gold Edition executables (1997).
 
 | Address | What |
 |---|---|
+| 0x486b80 | One pass of a window loop (EAX the window): copies the dirty rectangles to the screen through vtable slot +0x78, then 0x486f40 hands the event queue on; returns `[window+0x9a]`. The game window (from 0x444956) and the menus (0x45eb78) call it about 60 times a second. `patches/s2/present.c` ends a frame at its return. |
+| 0x49eb08 | Sets the VESA bank (`int 10h` AX=4F05 through the `int386x` thunk 0x4a87ac). The screen copies switch banks per rectangle, so one frame goes back to bank 0 as often as a changed rectangle reaches the top 64 KB of the screen. |
 | 0x630084-0x636084 | Per-scanline table of the landscape renderer, sized for 1024 lines. The config moves it to a new object at 0x700000 with room for 4608 lines (`relocate`, scale 6). Splitting it at referenced addresses broke the renderer, so it moves as one piece. |
 
 ## Bugs of the game

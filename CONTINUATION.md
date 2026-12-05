@@ -73,8 +73,10 @@ stays in `...\Programs\ReSettlered` and is updated in place.
 Tests on Windows: the headless commands of `CLAUDE.md` work in the UCRT64
 shell with `.exe` names; the launcher test needs
 `SDL_VIDEO_DRIVER=offscreen`; the Discord stand-in takes a pipe prefix
-(`S2R_DISCORD_DIR='\\.\pipe\s2r-test-'`). The English, GOG and DS copies
-are only on the Linux machine.
+(`S2R_DISCORD_DIR='\\.\pipe\s2r-test-'`). The GOG copy is in
+`orig-gog/extracted/` here too (unpacked from the installer with
+`innoextract --gog`, from MSYS2's `mingw-w64-ucrt-x86_64-innoextract`);
+the English and DS copies are only on the Linux machine.
 
 ## State
 
@@ -94,13 +96,17 @@ TinyCC details for Windows: `docs/launcher.md` step 2.
 
 ## Check first on Windows
 
-These were fixed or built on Linux and wait for a Windows run:
+Confirmed on Windows on 2026-12-05 with the nightly: the game runs, and a
+custom resolution (2560x1440) works. The pointer jumping near the top
+edge (maximized window, zoom 250) is fixed in `patches/s2/present.c`; see
+`docs/architecture.md`, Video and frame pacing.
 
-1. A custom resolution (2560x1440) with the player program. Both earlier
-   crashes (heap full; a screen fill of negative length) came from the
-   missing `RT_DATA`. If it still fails: Einstellungen, Log
-   "Ausführlich", play again, and read `resettlered.log` for the `heap:`
-   lines and the copied `HEAP.LOG`.
+Still open:
+
+1. On Linux: confirm `FN_WINDOW_RUN` for EN (`00486b50`, taken from the
+   offset of the neighbouring functions) with `tools/addrmap.py` and run
+   the test scripts on it. GOG (`00486690`) is confirmed and tested on
+   Windows.
 2. Right-drag in a game: grabbing the map is the default with the
    ReSettlered II improvements; "Rechts ziehen: Wie im Original" on the
    ReSettlered II page gives the old direction, which in fullscreen
