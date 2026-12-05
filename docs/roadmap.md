@@ -99,16 +99,26 @@ What is open, roughly in the order the owner asked for it.
   cartridge, translates `S2.EXE` with a built-in recompiler and TinyCC
   and starts the game; no make, Python or MSYS2 for players. In
   progress, plan and state in [launcher.md](launcher.md).
-- **Camera drag** (to look into): with the right button held, the map
-  moves the way the game moves its camera; modern games drag the board
-  instead, so the direction is the other way round. An option for that,
-  and diagonal right-dragging in fullscreen on Windows, which the owner
-  found uneven.
+- **Camera drag** (next): with the right button held, the map moves the
+  way the game moves its camera; modern games drag the board instead, so
+  the direction is the other way round. Decided: an option for it, on by
+  default with the ReSettlered improvements and off for the original
+  way of playing. Also diagonal right-dragging in fullscreen on Windows,
+  which moves unevenly.
+- **Map editor** (planned, after the updates): translating `S2EDIT.EXE`
+  as well, so the launcher can start the editor from its tools page.
 - **The unofficial patch** (later): making the community's unofficial
   patch for the game work too.
 - **Game heap at 2560x1440**: on Windows the game ran out of heap
-  ("HEAP: Out of memory") after switching to 2560x1440 from the menu,
-  although `HEAP_MAX_SIZE` is sized for 3840x2160 (`runtime/main.c`).
+  ("HEAP: Out of memory") right after switching the display to
+  2560x1440 for a game, although `HEAP_MAX_SIZE` is sized for 3840x2160
+  (`runtime/main.c`). The same steps on Linux (menu, resolution, free
+  game or the first Roman chapter, with sound) use 14.5 MB of the
+  133 MB heap at most, with the 64-bit and the 80-bit x87 registers
+  alike, so it is something of the Windows build. To find it: the log
+  at "detailed" names every large request (`patches/s2/heap.c`), and
+  the launcher copies the game's `HEAP.LOG` into `resettlered.log`
+  after a heap error.
 - **Updates** (planned, after the launcher's stages): the launcher looks
   for a newer version on GitHub and offers it, with a channel to choose:
   the releases, or the nightly builds of `main`. How it updates on each
@@ -137,4 +147,5 @@ What is open, roughly in the order the owner asked for it.
   card's control chip. That setting plays General MIDI instead.
 - Split screen (`msk*_2l`, `msk*_2r` masks) at custom resolutions is
   untested.
-- The map editor (`S2EDIT.EXE`) is not supported.
+- The map editor (`S2EDIT.EXE`) is not supported yet (see Map editor
+  above).

@@ -78,9 +78,12 @@ recomp-check` and the venv are gone; `tools/le.py` stays for
      "Eigene", the log setting (docs/launcher.md step 4).
    - Done: the Windows installer in German and English with pictures in
      the launcher's look (docs/launcher.md step 5).
-   - Open: the game heap at 2560x1440; camera drag direction and diagonal
-     right-drag in Windows fullscreen; updates; the unofficial patch
-     (docs/roadmap.md).
+   - Open: the game heap at 2560x1440 (not reproducible on Linux; the
+     log at "detailed" and the copied `HEAP.LOG` from Windows should
+     tell); dragging the board with the right button (decided: on with
+     the ReSettlered improvements) and diagonal right-drag in Windows
+     fullscreen; updates; translating the map editor `S2EDIT.EXE`
+     (planned after the updates); the unofficial patch (docs/roadmap.md).
    - Configs, headers and patches embedded in the program.
 6. Step 5 is built: `.github/workflows/build.yml` and `tools/package.sh`
    (AppImage, DMG, Windows installer and zip; nightly artifacts on

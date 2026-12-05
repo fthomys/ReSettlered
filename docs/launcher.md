@@ -206,7 +206,10 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      copies; the system's dialogs and opening the log need a desktop and
      are not tried yet, nor are Windows and macOS.
    - Next: the game's heap at 2560x1440 (out of memory after switching
-     there from the menu on Windows).
+     there from the menu on Windows; docs/roadmap.md). When the game ends
+     with a heap error, the window copies the game's `HEAP.LOG` (the
+     heap's blocks at that moment) into `resettlered.log`, so the log
+     alone tells what happened.
    - Done: `resettlered-tcc --install DIR` checks the `S2.EXE` in `DIR`
      against the configs' sha256 and copies what the game opens into
      `game/` in the data folder: `S2.EXE`, `SETUP.INI`, `DATA`, `GFX`,

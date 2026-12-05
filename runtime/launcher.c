@@ -147,8 +147,10 @@ static void worlds_dir(char *out, size_t n)
     }
 }
 
-/* where the version keeps its saved games (config "user_data") */
-static void saves_dir(char *out, size_t n)
+/* The version's folder in the data folder (config "user_data": its
+ * saved games and the files the game writes, HEAP.LOG among them), and
+ * the name of the saved games' folder in it */
+static void user_data_dirs(char *out, size_t n, char *save_name, size_t save_n)
 {
     char dir[256], save[64] = "SAVE", path[1400];
     snprintf(dir, sizeof dir, "%.*s", (int)strcspn(config, "."), config);
@@ -168,8 +170,39 @@ static void saves_dir(char *out, size_t n)
             json_free(j);
         free(text);
     }
-    snprintf(out, n, "%s%s/%s", data_dir, dir, save);
+    snprintf(out, n, "%.800s%.255s", data_dir, dir);
+    snprintf(save_name, save_n, "%s", save);
+}
+
+/* where the version keeps its saved games */
+static void saves_dir(char *out, size_t n)
+{
+    char dir[1100], save[64];
+    user_data_dirs(dir, sizeof dir, save, sizeof save);
+    snprintf(out, n, "%s/%s", dir, save);
     SDL_CreateDirectory(out);
+}
+
+/* The game writes the heap's blocks into HEAP.LOG when it runs out; the
+ * player sends resettlered.log, so its lines go there too. A HEAP.LOG
+ * older than this start is from another run. */
+static void log_heap_file(SDL_Time since)
+{
+    char dir[1100], save[64], path[1200];
+    user_data_dirs(dir, sizeof dir, save, sizeof save);
+    snprintf(path, sizeof path, "%s/HEAP.LOG", dir);
+    SDL_PathInfo info;
+    if (!SDL_GetPathInfo(path, &info) || info.modify_time < since)
+        return;
+    FILE *f = fopen(path, "r");
+    if (!f)
+        return;
+    char line[256];
+    while (fgets(line, sizeof line, f)) {
+        line[strcspn(line, "\r\n")] = 0;
+        INFO("HEAP.LOG: %s", line);
+    }
+    fclose(f);
 }
 
 static void count_maps(void)
@@ -551,6 +584,7 @@ static struct {
     char fatal_msg[1024];       /* the runtime's fatal error */
     char game_msg[1024];        /* the game's own error lines */
     bool outer_error;           /* the game gave up ("OUTER MAIN LOOP ERROR") */
+    SDL_Time started_at;        /* wall clock, for the age of HEAP.LOG */
 } child;
 
 static void game_line(const char *s)
@@ -642,6 +676,11 @@ static void start_game(void)
     INFO("started the game");
     child.out = SDL_GetProcessOutput(child.proc);
     child.started = host_time_us();
+    /* a second early, since file times can be coarse */
+    if (SDL_GetCurrentTime(&child.started_at))
+        child.started_at -= SDL_NS_PER_SECOND;
+    else
+        child.started_at = 0;
     child.len = 0;
     child.fatal_msg[0] = child.game_msg[0] = 0;
     child.outer_error = false;
@@ -665,6 +704,8 @@ static void game_ended(int code)
     if (child.fatal_msg[0]) {
         show_error(tr(T_GAME_FAILED), child.fatal_msg);
     } else if (child.outer_error) {
+        if (strstr(child.game_msg, "HEAP"))
+            log_heap_file(child.started_at);
         show_error(tr(T_GAME_FAILED), child.game_msg);
     } else if (code < 0 || code > 3) {
         snprintf(text, sizeof text, tr(T_GAME_CRASHED), code);

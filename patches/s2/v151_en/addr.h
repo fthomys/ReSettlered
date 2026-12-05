@@ -29,6 +29,7 @@
 #define FN_MENU_BACKGROUND  0046107a    /* loads a page's background */
 #define FN_MENU_SHOW        00461309    /* switches a page to another number */
 #define FN_RENDER_MAP       00477358    /* renders the landscape of a view */
+#define FN_HEAP_ALLOC       0047f4c4    /* memory from the game's heap: EAX the heap, EDX bytes */
 #define FN_WIDGET_ALLOC     0047fb74    /* memory for a widget */
 #define FN_WINDOW_QUEUE     00486f10    /* hands a window's event queue on */
 #define FN_MASK_ROW         004875ac    /* row lookup of run-length bitmaps */

@@ -30,11 +30,24 @@ patches use are in `patches/s2/v151_de/addr.h` and `v151_en/addr.h`.
 | 0x4a888a | 256 `int386` stubs, 3 bytes each (`extra_entry_ranges`): Watcom calls them with `push stub; ret` |
 | 0x4a9064 | Float formatting helper, only referenced as `mov edx, imm` (`extra_entries`) |
 | 0x616d31 | Heap size in bytes, as `HEAP_MAX_SIZE` gave it |
+| 0x616d2c | The heap object |
+| 0x47f4f4 | Allocates from a heap: EAX the heap, EDX bytes; returns the block in EAX, throws "HEAP: Out of memory" when nothing fits |
+| 0x47f620 | Frees: EAX the heap, EDX the block, EBX its size |
+| 0x482424 | Gives a buffer object (EAX) EDX bytes: frees the block it holds (pointer at +9, size at +4, flag at +8), then allocates, so a new size does not leak the old block; the screen buffers come from it |
 
 The game sizes its heap from the `HEAP_MAX_SIZE=` command line argument
 (default 11 MB). Screen buffers come out of that heap. Running out throws
 into the outer main loop's handler (see below), which ends the game, so
 the runtime passes a heap for 3840x2160.
+
+Measured on Linux with the German 1.51, menu, then a free game at
+2560x1440: the game takes one 2560x1440 screen buffer (3,686,400 bytes)
+and two of 3,590,976 bytes when it switches the display for the game, and
+uses 14.5 MB of the heap at its fullest. The first Roman chapter at that
+size needs the same. Below 16 MB of heap a free game at 2560x1440 ends
+with the heap error. `HEAP.LOG` lists the heap's blocks at the error:
+start, size, free bytes, the largest free block, and per block its
+offset, neighbours and free and used bytes.
 
 ## Errors and exit codes
 

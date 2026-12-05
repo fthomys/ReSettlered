@@ -303,6 +303,7 @@ The patches:
 | `seafaring.c` | Harbours and ships in free games: ship pictures always, the shipyard's button on maps with harbour sites, generated harbour sites when switched on |
 | `cdfiles.c` | A picture of the game's own for the credits picture the German and English (UK) versions leave on the CD |
 | `maps.c` | The map chooser's "ReSettlered" section, listing `maps/`, and "Siedler DS", listing the maps `--ds-maps` (`runtime/dsmaps.c`) put into the data folder |
+| `heap.c` | Large requests to the game's heap (a quarter megabyte and up) with their caller in the log at the debug level, for "HEAP: Out of memory" |
 | `discord.c` | What the Discord status says: main menu, or kind of game, map title and start time; switched on the ReSettlered page |
 | `features.h` | What these files call in each other |
 
