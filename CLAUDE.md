@@ -60,6 +60,7 @@ python3 tests/discord-standin.py $SCRATCH/dc $SCRATCH/dc.log 30 &             # 
 python3 tools/logo.py                              # redraw assets/ (needs Pillow)
 make tcc                                           # build/resettlered-tcc: translates S2.EXE and compiles it with TinyCC at start
 build/resettlered-tcc -g orig --headless --nosound --user-dir $SCRATCH/user --script tests/scripts/free-game.txt
+build/resettlered-tcc --headless --user-dir $SCRATCH/user --install orig   # copy the game in; then run without -g
 ```
 
 On Windows (`docs/porting.md`) the same commands run in an MSYS2 UCRT64

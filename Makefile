@@ -52,8 +52,9 @@ endif
 
 GAME_EXE := $(firstword $(wildcard $(GAME)/S2.EXE $(GAME)/s2.exe $(GAME)/S2.exe))
 
-# module_static.c links gen/ in; module_tcc.c compiles it at start
-RT_SRCS := $(filter-out runtime/module_tcc.c,$(RT_SRCS))
+# module_static.c links gen/ in; module_tcc.c compiles it at start, and
+# install.c copies the game into the data folder for it
+RT_SRCS := $(filter-out runtime/module_tcc.c runtime/install.c,$(RT_SRCS))
 RT_OBJS := $(RT_SRCS:runtime/%.c=$(BUILD)/rt/%.o)
 
 RECOMP := $(BUILD)/recomp/recomp$(EXE)
@@ -65,7 +66,8 @@ CS_FLAGS := -DCAPSTONE_HAS_X86 -DCAPSTONE_USE_SYS_DYN_MEM -Ithird_party/capstone
 # TinyCC when it starts (docs/launcher.md): no gen/ linked in, the recompiler
 # is, and the files it and TinyCC read are in tcc/.
 TCC_BIN := $(BUILD)/resettlered-tcc$(suffix $(BIN))
-TCC_OBJS := $(filter-out $(BUILD)/rt/module_static.o,$(RT_OBJS)) $(BUILD)/rt/module_tcc.o $(BUILD)/third_party/libtcc.o \
+TCC_OBJS := $(filter-out $(BUILD)/rt/module_static.o,$(RT_OBJS)) $(BUILD)/rt/module_tcc.o $(BUILD)/rt/install.o \
+    $(BUILD)/third_party/libtcc.o \
     $(filter-out $(BUILD)/recomp/main.o,$(RC_OBJS)) $(CS_OBJS)
 TCC_DIR := $(BUILD)/tcc
 TCC_STAMP := $(TCC_DIR)/.stamp

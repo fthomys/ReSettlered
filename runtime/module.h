@@ -36,6 +36,15 @@ extern const GameModule *game;
  * OUT_DIR) it recompiles that S2.EXE and exits instead of returning. */
 void module_init(int argc, char **argv);
 
+/* Where the game is when no -g names it. The launcher build plays its copy
+ * in the data folder (game/, made by module_install) and is fatal without
+ * one; the build with make plays the current directory. */
+const char *module_game_dir(void);
+
+/* The launcher build checks that from_dir holds a supported S2.EXE and
+ * copies what the game reads into game/ in the data folder (install.c). */
+void module_install(const char *from_dir);
+
 /* The game module: linked in, or compiled from the generated sources in
  * gen_dir. Without gen_dir the launcher build translates the S2.EXE in
  * game_dir into the data folder first. Fatal on failure. */

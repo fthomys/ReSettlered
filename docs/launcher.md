@@ -114,6 +114,15 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
    Python at all.
 4. **Launcher** (in progress): first-start wizard, main page, log file,
    error window, DS maps in C.
+   - Done: `resettlered-tcc --install DIR` checks the `S2.EXE` in `DIR`
+     against the configs' sha256 and copies what the game opens into
+     `game/` in the data folder: `S2.EXE`, `SETUP.INI`, `DATA`, `GFX`,
+     `DRIVERS`, `SAVE`, `WORLDS` and GOG's `__support/save` (40 MB; GOG's
+     folder has 353 MB with DOSBox, installer files, the intro and a CD
+     image). It copies into `game.new/` and replaces `game/` only once
+     the copy is complete; missing folders are reported before anything
+     is written. Without `-g` the program plays that copy and says how to
+     make one when there is none (`runtime/install.c`).
    - Done: `--ds-maps FILE` (`runtime/dsmaps.c`, in both programs)
      copies the maps of a Die Siedler DS cartridge image into `dsmaps/`
      in the data folder and exits; it writes the same 106 files as the

@@ -17,9 +17,10 @@ CPU cpu;
 int log_level = LOG_WARN;
 bool opt_res;
 int opt_fullscreen = -1;
-const char *game_dir = ".";
+const char *game_dir;
 static const char *opt_gen_dir;
 static const char *opt_ds_maps;
+static const char *opt_install;
 const GameModule *game;
 bool opt_sound = true;
 bool opt_headless;
@@ -53,7 +54,7 @@ static void log_open(void)
         WARN("cannot write %s", log_path);
         return;
     }
-    INFO("ReSettlered %s, %s %s, game directory %s", rt_revision, rt_platform, rt_arch, game_dir);
+    INFO("ReSettlered %s, %s %s", rt_revision, rt_platform, rt_arch);
 }
 
 static void log_line(FILE *f, const char *tag, const char *msg)
@@ -231,7 +232,9 @@ static void usage(const char *prog)
             "  --gen DIR   (resettlered-tcc) compile the game code in DIR instead of\n"
             "              translating S2.EXE into the data folder\n"
             "  --ds-maps F copy the maps of a Die Siedler DS cartridge image F into\n"
-            "              the data folder and exit\n", prog);
+            "              the data folder and exit\n"
+            "  --install D (resettlered-tcc) copy the game in folder D into the data\n"
+            "              folder and exit; without -g that copy is played\n", prog);
     exit(2);
 }
 
@@ -309,6 +312,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--headless")) opt_headless = true;
         else if (!strcmp(argv[i], "--gen") && i + 1 < argc) opt_gen_dir = argv[++i];
         else if (!strcmp(argv[i], "--ds-maps") && i + 1 < argc) opt_ds_maps = argv[++i];
+        else if (!strcmp(argv[i], "--install") && i + 1 < argc) opt_install = argv[++i];
         else if (!strcmp(argv[i], "--user-dir") && i + 1 < argc) opt_user_dir = argv[++i];
         else if (!strcmp(argv[i], "--shots") && i + 1 < argc) opt_shot_dir = argv[++i];
         else if (!strcmp(argv[i], "--shot-ms") && i + 1 < argc) opt_shot_ms = atoi(argv[++i]);
@@ -348,6 +352,12 @@ int main(int argc, char **argv)
             fatal("%s", err);
         exit(0);
     }
+    if (opt_install) {
+        module_install(opt_install);
+        exit(0);
+    }
+    if (!game_dir)
+        game_dir = module_game_dir();
 
     game = module_load(opt_gen_dir);
     check_game_exe();

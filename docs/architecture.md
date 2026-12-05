@@ -170,6 +170,7 @@ original file embedded, registered in `gen/drivers.c`. Helpers are in
 | `cpu.h`, `fpu.h` | CPU state and helpers used by the generated code |
 | `rt.h`, `image.h` | Shared declarations, memory map |
 | `module.h`, `module_static.c` | The game module (`game`): what the runtime takes from `gen/`; the build with make links it in |
+| `install.c` | `resettlered-tcc --install DIR`: checks the `S2.EXE`'s sha256 against the configs and copies what the game opens into `game/` in the data folder, which the program plays without `-g` |
 | `module_tcc.c`, `tcclibc/` | `resettlered-tcc`: translates `S2.EXE` into the data folder by starting itself as `--translate` (the recompiler is linked in), compiles `gen/` and the patches with libtcc at start, hands the runtime and C library functions to TinyCC (`exports`), runs the constructors; `tcclibc/` are the only C headers the game code sees there |
 
 ### Threads

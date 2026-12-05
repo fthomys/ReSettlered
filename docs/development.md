@@ -41,7 +41,9 @@ it links the recompiler instead of game code, translates the `S2.EXE` of
 `-g DIR` into `gen/` in the data folder when it starts and compiles that
 with TinyCC, in under a second. Headless it needs `--user-dir`, as there
 is no data folder otherwise; `--gen DIR` compiles a `gen/` that make
-wrote instead. The files the recompiler and TinyCC read are copied to
+wrote instead. `--install DIR` copies a game folder into `game/` in the
+data folder, as the launcher will; without `-g` the program then plays
+that copy. The files the recompiler and TinyCC read are copied to
 `build/tcc/`. It takes the same options and tests as `build/resettlered`:
 
 ```

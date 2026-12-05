@@ -58,8 +58,9 @@ recomp-check` and the venv are gone; `tools/le.py` stays for
 4. Done: `tools/pngtoc.c` replaces `pngtoc.py`; the build runs no Python.
 5. Step 4, the launcher:
    - First-start wizard: SDL3 folder dialog for the game files and the
-     optional DS cartridge image, version by SHA-256, copy the files into
-     the data folder.
+     optional DS cartridge image. Done without the interface: version by
+     SHA-256 and the copy into the data folder (`--install`,
+     `runtime/install.c`).
    - Done: recompiler and TinyCC in the same program. The translation
      runs in a child process of the program (`--translate`), see
      `docs/launcher.md` step 4 for why.
