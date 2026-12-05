@@ -49,10 +49,6 @@ typedef enum {
 
 bool ui_open(const char *title);
 void ui_close(void);
-/* The time between frames while the window is in front (an even rate
- * from the display's refresh), 0 while it is not and frames come only
- * with input */
-double ui_frame_ms(void);
 SDL_Window *ui_window(void);
 
 /* every event goes here before the frame that reacts to it */

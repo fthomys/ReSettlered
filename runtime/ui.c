@@ -322,7 +322,18 @@ bool ui_open(const char *title)
         return false;
     }
     platform_set_icon(window);
-    renderer = SDL_CreateRenderer(window, NULL);
+    /* On Windows the launcher draws in software. G-Sync's windowed mode
+     * takes any window with a Direct3D swap chain as a game and runs the
+     * whole screen at its frame rate: two frames a second when idle made
+     * it flicker, an even sixty took a 240 Hz desktop and its mouse pointer
+     * down to sixty. A window drawn in software is composed by Windows like
+     * any other, and a frame of the launcher takes about 2 ms on the CPU. */
+    const char *driver = NULL;
+#ifdef _WIN32
+    if (!SDL_GetHint(SDL_HINT_RENDER_DRIVER))
+        driver = SDL_SOFTWARE_RENDERER;
+#endif
+    renderer = SDL_CreateRenderer(window, driver);
     if (!renderer) {
         WARN("SDL_CreateRenderer: %s", SDL_GetError());
         return false;
@@ -347,23 +358,6 @@ bool ui_open(const char *title)
     rescale();
     SDL_ShowWindow(window);
     return true;
-}
-
-/* G-Sync and FreeSync screens refresh when the window presents. Frames only
- * on input, two a second when idle and sixty while the mouse moved, made
- * the screen's brightness pump and flicker; in front, the launcher draws
- * at an even rate taken from the display's instead. */
-double ui_frame_ms(void)
-{
-    SDL_WindowFlags f = window ? SDL_GetWindowFlags(window) : 0;
-    if (!(f & SDL_WINDOW_INPUT_FOCUS) || (f & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_OCCLUDED | SDL_WINDOW_HIDDEN)))
-        return 0;
-    const SDL_DisplayMode *m = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
-    float hz = m && m->refresh_rate >= 30 ? m->refresh_rate : 60;
-    /* a whole fraction of a fast display, 60 to 120 frames: as even, but
-     * each frame costs the driver about a millisecond */
-    float rate = hz >= 120 ? hz / floorf(hz / 60) : hz;
-    return 1000.0 / rate;
 }
 
 void ui_close(void)

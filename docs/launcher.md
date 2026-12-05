@@ -190,14 +190,14 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      in the logo's blackletter (UnifrakturCook) with the II in Cinzel, as
      in the logo; stb_truetype renders
      them at the screen's pixel size. Tab moves a focus ring, Enter plays
-     or confirms, Escape goes back or quits. In front, the window draws
-     at an even rate, a whole fraction of the display's refresh between
-     60 and 120 Hz: frames only on input (two a second when idle, sixty
-     while the mouse moved) made G-Sync screens flicker. Behind other
-     windows or minimized it draws only when something happens. A frame
-     that handled a click or a key is followed by another at once, since
-     the click may have changed a setting or the page after part of the
-     frame was drawn.
+     or confirms, Escape goes back or quits. The window draws only when
+     something happens; a frame that handled a click or a key is followed
+     by another at once, since the click may have changed a setting or
+     the page after part of the frame was drawn. On Windows it draws with
+     SDL's software renderer: G-Sync's windowed mode runs the whole screen
+     at the frame rate of a window with a Direct3D swap chain, so frames
+     only on input made the screen flicker and an even sixty took a 240 Hz
+     desktop down to sixty. In software a frame takes about 2 ms of CPU.
    - Done: the game as a process of its own. Play starts the program again
      with the window's options and `-g <data>/game --gen <data>/gen
      --launched`, after translating if `gen/source.txt` is out of date.
