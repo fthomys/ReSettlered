@@ -96,8 +96,12 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      table with one underscore less on macOS.
    - Not yet tried: Linux and Windows. On Windows, `tcc_add_symbol` goes
      through PE imports and the constructor table may differ.
-3. **Recompiler in C**, accepted when `gen/` matches `recomp.py`'s output
-   for all three versions.
+3. **Recompiler in C** (done for the German 1.51): `recomp/`, 4,400
+   lines with Capstone 5.0.7 in `third_party/capstone`, writes the same
+   `gen/` as `recomp.py` byte for byte (44 files, 18 MB) in 0.5 s instead
+   of 3.9 s; the build uses it. Open: `make recomp-check` for the English
+   and GOG builds on the Linux machine, then `tools/recomp.py` can go.
+   `tools/pngtoc.py` (window icon) is the last Python the build runs.
 4. **Launcher**: first-start wizard, main page, log file, error window,
    DS maps (`tools/dsmaps.py` in C).
 5. **Packages and CI**: `.app` zip, AppImage, Windows zip, built by

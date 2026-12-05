@@ -51,14 +51,15 @@ main thread, which macOS requires.
 ## Windows with MSYS2
 
 1. Install MSYS2 (`winget install MSYS2.MSYS2`) and open the UCRT64 shell.
-2. `pacman -S make diffutils git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-sdl3 mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-capstone`
+2. `pacman -S make diffutils git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-sdl3 mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-python` (add `mingw-w64-ucrt-x86_64-python-capstone` for `make setup` and the developer tools)
 3. `make -j GAME=/c/Games/Siedler2` and run the checks from
    [development.md](development.md#before-committing).
 
 `diffutils` brings `cmp`, which the Makefile uses to rewrite stamp files
 only when they change; without `git` the main menu shows the revision
-`dev`. Capstone comes from pacman because pip finds no wheel for MSYS2's
-Python and would need CMake to compile it.
+`dev`. The developer tools' Capstone comes from pacman because pip finds
+no wheel for MSYS2's Python and would need CMake to compile it; the build
+itself compiles Capstone from `third_party/capstone`.
 
 MSYS2's `pkg-config --libs sdl3` adds `-mwindows`, so the program is a
 GUI program: no console window opens. Started from an MSYS2 shell it

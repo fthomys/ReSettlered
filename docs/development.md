@@ -2,7 +2,8 @@
 
 ## Setup
 
-You need GNU make, a C compiler (GCC or Clang), Python 3, SDL3, and your own
+You need GNU make, a C compiler (GCC or Clang), SDL3, Python 3 (standard
+library only, for the window icon), and your own
 copy of the game with `S2.EXE` (version 1.51, German or English; the sha256
 values are in `config/`). Put the game anywhere; the repository never holds
 game files. On Windows all of it comes from MSYS2 and the commands run in
@@ -15,8 +16,9 @@ make run GAME=/path/to/settlers2
 make soundfont                        # optional: a General MIDI SoundFont
 ```
 
-The first `make` creates `.venv/` with capstone. `gen/files.mk` depends on
-`tools/*.py`, `config/*.json`, `S2.EXE` and the path of the game directory
+The first `make` builds the recompiler, `build/recomp/recomp` from
+`recomp/` and Capstone in `third_party/capstone`. `gen/files.mk` depends on
+the recompiler, `config/*.json`, `S2.EXE` and the path of the game directory
 (`gen/game.path`), so editing the recompiler or the config, or pointing
 `GAME` elsewhere, regenerates `gen/` on the next `make`. `make clean`
 removes `build/`, `make distclean` also `gen/` and `.venv/` (with
@@ -32,6 +34,11 @@ version gets its own directories:
 make -j GAME=orig-en GEN=gen/en BUILD=build/en
 build/en/resettlered -g orig-en
 ```
+
+`make recomp-check GAME=dir` runs the C recompiler and `tools/recomp.py`
+on the same game and compares the two `gen/` byte for byte (it needs
+`make setup`). They match for the German 1.51; the English and GOG builds
+still need the check on a machine that has them.
 
 `make tcc` builds `build/resettlered-tcc`, the program the launcher grows
 from ([launcher.md](launcher.md)): it links no game code and compiles a
@@ -49,7 +56,8 @@ build/resettlered-tcc --gen gen -g orig --headless --nosound --shots /tmp/shots 
 
 | Path | Contents |
 |---|---|
-| `tools/` | The recompiler (Python), `peek.py`, `addrmap.py` and `dsmaps.py` |
+| `recomp/` | The recompiler in C, which the build runs and the launcher will carry |
+| `tools/` | The recompiler in Python (the reference `recomp/` is compared against), `peek.py`, `addrmap.py`, `dsmaps.py`; `make setup` makes their `.venv/` |
 | `runtime/` | The native runtime (C) |
 | `config/` | One JSON file per supported executable |
 | `patches/s2/` | Fixes and features for `S2.EXE`, written against `runtime/mod.h`; `<version>/addr.h` has the addresses for each version |
@@ -57,7 +65,7 @@ build/resettlered-tcc --gen gen -g orig --headless --nosound --shots /tmp/shots 
 | `maps/` | Maps that come with ReSettlered, copied next to the program; `maps/README.md` |
 | `examples/mods/` | Example mods |
 | `tests/scripts/` | Input scripts for headless test runs |
-| `third_party/` | SDL3 headers, TinySoundFont, Nuked OPL3, TinyCC |
+| `third_party/` | SDL3 headers, TinySoundFont, Nuked OPL3, TinyCC, Capstone |
 | `docs/` | This documentation |
 | `gen/`, `build/`, `.venv/`, `orig/` | Generated or local, ignored by git |
 

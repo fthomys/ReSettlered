@@ -48,8 +48,9 @@ and address table, see [Adding a game version](#adding-a-game-version).
 ## Build
 
 Requirements: GNU make (macOS's own 3.81 is enough), a C compiler (gcc or
-clang), Python 3, SDL3 (the runtime library; headers are bundled in
-`third_party/`).
+clang), SDL3 (the runtime library; headers are bundled in
+`third_party/`) and Python 3 with nothing but its standard library, which
+turns the icon pictures into C.
 
 ```
 make GAME=/path/to/settlers2
@@ -57,7 +58,7 @@ make run GAME=/path/to/settlers2
 ```
 
 `GAME` is the installed game directory with `S2.EXE`, `DATA/`, `GFX/` and so
-on. The first `make` creates a Python virtual environment with Capstone,
+on. The first `make` builds the recompiler (`recomp/`, in C with Capstone),
 translates `S2.EXE` into `gen/` and compiles everything into
 `build/resettlered`. A full build takes about 40 seconds on 14 cores
 (`make -j`).
@@ -74,12 +75,11 @@ build/en/resettlered -g /path/to/english/settlers2
 ### Windows
 
 Build in the UCRT64 shell of [MSYS2](https://www.msys2.org/), which
-brings GNU make, gcc, SDL3 and a Python with Capstone:
+brings GNU make, gcc, SDL3 and Python:
 
 ```
 pacman -S make diffutils git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-sdl3 \
-    mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-python \
-    mingw-w64-ucrt-x86_64-python-capstone
+    mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-python
 make -j GAME=/c/Games/Siedler2
 build/resettlered.exe -g /c/Games/Siedler2
 ```
@@ -384,6 +384,7 @@ were made that way. The steps are in
 | `third_party/SDL3/include` | SDL3 headers | zlib |
 | `third_party/tsf` | TinySoundFont | MIT |
 | `third_party/nuked-opl3` | Nuked OPL3 1.8 | LGPL 2.1 or later |
+| `third_party/capstone` | Capstone 5.0.7, the x86 part: the recompiler's disassembler | BSD 3-clause; the X86 tables from LLVM under `LICENSE_LLVM.TXT` |
 | `third_party/tinycc` | TinyCC (libtcc), compiles the game code in the launcher build | LGPL 2.1 or later; parts MIT (`RELICENSING`) |
 | `third_party/unifrakturcook` | UnifrakturCook, the typeface of the logo (only `tools/logo.py` reads it) | SIL Open Font License 1.1 |
 

@@ -15,7 +15,14 @@ runtime/*.c, patches/s2/*.c, mods/*/*.c ───────────┘
 `make GAME=dir` runs the whole chain. `gen/` and `build/` are derived from
 the player's game files and never committed.
 
-## The recompiler (tools/)
+## The recompiler (recomp/, tools/)
+
+The build runs the recompiler in C (`recomp/`: `le.c`, `an.c`,
+`codegen.c`, `recomp.c`, with Capstone linked in). It is a port of the
+Python files below and writes the same `gen/` byte for byte, including
+their quirks (in `find_table`, `ea in known` tests an empty dict and is
+never true); `make recomp-check` compares the two. The Python version stays
+as the reference until every game version has been compared.
 
 | File | Job |
 |---|---|

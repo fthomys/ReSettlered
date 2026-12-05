@@ -15,6 +15,8 @@ GEN ?= gen
 BUILD ?= build
 BIN := $(BUILD)/resettlered
 
+# Python is only needed for the developer tools (tools/addrmap.py, peek.py,
+# logo.py) and for recomp-check; `make setup` makes their venv.
 PYTHON ?= python3
 VENV := .venv
 PY := $(VENV)/bin/python
@@ -49,6 +51,7 @@ VENV_FLAGS := --system-site-packages
 SDL_DLL := $(BUILD)/SDL3.dll
 SDL_DLL_SRC := $(firstword $(wildcard $(shell pkg-config --variable=prefix sdl3 2>/dev/null)/bin/SDL3.dll))
 BIN := $(BIN).exe
+EXE := .exe
 # next to the program, where runtime/music.c looks
 SOUNDFONT_DIR ?= $(BUILD)/soundfonts
 else
@@ -61,6 +64,11 @@ GAME_EXE := $(firstword $(wildcard $(GAME)/S2.EXE $(GAME)/s2.exe $(GAME)/S2.exe)
 # module_static.c links gen/ in; module_tcc.c compiles it at start
 RT_SRCS := $(filter-out runtime/module_tcc.c,$(RT_SRCS))
 RT_OBJS := $(RT_SRCS:runtime/%.c=$(BUILD)/rt/%.o)
+
+RECOMP := $(BUILD)/recomp/recomp$(EXE)
+RC_OBJS := $(patsubst %.c,$(BUILD)/%.o,$(wildcard recomp/*.c))
+CS_OBJS := $(patsubst %.c,$(BUILD)/%.o,$(wildcard third_party/capstone/*.c third_party/capstone/arch/X86/*.c))
+CS_FLAGS := -DCAPSTONE_HAS_X86 -DCAPSTONE_USE_SYS_DYN_MEM -Ithird_party/capstone/include
 
 # The program that compiles the game code with TinyCC when it starts
 # (docs/launcher.md): no gen/ linked in, the files TinyCC reads in tcc/.
@@ -88,7 +96,7 @@ VERSION_H := $(BUILD)/version.h
 
 # Targets that do not build skip the generated source list, so they work
 # without a game directory.
-NOBUILD_GOALS := clean distclean setup soundfont
+NOBUILD_GOALS := clean distclean setup soundfont recomp-check
 ifeq ($(filter-out $(NOBUILD_GOALS),$(or $(MAKECMDGOALS),all)),)
 else
 -include $(GEN)/files.mk
@@ -109,7 +117,7 @@ ICON_OBJ := $(BUILD)/icon.o
 MAP_SRCS := $(wildcard maps/*.SWD)
 MAP_OUT := $(MAP_SRCS:maps/%=$(BUILD)/maps/%)
 
-.PHONY: all run clean distclean setup soundfont tcc FORCE
+.PHONY: all run clean distclean setup soundfont tcc recomp-check FORCE
 all: $(BIN) $(MAP_OUT) $(SDL_DLL)
 
 # Windows looks for DLLs next to the program first
@@ -137,9 +145,33 @@ $(GAME_STAMP): FORCE
 	@echo '$(abspath $(GAME_EXE))' | cmp -s - $@ || echo '$(abspath $(GAME_EXE))' > $@
 
 # Rebuilding files.mk makes GNU make restart with the new source list.
-$(GEN)/files.mk: $(VENV_STAMP) $(wildcard tools/*.py) $(wildcard config/*.json) $(GAME_EXE) $(GAME_STAMP)
+$(GEN)/files.mk: $(RECOMP) $(wildcard config/*.json) $(GAME_EXE) $(GAME_STAMP)
 	@test -n "$(GAME_EXE)" || { echo "No S2.EXE in GAME=$(GAME). Run: make GAME=/path/to/settlers2"; exit 1; }
-	$(PY) tools/recomp.py $(GAME) -o $(GEN)
+	$(RECOMP) $(GAME) -o $(GEN)
+
+# The recompiler (recomp/, with Capstone 5.0.7 for x86) runs on the build
+# machine; the launcher will carry the same code.
+$(RECOMP): $(RC_OBJS) $(CS_OBJS)
+	$(CC) -o $@ $^
+
+$(BUILD)/recomp/%.o: recomp/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(WARN) $(CS_FLAGS) -c -o $@ $<
+
+$(BUILD)/third_party/capstone/%.o: third_party/capstone/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -w $(CS_FLAGS) -Ithird_party/capstone -c -o $@ $<
+
+# The recompiler in C must write the same gen/ as tools/recomp.py, which
+# stays as the reference until every version has been compared.
+RC_CHECK := $(BUILD)/recomp-check
+recomp-check: $(RECOMP) $(VENV_STAMP)
+	rm -rf $(RC_CHECK)
+	mkdir -p $(RC_CHECK)/c $(RC_CHECK)/py
+	cd $(RC_CHECK)/c && $(abspath $(RECOMP)) $(abspath $(GAME)) -o gen -c $(abspath config) > /dev/null
+	cd $(RC_CHECK)/py && $(abspath $(PY)) $(abspath tools/recomp.py) $(abspath $(GAME)) -o gen -c $(abspath config) > /dev/null
+	diff -r $(RC_CHECK)/c/gen $(RC_CHECK)/py/gen
+	@echo "recomp-check: identical"
 
 $(BIN): $(RT_OBJS) $(OPL_OBJ) $(ICON_OBJ) $(GEN_OBJS) $(PATCH_OBJS) $(MOD_OBJS) $(MOD_LIST)
 	$(CC) -o $@ $(filter %.o,$^) $(LIBS)
@@ -218,4 +250,4 @@ clean:
 distclean: clean
 	rm -rf $(GEN) $(VENV)
 
--include $(RT_OBJS:.o=.d) $(OPL_OBJ:.o=.d) $(GEN_OBJS:.o=.d) $(PATCH_OBJS:.o=.d) $(MOD_OBJS:.o=.d)
+-include $(RC_OBJS:.o=.d) $(RT_OBJS:.o=.d) $(OPL_OBJ:.o=.d) $(GEN_OBJS:.o=.d) $(PATCH_OBJS:.o=.d) $(MOD_OBJS:.o=.d)
