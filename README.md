@@ -16,10 +16,9 @@ data folder moves to the new name on the first start.
 ## Download
 
 [Releases](https://github.com/fthomys/ReSettlered2/releases) have a
-package for each system; the newest build of `main` is under
-[Actions](https://github.com/fthomys/ReSettlered2/actions/workflows/build.yml)
-(open the latest run, the files are at the bottom; a GitHub account is
-needed there):
+package for each system; the newest build of `main` is the pre-release
+[nightly](https://github.com/fthomys/ReSettlered2/releases/tag/nightly),
+made anew for every push:
 
 | System | Package |
 |---|---|
@@ -33,7 +32,9 @@ translates `S2.EXE` on your machine (see [The launcher
 build](#the-launcher-build)). The packages are not signed: Windows
 SmartScreen wants "More info", then "Run anyway", and macOS wants the app
 allowed once under System Settings, Privacy & Security ("Open Anyway").
-The Windows package is built but not tried yet.
+Once installed, the launcher looks for a newer release at every start
+and offers it on its main page; under Settings it can follow the nightly
+builds instead, or not look at all.
 
 ## Status
 

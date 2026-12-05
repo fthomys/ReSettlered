@@ -33,6 +33,7 @@
 #include "module.h"
 #include "rt.h"
 #include "ui.h"
+#include "update.h"
 
 typedef enum {
     PAGE_WELCOME,               /* first start: no copy of the game yet */
@@ -43,11 +44,13 @@ typedef enum {
     PAGE_MAPS,
     PAGE_SETTINGS,
     PAGE_TOOLS,
+    PAGE_UPDATE,
 } Page;
 
 static Page page;
 static bool first_start;
 static bool improvements = true;  /* the first start's tick */
+static bool update_asked;        /* Check for updates was pressed: say what came of it */
 static char config[256];        /* the copy's version, as the name of its config */
 static char data_dir[1100], game_path[1200], gen_path[1200], ds_path[1200];
 static int ds_count, own_count;
@@ -68,6 +71,7 @@ static struct {
 #define SET_LANGUAGE "launcher_language"   /* 1 German, 0 English, unset: the system's */
 #define SET_STYLE "playstyle"              /* 1 ReSettlered II, 0 the original */
 #define SET_LOG "log"                      /* 0 normal, 1 debug, 2 trace */
+#define SET_UPDATES "update_channel"      /* update.h: 0 off, 1 stable, 2 nightly */
 
 /* ---- texts ---- */
 
@@ -741,6 +745,32 @@ static void play(void)
         translate(true, PAGE_MAIN);
 }
 
+/* ---- updates (update.c) ---- */
+
+static void poll_update(bool *quit)
+{
+    static UpdateState last = UPD_IDLE;
+    UpdateState s = update_state();
+    if (s == last)
+        return;
+    last = s;
+    if (s == UPD_RESTART) {
+        /* the installer or the new program takes over */
+        *quit = true;
+    } else if (s == UPD_FAILED && page == PAGE_UPDATE) {
+        page = PAGE_MAIN;
+        show_error(tr(T_UPDATE_FAILED), update_error());
+    } else if (update_asked && (s == UPD_CURRENT || s == UPD_FAILED || s == UPD_AVAILABLE)) {
+        update_asked = false;
+        if (s == UPD_CURRENT)
+            say("%s", tr(T_UPDATE_NONE));
+        else if (s == UPD_FAILED)
+            say("%s", tr(T_UPDATE_CHECK_FAILED));
+        else
+            say(tr(T_UPDATE_AVAILABLE), update_version());
+    }
+}
+
 /* ---- the pages ---- */
 
 static bool busy(void)
@@ -843,6 +873,16 @@ static void page_translate(void)
     ui_progress(160, y + 6, UI_W - 320, 22, -1);
 }
 
+static void page_update(void)
+{
+    set_backdrop(&pic_main);
+    char text[400];
+    snprintf(text, sizeof text, tr(T_UPDATE_TEXT), update_version());
+    float y = ui_frame(130, 190, UI_W - 260, 220, tr(T_UPDATE_TITLE));
+    y += 10 + ui_paragraph(FONT_BODY, 160, y, UI_W - 320, UI_TEXT, text);
+    ui_progress(160, y + 6, UI_W - 320, 22, update_progress());
+}
+
 /* The game's main menu: buttons 200 by 20 from 60,140, 30 apart, the red
  * one at 380 (docs/game-notes.md), here in design pixels. */
 #define COL_X (60 * UI_GAME)
@@ -883,7 +923,19 @@ static void page_main(bool *quit)
     }
     if ((ui_button(COL_X, COL_QUIT, COL_W, COL_H, tr(T_QUIT), BUTTON_RED) || ui_key(SDLK_ESCAPE)) && !b)
         *quit = true;
-    show_status(COL_X, COL_Y + 4 * COL_STEP + 16, 330);
+    float sy = COL_Y + 4 * COL_STEP + 16;
+    if (update_state() == UPD_AVAILABLE) {
+        char line[200];
+        snprintf(line, sizeof line, tr(T_UPDATE_AVAILABLE), update_version());
+        ui_gold(FONT_BODY, COL_X, sy, line);
+        if (ui_button(COL_X, sy + 30, COL_W, COL_H, tr(T_UPDATE_BUTTON), BUTTON_GREEN) && !b) {
+            status[0] = 0;
+            update_start();
+            page = PAGE_UPDATE;
+        }
+        sy += 30 + COL_H + 14;
+    }
+    show_status(COL_X, sy, 330);
     bottom_lines();
 }
 
@@ -909,7 +961,7 @@ static bool sub_button(int row, const char *label)
 
 static void sub_back(void)
 {
-    show_status(130, SUB_Y + 6 * SUB_STEP + 10, UI_W - 260);
+    show_status(130, SUB_Y + 7 * SUB_STEP + 4, UI_W - 260);
     if ((ui_button(275, 440 * UI_GAME, 250, COL_H, tr(T_BACK), BUTTON_RED) || ui_key(SDLK_ESCAPE)) && !busy()) {
         status[0] = 0;
         page = PAGE_MAIN;
@@ -970,6 +1022,18 @@ static void page_settings(void)
     snprintf(label, sizeof label, tr(T_SET_LOG), tr(logs[log]));
     if (sub_button(5, label))
         settings_set(SET_LOG, (log + 1) % 3);
+    static const Text channels[] = {T_OFF, T_UPD_STABLE, T_UPD_NIGHTLY};
+    int ch = settings_get(SET_UPDATES, UPDATE_DEFAULT);
+    if (ch < UPDATE_OFF || ch > UPDATE_NIGHTLY)
+        ch = UPDATE_DEFAULT;
+    snprintf(label, sizeof label, tr(T_SET_UPDATES), tr(channels[ch]));
+    if (sub_button(6, label)) {
+        /* stable, nightly, off; another channel may offer another version */
+        ch = ch == UPDATE_STABLE ? UPDATE_NIGHTLY : ch == UPDATE_NIGHTLY ? UPDATE_OFF : UPDATE_STABLE;
+        settings_set(SET_UPDATES, ch);
+        if (update_possible())
+            update_check(ch, data_dir);
+    }
     sub_back();
 }
 
@@ -1007,6 +1071,16 @@ static void page_tools(void)
         open_path(data_dir);
     if (sub_button(5, tr(T_OPEN_LOG)))
         open_path(rt_log_path());
+    if (sub_button(6, tr(T_CHECK_UPDATES))) {
+        if (update_possible()) {
+            int ch = settings_get(SET_UPDATES, UPDATE_DEFAULT);
+            update_check(ch == UPDATE_OFF ? UPDATE_STABLE : ch, data_dir);
+            update_asked = true;
+            status[0] = 0;
+        } else {
+            say("%s", tr(T_UPDATE_SELF_BUILT));
+        }
+    }
     sub_back();
 }
 
@@ -1058,10 +1132,14 @@ int launcher_run(int argc, char **argv)
     INFO("launcher: data folder %s, %s", data, first_start ? "no game yet" : config);
     if (opt_script)
         load_script(opt_script);
+    if (update_possible() && (!opt_script || SDL_getenv("S2R_UPDATE_URL")))
+        update_check(settings_get(SET_UPDATES, UPDATE_DEFAULT), data_dir);
 
     bool quit = false, again = false;
     while (!quit) {
-        bool moving = work.thread || page == PAGE_COPY || page == PAGE_TRANSLATE || opt_script;
+        UpdateState us = update_state();
+        bool moving = work.thread || page == PAGE_COPY || page == PAGE_TRANSLATE || opt_script ||
+                      us == UPD_CHECKING || us == UPD_DOWNLOADING || us == UPD_INSTALLING;
         SDL_Event e;
         if (SDL_WaitEventTimeout(&e, child.proc ? 100 : again ? 0 : moving ? 16 : 500)) {
             do {
@@ -1075,6 +1153,7 @@ int launcher_run(int argc, char **argv)
         poll_dialog();
         poll_work();
         poll_game();
+        poll_update(&quit);
         if (child.proc)
             continue;           /* hidden while the game runs */
         ui_begin();
@@ -1090,6 +1169,7 @@ int launcher_run(int argc, char **argv)
         case PAGE_MAPS: page_maps(); break;
         case PAGE_SETTINGS: page_settings(); break;
         case PAGE_TOOLS: page_tools(); break;
+        case PAGE_UPDATE: page_update(); break;
         }
         if (modal.open)
             draw_modal();

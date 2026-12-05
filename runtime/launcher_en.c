@@ -94,4 +94,19 @@ const char *const launcher_en[T_COUNT] = {
     [T_GAME_FAILED] = "The game ended with an error:",
     [T_GAME_CRASHED] = "The game ended unexpectedly (code %d).",
     [T_SEE_LOG] = "The log has the details.",
+    [T_UPDATE_AVAILABLE] = "ReSettlered II %s is available.",
+    [T_UPDATE_BUTTON] = "Update",
+    [T_UPDATE_TITLE] = "Updating ReSettlered II",
+    [T_UPDATE_TEXT] = "Version %s is downloaded and installed. ReSettlered II then starts "
+        "again.",
+    [T_UPDATE_FAILED] = "The update failed.",
+    [T_SET_UPDATES] = "Updates: %s",
+    [T_UPD_STABLE] = "stable",
+    [T_UPD_NIGHTLY] = "nightly",
+    [T_CHECK_UPDATES] = "Check for updates",
+    [T_UPDATE_NONE] = "ReSettlered II is up to date.",
+    [T_UPDATE_CHECK_FAILED] = "GitHub could not be reached to look for updates; the log has "
+        "the details.",
+    [T_UPDATE_SELF_BUILT] = "This program was built from the source and does not update "
+        "itself; git pull brings the new version.",
 };

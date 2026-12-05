@@ -128,10 +128,12 @@ What is open, roughly in the order the owner asked for it.
   at "detailed" names every large request (`patches/s2/heap.c`), and
   the launcher copies the game's `HEAP.LOG` into `resettlered.log`
   after a heap error.
-- **Updates** (planned, after the launcher's stages): the launcher looks
-  for a newer version on GitHub and offers it, with a channel to choose:
-  the releases, or the nightly builds of `main`. How it updates on each
-  system (installer, DMG, AppImage) is still to be worked out.
+- **Updates**: built (`runtime/update.c`, docs/launcher.md step 6). The
+  launcher looks for a newer version on GitHub at every start and offers
+  it on its main page; channels: the releases (default), the nightly
+  pre-release of `main`, or off. Windows runs the installer silently,
+  Linux replaces the AppImage, macOS the app. Tested on Windows against a
+  stand-in; the first real test is the next nightly.
 - **Windows build**: done, with MSYS2 UCRT64 (gcc and SDL3 from
   pacman). Tested on Windows 11 with the German 1.51: the
   test scripts, sound, a custom resolution, a window and Discord. The

@@ -255,10 +255,13 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
    `.github/workflows/build.yml` builds `make tcc` on Ubuntu 22.04, macOS
    15 (Apple Silicon) and Windows (MSYS2 UCRT64) and packs it with
    `tools/package.sh`. Every push to `main` leaves the packages as
-   artifacts of the run (nightly, named `nightly-<date>-<commit>`); a
-   tag `v*` makes a GitHub release with them, with
+   artifacts of the run and in the pre-release `nightly` (named
+   `nightly-<date>-<commit>`), which the CI deletes and makes anew each
+   time; a tag `v*` makes a GitHub release with them, with
    `packaging/release-notes.md` above GitHub's list of changes, and a
-   tag with a hyphen (`v0.2.0-rc1`) makes a pre-release.
+   tag with a hyphen (`v0.2.0-rc1`) makes a pre-release. The notes of
+   both end with a hidden line naming the commit and its time, for the
+   updates (step 6).
    - Linux: an AppImage made by appimagetool. The program sits in
      `usr/bin/` with `tcc/` and `maps/` next to it, SDL3 in `usr/lib/`
      with the program's run path set to `$ORIGIN/../lib`, and
@@ -281,9 +284,9 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      and says on its first page which copies of the game ReSettlered II
      needs. It is dark like the launcher whatever Windows is set to, with
      pictures from `tools/logo.py`: the launcher's stone behind the pages,
-     a framed window with the logo and the name (the II in plain
-     capitals, as in the launcher's title, since the blackletter's I
-     reads as J) on the first and last page, the R in
+     a framed window with the logo and the name (the II in Roman
+     capitals, Cinzel, as in the logo and the launcher's title, since the
+     blackletter's I reads as J) on the first and last page, the R in
      the corner of the others, each in the sizes for 100 to 250 percent
      display scaling. It adds a Start menu entry and a desktop icon (a
      tick), skips the summary page, removes `ReSettlered.exe` and the
@@ -300,3 +303,35 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      built into it (`licenses/`) and a short README for players
      (`packaging/README.txt`). `make dist` makes the package of the
      system it runs on.
+6. **Updates** (built; tested on Windows against a stand-in, not yet
+   against GitHub, Linux or macOS): `runtime/update.c`. The owner chose
+   the releases as the default channel, a look at every start of the
+   launcher, and a question before installing. Settings has "Updates:
+   stable / nightly / off", Tools "Check for updates". The launcher
+   reads the channel's release through the GitHub API (`releases/latest`
+   or `releases/tags/nightly`; artifacts of a run need a login, releases
+   do not) and takes the line the CI wrote into its notes,
+   `<!-- resettlered-build sha=... time=... version=... -->`: a commit
+   other than its own and made later (`rt_revision_time`, the commit's
+   time the Makefile writes into `version.h`) is newer. Then the main
+   page says which version is there, with an Update button; a page with
+   the download's progress follows, and the launcher quits once the new
+   version takes over.
+   - The system's `curl` fetches (Windows 10 and 11 and macOS ship it),
+     so the program has no TLS code. It runs as a background process,
+     which gives no console window on Windows and no exit code, so curl
+     writes its result and its error message into files in
+     `<data folder>/update/`.
+   - Windows: the installer runs with `/SILENT /RELAUNCH=1` over the
+     installed program, which it finds by its AppId, and starts it again
+     (`installer.iss`, the `Relaunch` check). Only a program the
+     installer put there updates itself (`unins000.exe` next to it), not
+     the zip.
+   - Linux: the AppImage (`$APPIMAGE`) is downloaded next to itself and
+     renamed over the old one, then started.
+   - macOS: the DMG is mounted with `hdiutil`, the app copied with
+     `ditto` next to the old one and swapped in, then opened.
+   - A program built from the source never looks (its Tools button says
+     git updates it). Test scripts look only with `S2R_UPDATE_URL`,
+     which points the launcher at a stand-in, a folder with
+     `releases/latest` and `releases/tags/nightly` as `file://` URLs.

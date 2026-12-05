@@ -95,4 +95,19 @@ const char *const launcher_de[T_COUNT] = {
     [T_GAME_FAILED] = "Das Spiel wurde mit einem Fehler beendet:",
     [T_GAME_CRASHED] = "Das Spiel wurde unerwartet beendet (Code %d).",
     [T_SEE_LOG] = "Einzelheiten stehen im Log.",
+    [T_UPDATE_AVAILABLE] = "ReSettlered II %s ist da.",
+    [T_UPDATE_BUTTON] = "Aktualisieren",
+    [T_UPDATE_TITLE] = "ReSettlered II wird aktualisiert",
+    [T_UPDATE_TEXT] = "Version %s wird geladen und installiert. Danach startet ReSettlered II "
+        "neu.",
+    [T_UPDATE_FAILED] = "Das Update ist fehlgeschlagen.",
+    [T_SET_UPDATES] = "Updates: %s",
+    [T_UPD_STABLE] = "stabil",
+    [T_UPD_NIGHTLY] = "Nightly",
+    [T_CHECK_UPDATES] = "Nach Updates suchen",
+    [T_UPDATE_NONE] = "ReSettlered II ist auf dem neuesten Stand.",
+    [T_UPDATE_CHECK_FAILED] = "GitHub war für die Suche nach Updates nicht erreichbar; "
+        "Einzelheiten stehen im Log.",
+    [T_UPDATE_SELF_BUILT] = "Dieses Programm ist selbst gebaut und aktualisiert sich nicht; "
+        "git pull holt die neue Version.",
 };

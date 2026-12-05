@@ -2,8 +2,13 @@
 # packs it with tools/package.sh: an AppImage, a DMG, and a Windows
 # installer with a zip next to it.
 #
-# Every push to main leaves the packages as nightly artifacts of the run;
-# a tag v* (v0.1.0) makes a GitHub release with them. No game files are
+# Every push to main leaves the packages as artifacts of the run and in the
+# pre-release "nightly", made anew each time; a tag v* (v0.1.0) makes a
+# GitHub release with them. The launcher's updates read both through the
+# GitHub API (runtime/update.c): artifacts of a run need a login to
+# download, releases do not. Each release's notes end with a line naming
+# the commit and its time, which tells a build whether the release is
+# newer than itself. No game files are
 # involved: the launcher program holds no code of the game and translates
 # the player's S2.EXE on their machine (docs/launcher.md).
 name: Build
@@ -192,5 +197,37 @@ jobs:
           # a tag with a hyphen (v0.2.0-rc1) is a pre-release
           pre=()
           [[ $VERSION == *-* ]] && pre=(--prerelease)
+          # the line runtime/update.c reads: which commit, made when
+          { cat packaging/release-notes.md; echo
+            echo "<!-- resettlered-build sha=${GITHUB_SHA::7} time=$(git log -1 --format=%ct) version=$VERSION -->"
+          } > notes.md
           gh release create "$VERSION" dist/* --title "ReSettlered II $VERSION" \
-            --notes-file packaging/release-notes.md --generate-notes "${pre[@]}"
+            --notes-file notes.md --generate-notes "${pre[@]}"
+
+  # the launcher's nightly channel: one pre-release, replaced by every push
+  # to main; not marked as the latest, so the stable channel never sees it
+  nightly:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [version, linux, macos, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          { echo "The newest build of main, $VERSION, made by the CI for every push."
+            echo "It may break things that worked; the releases are the tested versions."
+            echo
+            echo "<!-- resettlered-build sha=${GITHUB_SHA::7} time=$(git log -1 --format=%ct) version=$VERSION -->"
+          } > notes.md
+          gh release delete nightly --yes --cleanup-tag || true
+          gh release create nightly dist/* --prerelease --latest=false --target "$GITHUB_SHA" \
+            --title "ReSettlered II nightly" --notes-file notes.md

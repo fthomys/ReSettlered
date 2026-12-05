@@ -125,11 +125,12 @@ Still open:
 ## Next, in this order
 
 1. Whatever the checks above turn up.
-2. Updates in the launcher with channels (releases, nightly). Artifacts
-   of Actions need a login to download, so the CI should keep a rolling
-   pre-release (tag `nightly`) the launcher can read through the GitHub
-   API. Per system: run the new installer silently on Windows, replace
-   the AppImage on Linux, the app on macOS.
+2. Updates: built (docs/launcher.md step 6), tested on Windows against
+   a stand-in only. To try for real: after the push the CI makes the
+   pre-release `nightly`; install it, set Settings, Updates to nightly,
+   push something, start the launcher and press Update. On Linux and
+   macOS nothing is tried yet. The first release (tag `v0.1.0`) gives
+   the stable channel something to offer.
 3. Translating the map editor `S2EDIT.EXE` too, started from the
    launcher's Werkzeuge page.
 4. The Smacker videos (intro, credits) with a player, and `--install`

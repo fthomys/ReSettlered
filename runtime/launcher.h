@@ -110,6 +110,18 @@ typedef enum {
     T_GAME_FAILED,
     T_GAME_CRASHED,         /* %d: exit code */
     T_SEE_LOG,
+    T_UPDATE_AVAILABLE,     /* %s: the version */
+    T_UPDATE_BUTTON,
+    T_UPDATE_TITLE,
+    T_UPDATE_TEXT,          /* %s: the version */
+    T_UPDATE_FAILED,
+    T_SET_UPDATES,          /* %s: the channel */
+    T_UPD_STABLE,
+    T_UPD_NIGHTLY,
+    T_CHECK_UPDATES,
+    T_UPDATE_NONE,
+    T_UPDATE_CHECK_FAILED,
+    T_UPDATE_SELF_BUILT,
     T_COUNT
 } Text;
 

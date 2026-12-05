@@ -6,7 +6,8 @@
 ; pictures come from tools/logo.py and give it the launcher window's look:
 ; dark stone, a framed window, the gold logo. Uninstalling asks before it
 ; deletes the data folder (%APPDATA%\ReSettlered2), since that holds the
-; saved games and the copy of the game.
+; saved games and the copy of the game. The launcher's updates run it
+; silently over the installed program, which then starts again.
 #if VER < EncodeVer(6, 7, 0)
   #error Inno Setup 6.7 or newer is needed: the background picture (WizardBackImageFile) came with it
 #endif
@@ -91,8 +92,16 @@ Name: "{autodesktop}\ReSettlered II"; Filename: "{app}\ReSettlered2.exe"; Tasks:
 
 [Run]
 Filename: "{app}\ReSettlered2.exe"; Description: "{cm:LaunchProgram,ReSettlered II}"; Flags: nowait postinstall skipifsilent
+; the launcher's update runs this installer with /SILENT /RELAUNCH=1 and
+; quits; the new version starts once it is in place (runtime/update.c)
+Filename: "{app}\ReSettlered2.exe"; Flags: nowait skipifnotsilent; Check: Relaunch
 
 [Code]
+function Relaunch: Boolean;
+begin
+  Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
+end;
+
 // The data folder is SDL's preferences folder (runtime/userdata.c). A
 // silent uninstall keeps it: nobody was asked.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

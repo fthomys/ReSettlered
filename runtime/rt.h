@@ -93,6 +93,8 @@ extern int opt_fullscreen;          /* -1 remembered choice, 0 window, 1 fullscr
 
 /* version.c: git revision of the build ("+" if it had changes), OS, CPU */
 extern RT_DATA const char rt_revision[], rt_platform[], rt_arch[];
+/* the commit's time in seconds since 1970, 0 outside a git checkout */
+extern RT_DATA const long long rt_revision_time;
 
 /* mod.c: checks the mods' replacements and runs their init hooks */
 void mods_start(void);
