@@ -5,6 +5,7 @@
 #include <string.h>
 #include <sys/mman.h>
 #include <time.h>
+#include <unistd.h>
 
 #include "host.h"
 
@@ -29,9 +30,14 @@ bool host_reserve(void *base, uint64_t size)
     return true;
 }
 
+/* The guest asks in 4 KiB pages; Apple Silicon has 16 KiB pages and
+ * mprotect refuses an address that is not aligned to them. */
 bool host_commit(void *p, uint64_t size)
 {
-    return mprotect(p, size, PROT_READ | PROT_WRITE) == 0;
+    uintptr_t page = (uintptr_t)sysconf(_SC_PAGESIZE);
+    uintptr_t start = (uintptr_t)p & ~(page - 1);
+    uintptr_t end = ((uintptr_t)p + size + page - 1) & ~(page - 1);
+    return mprotect((void *)start, end - start, PROT_READ | PROT_WRITE) == 0;
 }
 
 bool host_thread(void *(*fn)(void *), uint64_t stack_size)

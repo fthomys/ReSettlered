@@ -156,17 +156,21 @@ static MenuHook hook = {.event = event, .text = text};
 
 static void init(void)
 {
-    bool screen = valid(desktop_w, desktop_h);
+    /* A screen larger than the largest size still counts: a 5K monitor or
+     * a scaled Retina display (3420x2214 behind 1710x1107 points) gets its
+     * smaller scales, add_size() drops the ones that do not fit. */
+    bool screen = desktop_w >= 640 && desktop_h >= 480;
     if (!opt_res) {
+        video_custom_w = 1920;
+        video_custom_h = 1080;
         if (screen) {
             /* the whole-number scale that comes closest to 1080 lines */
             int k = desktop_h / 1080 > 1 ? desktop_h / 1080 : 1, w, h;
             scaled(100 * k, &w, &h);
-            video_custom_w = (uint32_t)w;
-            video_custom_h = (uint32_t)h;
-        } else {
-            video_custom_w = 1920;
-            video_custom_h = 1080;
+            if (valid(w, h)) {
+                video_custom_w = (uint32_t)w;
+                video_custom_h = (uint32_t)h;
+            }
         }
         load_size();
     }

@@ -31,7 +31,7 @@ The repository holds no game files. You need your own copy.
 | Map editor (S2EDIT.EXE) | not supported |
 | Linux | tested |
 | Windows 11 (x86-64, built with MSYS2) | tested with the German 1.51 |
-| macOS | not ported yet |
+| macOS (Apple Silicon, native ARM64) | tested with the German 1.51 |
 
 Supported executables, all version 1.51 of the Gold Edition:
 
@@ -47,8 +47,9 @@ and address table, see [Adding a game version](#adding-a-game-version).
 
 ## Build
 
-Requirements: GNU make, a C compiler (gcc or clang), Python 3, SDL3 (the
-runtime library; headers are bundled in `third_party/`).
+Requirements: GNU make (macOS's own 3.81 is enough), a C compiler (gcc or
+clang), Python 3, SDL3 (the runtime library; headers are bundled in
+`third_party/`).
 
 ```
 make GAME=/path/to/settlers2
@@ -90,6 +91,22 @@ its own, outside MSYS2 too. `make soundfont` puts the SoundFont into
 The GOG installer (unpacked with `innoextract`, for example) puts the
 game's `SAVE` folder under `__support/save/SAVE`; ReSettlered takes it
 from there on the first start (see below).
+
+### macOS
+
+With the Xcode command line tools (`xcode-select --install`) and
+[Homebrew](https://brew.sh/):
+
+```
+brew install sdl3 pkgconf python
+make -j GAME=~/Games/Siedler2
+build/resettlered -g ~/Games/Siedler2
+```
+
+On Apple Silicon this builds a native ARM64 program.
+The Alt key is Option: Option+Enter switches to fullscreen. The window
+draws at the display's full pixel count, so on a Retina screen 200% in
+the resolution menu is the size the game would have at 100% elsewhere.
 
 ## Running
 
@@ -181,6 +198,8 @@ scales it up, so on a large screen the game looks as big as it did on a
 monitor of its time; at 100% you see the most of the map. Scaling keeps
 pixels sharp and even (SDL's pixel art mode). The choice is saved like the
 game's own (`SAVE\RES.DAT`, plus the size in `SAVE\S2R_RES.TXT`).
+Scales larger than 3840×2160 are left out, so a 5K screen or a Mac set
+to "More Space" starts the list at the first scale that fits.
 `--res 1920x1080` starts in a size for one run without changing the saved
 choice.
 

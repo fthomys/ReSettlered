@@ -1,8 +1,12 @@
-/* x87 FPU model for translated code. The host long double is the same
- * 80-bit extended format as the guest, so precision is identical. */
+/* x87 FPU model for translated code. On x86-64 (GCC, Clang, MinGW) the
+ * host long double is the same 80-bit extended format as the guest, so
+ * precision is identical. Where long double is a plain double (ARM64 on
+ * macOS, MSVC) the registers hold doubles and 80-bit memory operands are
+ * converted; the game uses little floating point and does not notice. */
 #ifndef S2R_FPU_H
 #define S2R_FPU_H
 
+#include <float.h>
 #include <math.h>
 
 #define ST(i) cpu.st[(cpu.ftop + (i)) & 7]
@@ -17,10 +21,40 @@ static inline void FPOP(void) { cpu.ftop = (cpu.ftop + 1) & 7; }
 
 static inline long double FLD32(uint32_t a) { return (long double)*(f32u *)(MEM + a); }
 static inline long double FLD64(uint32_t a) { return (long double)*(f64u *)(MEM + a); }
+#if LDBL_MANT_DIG == 64
 static inline long double FLD80(uint32_t a) { long double v = 0; memcpy(&v, MEM + a, 10); return v; }
+#else
+/* 64-bit mantissa with an explicit integer bit, then sign and 15-bit
+ * exponent (bias 16383) */
+static inline long double FLD80(uint32_t a) {
+    uint64_t m; uint16_t se;
+    memcpy(&m, MEM + a, 8); memcpy(&se, MEM + a + 8, 2);
+    int e = se & 0x7fff;
+    double v;
+    if (e == 0x7fff) v = (m << 1) ? NAN : INFINITY;
+    else v = ldexp((double)m, (e ? e : 1) - 16383 - 63);
+    return (se & 0x8000) ? -v : v;
+}
+#endif
 static inline void FST32(uint32_t a, long double v) { *(f32u *)(MEM + a) = (float)v; }
 static inline void FST64(uint32_t a, long double v) { *(f64u *)(MEM + a) = (double)v; }
+#if LDBL_MANT_DIG == 64
 static inline void FST80(uint32_t a, long double v) { memcpy(MEM + a, &v, 10); }
+#else
+static inline void FST80(uint32_t a, long double v) {
+    uint64_t m = 0;
+    uint16_t se = signbit(v) ? 0x8000 : 0;
+    if (isnan(v)) { se |= 0x7fff; m = 0xC000000000000000ull; }
+    else if (isinf(v)) { se |= 0x7fff; m = 1ull << 63; }
+    else if (v != 0) {
+        int e;
+        double f = frexp(fabs((double)v), &e);   /* [0.5, 1) * 2^e */
+        m = (uint64_t)ldexp(f, 64);
+        se |= e - 1 + 16383;
+    }
+    memcpy(MEM + a, &m, 8); memcpy(MEM + a + 8, &se, 2);
+}
+#endif
 
 static inline long double FROUND(long double v) {
     switch ((cpu.fcw >> 10) & 3) {

@@ -62,8 +62,10 @@ tables, including call tables with null slots (the AIL mixer has one).
 
 - A guest function at address X becomes `void f_X_orig(void)` with
   `f_X` (8 hex digits) as a weak alias, declared at the top of its
-  `gen/code_NNN.c`. Every call goes through `f_X`, so a mod or patch that
-  defines `f_X` replaces the function everywhere.
+  `gen/code_NNN.c` with `GAME_FN` from `gen/funcs.h`. Mach-O has no
+  aliases, so on macOS `f_X` is a hidden weak function whose only
+  instruction jumps to `f_X_orig`. Every call goes through `f_X`, so a mod
+  or patch that defines `f_X` replaces the function everywhere.
 - Each instruction is kept above its C code as a comment, so `gen/` reads
   as an annotated disassembly.
 - Basic blocks become labels inside the function, jumps become `goto`.
@@ -76,7 +78,8 @@ tables, including call tables with null slots (the AIL mixer has one).
 - Guest memory is `MEM + address`, through `RB/RW/RD/WB/WW/WD`.
 - x87 instructions are decoded from the raw opcode bytes, because
   disassemblers disagree on operand order for the reversed forms
-  (`fsubr`, `fdivr`). The FPU stack holds `long double`.
+  (`fsubr`, `fdivr`). The FPU stack holds `long double`; where that is
+  only a `double` (ARM64), `FLD80`/`FST80` convert 80-bit operands.
 - Only functions that load DS or SS add segment bases to implicit memory
   accesses (`seg_dynamic`). Watcom's startup code reads the PSP and
   environment through selectors; everything else runs flat.

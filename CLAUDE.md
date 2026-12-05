@@ -66,6 +66,12 @@ shell and the program is `build/resettlered.exe`. From another shell:
 The Discord stand-in there takes a pipe name prefix instead of a folder:
 `S2R_DISCORD_DIR='\\.\pipe\s2r-test-'`.
 
+On macOS (Apple Silicon, `brew install sdl3 pkgconf python`) the commands
+are the same and build a native ARM64 program. Socket paths are limited
+to 104 bytes, so the Discord stand-in listens under `$TMPDIR`
+(`"${TMPDIR%/}/s2r-test-dc"`), not in the scratchpad. Only `orig/` exists
+on the Mac.
+
 The game directories used for testing, all ignored by git:
 
 | Directory | Game |

@@ -10,6 +10,10 @@
 #define TSF_STATIC
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-function"
+#ifdef __clang__
+/* tsf's offsetof stand-in subtracts from a null pointer */
+#pragma GCC diagnostic ignored "-Wnull-pointer-subtraction"
+#endif
 #include "../third_party/tsf/tsf.h"
 #pragma GCC diagnostic pop
 

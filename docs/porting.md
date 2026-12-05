@@ -1,8 +1,8 @@
 # Porting
 
-Linux and Windows 11 on x86-64 are tested. This page lists what ties the
-code to a platform, what the Windows port changed, and what a macOS port
-still has to do.
+Linux and Windows 11 on x86-64 and macOS on Apple Silicon (native ARM64)
+are tested. This page lists what ties the code to a platform and what the
+Windows and macOS ports changed.
 
 ## Requirements of the design
 
@@ -13,15 +13,16 @@ These hold for every port:
   guest pointer is an offset into it (`runtime/cpu.h`). The address must be
   free in the new process; 0x100000000000 is in the user address space of
   64-bit Windows (8.1 and later) and of macOS on Intel and Apple Silicon.
-- **80-bit `long double`.** The x87 model in `runtime/fpu.h` keeps the FPU
-  stack in `long double` and loads and stores 80-bit values with
-  `memcpy(..., 10)`. That is right for GCC and Clang on x86-64 Linux,
-  macOS (Intel) and MinGW-w64. It is wrong for MSVC and for Apple Silicon,
-  where `long double` is a 64-bit `double`: there `FLD80`/`FST80` need a
-  real conversion between the 80-bit format and `double`, and results lose
-  the extra precision (the game uses little floating point).
+- **x87 registers in `long double`.** The x87 model in `runtime/fpu.h`
+  keeps the FPU stack in `long double`. With GCC and Clang on x86-64 that
+  is the guest's own 80-bit format and `FLD80`/`FST80` copy 10 bytes.
+  Where `long double` is a plain `double` (ARM64, MSVC; tested by
+  `LDBL_MANT_DIG`) they convert between the 80-bit format and `double`,
+  and results lose the extra precision. The game itself barely uses the
+  FPU; the 80-bit operands are spills in Watcom's maths library, which a
+  `double` survives unchanged.
 - **GNU C.** The generated code and the runtime use `__attribute__`,
-  `__builtin_expect`, weak aliases and `-fwrapv`/`-fno-strict-aliasing`
+  `__builtin_expect`, weak symbols and `-fwrapv`/`-fno-strict-aliasing`
   semantics. Use GCC or Clang, not MSVC.
 
 ## Platform-specific code
@@ -29,6 +30,9 @@ These hold for every port:
 | Place | What differs |
 |---|---|
 | `runtime/host_posix.c`, `runtime/host_win32.c` | The six functions of `runtime/host.h`. POSIX: `mmap`, `mprotect`, pthreads, `sigaction`, `clock_gettime`. Windows: `VirtualAlloc` (reserve, then commit), `CreateThread` with the stack size as a reservation, a vectored exception handler for faults in guest memory plus an unhandled-exception filter for the rest, `QueryPerformanceCounter`, a high-resolution waitable timer for sleeping. The Makefile builds one of the two. |
+| `gen/funcs.h` (written by `tools/recomp.py`) | `GAME_FN` makes `f_X` a weak alias of `f_X_orig` on ELF and COFF. Mach-O has no aliases, so on macOS `f_X` is a weak function that jumps to `f_X_orig` (one branch instruction; `noinline` keeps the body from being copied into it). It is hidden: dyld would bind an exported weak symbol at load time, and code that takes its address would read it from the GOT. |
+| `runtime/host_posix.c` `host_commit` | Rounds to the host page size: Apple Silicon has 16 KiB pages, and `mprotect` refuses addresses that are only 4 KiB aligned. Guard pages between DPMI blocks are 4 KiB, so on macOS a neighbouring block may make one accessible. |
+| `runtime/platform_sdl.c` | On macOS the window asks for `SDL_WINDOW_HIGH_PIXEL_DENSITY`, and the desktop size (for the screen scales in the resolution menu) is the display mode times its pixel density. Without the flag a Retina window draws in points and macOS blurs it up. A Mac set to a scaled resolution renders into a buffer larger than the panel (3420x2214 for 1710x1107 points on a 2880x1864 screen), which is why `resolution.c` keeps the screen scales for desktops above 3840x2160. |
 | `gen/imagedata.S` (written by `tools/recomp.py`) | Picks the section and symbol name for ELF, COFF and Mach-O with the preprocessor, so `gen/` does not depend on the system that ran the recompiler. |
 | `gen/files.mk` | Written with `/` and LF on every host; make cannot match `gen\code_000.c` against `$(GEN)/%.c`. |
 | `runtime/dos.c` | MinGW-w64 has `open`/`opendir`/`strcasecmp`; `mkdir` takes no mode there (a macro drops it), and `localtime_r` needs `-D_POSIX_THREAD_SAFE_FUNCTIONS` (set by the Makefile). |
@@ -66,15 +70,35 @@ Alt+Enter.
 
 ## macOS
 
-1. Install the Xcode command line tools and Homebrew, then
-   `brew install sdl3 python pkgconf make`. Apple's make is 3.81; use
-   `gmake` from Homebrew.
-2. On Apple Silicon, either build for x86-64 and run under Rosetta 2
-   (`CFLAGS="-arch x86_64"`, an x86-64 SDL3), where `long double` is
-   80-bit, or convert in `FLD80`/`FST80` for a native arm64 build.
-3. `gmake GAME=~/Games/Siedler2`.
+1. Install the Xcode command line tools (`xcode-select --install`) and
+   Homebrew, then `brew install sdl3 pkgconf python`.
+2. `make -j GAME=~/Games/Siedler2`.
 
-`host_posix.c` asks `mmap` for the address as a hint on macOS (there is no
-`MAP_FIXED_NOREPLACE`) and fails if it gets another one; that has not been
-tried there yet. `discord.c` already looks in `$TMPDIR`, where Discord
-keeps its socket on macOS.
+Apple's make 3.81 builds it; the Makefile matches mod directories with
+`mods/*/.`, because 3.81's `$(wildcard mods/*/)` also returns plain files.
+Without `pkgconf` the Makefile falls back to the bundled headers and
+`-lSDL3`, which does not find Homebrew's library in `/opt/homebrew/lib`.
+
+Apple clang warns about TinySoundFont's `offsetof` replacement
+(`-Wnull-pointer-subtraction`); `runtime/music.c` turns that warning off
+for the header.
+
+`mmap` gets `MEMBASE` as a hint (macOS has no `MAP_FIXED_NOREPLACE`) and
+has returned exactly that address in every run so far. `discord.c` finds Discord's
+socket in `$TMPDIR`. A socket path there must stay under 104 bytes, so the
+stand-in for tests listens in a folder under `$TMPDIR`, not in a deep
+scratch folder:
+
+```
+DC="${TMPDIR%/}/s2r-test-dc"; mkdir -p "$DC"
+python3 tests/discord-standin.py "$DC" dc.log 25 &
+S2R_DISCORD_DIR="$DC" build/resettlered -g $GAME --headless --nosound \
+    --user-dir user --script tests/scripts/discord.txt
+```
+
+Tested on an M4 (macOS 27) with the German 1.51. Not tried yet: the
+English and GOG builds, fullscreen, a General MIDI SoundFont, the real
+Discord client, `tools/dsmaps.py`, and Intel Macs (x86-64 with 80-bit
+`long double`, so that build takes the Linux paths apart from the window
+flag). There is no `.app` bundle; a release for players would need one,
+signed or with instructions for Gatekeeper.

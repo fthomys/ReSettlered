@@ -438,7 +438,8 @@ class FuncEmitter:
                 self.emit(self.goto(ins, ins.end))
             body.append((a, ins, self.out))
         # The game's functions are defined as f_X_orig; f_X is a weak alias
-        # that a mod can replace (runtime/mod.h).
+        # (on macOS a weak wrapper, see GAME_FN in funcs.h) that a mod can
+        # replace (runtime/mod.h).
         name = self.fn(self.F) + ('' if self.prog.mode16 else '_orig')
         lines = [f'void {name}(void)', '{']
         if self.F not in b.labels:

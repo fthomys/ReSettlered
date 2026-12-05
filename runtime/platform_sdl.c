@@ -70,8 +70,13 @@ void platform_init(void)
     bool fullscreen = opt_fullscreen >= 0 ? opt_fullscreen : settings_get("fullscreen", 0);
     /* SDL's fullscreen without a display mode is borderless at the desktop
      * resolution; the frame is scaled into it. */
-    window = SDL_CreateWindow("Die Siedler II - ReSettlered", 1280, 960,
-                              SDL_WINDOW_RESIZABLE | (fullscreen ? SDL_WINDOW_FULLSCREEN : 0));
+    SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | (fullscreen ? SDL_WINDOW_FULLSCREEN : 0);
+#ifdef __APPLE__
+    /* Without it a Retina window gets a buffer in points that macOS blurs
+     * up to the screen; the desktop size below is then in pixels too. */
+    flags |= SDL_WINDOW_HIGH_PIXEL_DENSITY;
+#endif
+    window = SDL_CreateWindow("Die Siedler II - ReSettlered", 1280, 960, flags);
     if (!window)
         fatal("SDL_CreateWindow: %s", SDL_GetError());
     set_icon();
@@ -84,6 +89,10 @@ void platform_init(void)
     if (dm) {
         desktop_w = dm->w;
         desktop_h = dm->h;
+#ifdef __APPLE__
+        desktop_w = (int)SDL_lroundf(dm->w * dm->pixel_density);
+        desktop_h = (int)SDL_lroundf(dm->h * dm->pixel_density);
+#endif
     }
 }
 

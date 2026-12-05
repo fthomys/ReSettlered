@@ -64,7 +64,7 @@ OPL_OBJ := $(BUILD)/third_party/opl3.o
 
 # Mods: every directory in mods/, or the ones MODS names ("make MODS=" for
 # none). mods.list changes with the selection so the game is relinked.
-MODS ?= $(notdir $(patsubst %/,%,$(wildcard mods/*/)))
+MODS ?= $(notdir $(patsubst %/.,%,$(wildcard mods/*/.)))
 MOD_SRCS := $(foreach m,$(MODS),$(wildcard mods/$(m)/*.c))
 MOD_OBJS := $(MOD_SRCS:mods/%.c=$(BUILD)/mods/%.o)
 MOD_LIST := $(BUILD)/mods.list

@@ -67,7 +67,8 @@ What is open, roughly in the order the owner asked for it.
   which crashed ReSettlered after a geologist's report. In the German
   config only: the English and GOG addresses need `tools/addrmap.py` on a
   machine with those files, and a test in play on all three.
-- **Discord presence**: done for Linux and Windows (application ID
+- **Discord presence**: done for Linux and Windows, on macOS tried only
+  against the stand-in (application ID
   1578418827870347360). The Discord client's local socket, no SDK (the
   owner chose that: the SDKs are closed source and add nothing for a
   status line). Shows the main menu, or free game, Roman campaign or
@@ -102,7 +103,12 @@ What is open, roughly in the order the owner asked for it.
   program (SDL3's pkg-config adds `-mwindows`), so started from a
   shortcut its log and fatal errors are lost. Next: the log in a file,
   fatal errors in a message box.
-- **macOS build**, see [porting.md](porting.md).
+- **macOS build**: done, native ARM64 with Homebrew's SDL3 and the system
+  clang. Tested on an M4 with macOS 27 and the German 1.51: the test
+  scripts, sound, Discord through the stand-in, played in a window on a Retina
+  display. Not tried yet: the English and GOG builds, fullscreen, the real
+  Discord client, an Intel Mac. There is no `.app` bundle; the program
+  runs from `build/` like on Linux (see [porting.md](porting.md)).
 
 ## Known gaps
 

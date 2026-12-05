@@ -21,3 +21,6 @@ __pycache__/
 
 # Claude Code: per-machine settings stay local, .claude/memory is shared
 /.claude/settings.local.json
+
+# macOS Finder
+.DS_Store
