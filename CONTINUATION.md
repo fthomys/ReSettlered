@@ -1,113 +1,153 @@
 # Continuation
 
-Handoff from the macOS session (2026-12-05) to the Linux machine. Delete
-this file once its content lives in `docs/launcher.md` and
-`.claude/memory/`, or once the work below is done.
+Handoff from the Linux machine to the Windows PC (2026-12-05). Start
+here, then `CLAUDE.md`, `docs/launcher.md` and `docs/roadmap.md`. Delete
+this file once the open points below are done or live in the docs.
 
-## How to work with the owner
+## Working conventions
 
-- Talk German with the owner (they write German or English); code, docs
-  and commits are English.
+- Answers in German; code, comments, docs and commit messages in English.
 - No em or en dashes anywhere. No AI trailers in commits (no
   `Co-Authored-By`, no "Generated with").
-- Load the `antislop` and `antislop-copywriting` skills (mode DURING)
-  before writing code or docs. Comments say why, not what.
-- Docs, `README.md`, `CLAUDE.md` and `.claude/memory/` change in the
-  same commit as the code. After editing `.claude/memory/`, copy it to
-  `~/.claude/projects/<path>/memory/`.
-- Never commit game files or anything derived from them (`orig*`, `gen/`,
-  `build/`).
-- Headless test runs use `--user-dir` in a scratch folder; Discord only
-  through `S2R_DISCORD_DIR` and `tests/discord-standin.py`.
-- The owner allowed commit and push for the launcher work. Only branch
-  `main`. The git history was rewritten once on purpose (dates and
-  trailers); never rewrite it again.
-- The safety check blocks `rm -rf $VAR`: use fresh folders instead.
+- Load the `antislop`, `antislop-ui` and `antislop-copywriting` skills
+  (mode DURING) before writing code, UI or docs. Comments say why.
+- Docs, `README.md`, `CLAUDE.md` and `.claude/memory/` change in the same
+  commit as the code. After editing `.claude/memory/`, copy it into
+  Claude Code's memory folder of the checkout (see Setup).
+- Never commit game files or anything made from them (`orig*`, `gen/`,
+  `build/`, `dist/`).
+- Commit and push go to `main` directly. Do not rewrite the history.
+- Product decisions (defaults, names, what a feature should do) are asked
+  as multiple-choice questions before building.
+- Players never need a command line: everything they do goes through the
+  launcher window.
+- Look at screenshots before calling visual work done. Patch changes are
+  tested on every game version at hand (on this PC only the German 1.51).
+- Test runs use `--user-dir` in a scratch folder, never the real data
+  folder; Discord only through `tests/discord-standin.py`.
+
+## Setup on the Windows PC
+
+The clone is `C:\Users\fthom\projects\ReSettlered`, with the German 1.51
+in `orig/` inside it. MSYS2's shell starts in its own home folder
+(`/home/fthom`, which is `C:\msys64\home\fthom`); Windows drives are
+`/c/`, `/d/`, so the clone is `/c/Users/fthom/projects/ReSettlered`.
+
+1. MSYS2 (`winget install MSYS2.MSYS2`), then in the **MSYS2 UCRT64**
+   shell from the Start menu (not "MSYS2 MSYS"):
+   ```
+   pacman -S --needed make diffutils git zip mingw-w64-ucrt-x86_64-gcc \
+       mingw-w64-ucrt-x86_64-sdl3 mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-python
+   echo 'cd /c/Users/fthom/projects/ReSettlered' >> ~/.bashrc   # start in the clone
+   git config --global core.autocrlf false
+   ```
+2. Bring the clone up to date; the repository is now `fthomys/ReSettlered2`
+   (GitHub forwards the old name, but set it once):
+   ```
+   cd /c/Users/fthom/projects/ReSettlered
+   git remote set-url origin git@github.com:fthomys/ReSettlered2.git
+   git pull
+   ```
+3. Build and start:
+   ```
+   make -j tcc                  # build/resettlered-tcc.exe, the player program
+   build/resettlered-tcc.exe    # opens the launcher window
+   make -j GAME=orig            # build/resettlered.exe, game code linked in (developer build)
+   ```
+4. Claude Code runs in PowerShell in the clone and builds through MSYS2:
+   ```
+   $env:MSYSTEM = "UCRT64"
+   C:\msys64\usr\bin\bash.exe -lc "cd /c/Users/fthom/projects/ReSettlered && make -j tcc"
+   ```
+5. Copy `.claude/memory/*` into Claude Code's memory folder for this
+   checkout (`%USERPROFILE%\.claude\projects\<checkout path with dashes>\memory\`),
+   and back again before committing changes to it.
+
+Where things are on Windows: the data folder is `%APPDATA%\ReSettlered2`
+(the copy of the game, `gen\`, the saved games under `s2_v151\SAVE`,
+`settings.ini`, `resettlered.log`); a folder `%APPDATA%\ReSettlered` from
+before the rename moves there on the first start. The installer puts the
+program into `%LOCALAPPDATA%\Programs\ReSettlered2`; an older install
+stays in `...\Programs\ReSettlered` and is updated in place.
+
+Tests on Windows: the headless commands of `CLAUDE.md` work in the UCRT64
+shell with `.exe` names; the launcher test needs
+`SDL_VIDEO_DRIVER=offscreen`; the Discord stand-in takes a pipe prefix
+(`S2R_DISCORD_DIR='\\.\pipe\s2r-test-'`). The English, GOG and DS copies
+are only on the Linux machine.
 
 ## State
 
-Pushed on `main`:
+Everything is pushed to `main`. The latest commits:
 
 | Commit | What |
 |---|---|
-| `7a23e78` | Native macOS ARM64 build |
-| `98e416a` | Launcher steps 1 and 2: `GameModule`, `fpreg`, `make tcc` builds `build/resettlered-tcc`, which compiles `gen/` and the patches with libtcc at start |
-| `a4dc208` | Launcher step 3: the recompiler in C (`recomp/`, Capstone 5.0.7 in `third_party/capstone`), byte for byte identical to `tools/recomp.py` for the German 1.51; the Makefile uses it, no venv needed for the build |
+| `92d430a` | The launcher window in the look of the game's menus: pages Karten, Einstellungen, Werkzeuge, error windows, map import into "Eigene", log level setting |
+| `9f99176` | Windows installer in German and English with pictures in the launcher's look; the launcher redraws at once after a click |
+| `cfc69f1` | Heap diagnostics: `patches/s2/heap.c` logs large heap requests at the detailed log level; the launcher copies `HEAP.LOG` into `resettlered.log` after a heap error |
+| `eff4a44` | Fix for custom resolutions on Windows (`video_custom_w/h` were declared without `RT_DATA` in `gen/funcs.h`); right-drag grabs the map (setting `drag_board`); diagonal right-drag no longer loses fractions |
+| `55edbf7` | Renamed to ReSettlered II: display name "ReSettlered II", files, folders and the repository "ReSettlered2", data folder moved automatically, Discord hover text in the game's language |
 
-The plan and the decisions are in `docs/launcher.md` (release ships the
-runtime, the recompiler, libtcc, launcher and patches, never game code;
-`S2.EXE` is translated on the player's machine; TinyCC; unsigned zips;
-Linux is the main target; own UI in C on SDL3; game files are copied
-into the data folder).
+What the program is and does: `README.md`; how the launcher, the
+packages and CI work and why: `docs/launcher.md` (steps 4 and 5); the
+TinyCC details for Windows: `docs/launcher.md` step 2.
 
-Tested on the Mac with the German 1.51 only: every test script passes
-with `build/resettlered-tcc`. TinyCC code runs about 2x slower than
-clang -O2 (3.4 ms per frame at 1080p, 4.5 ms at 4K), compiling `gen/`
-takes 0.2 s.
+## Check first on Windows
 
-## Next on Linux
+These were fixed or built on Linux and wait for a Windows run:
 
-Done on Linux (2026-12-05): the normal build with the C recompiler, and
-the TinyCC variant with every test script and a `--wav` run. TinyCC
-needed `lib/libtcc1.c` on x86-64 (`__floatundidf`, `__fixxfdi`); the
-constructors run as they are. `make recomp-check` reported identical
-for the German, English and GOG 1.51, so the Python recompiler, `make
-recomp-check` and the venv are gone; `tools/le.py` stays for
-`addrmap.py`.
+1. A custom resolution (2560x1440) with the player program. Both earlier
+   crashes (heap full; a screen fill of negative length) came from the
+   missing `RT_DATA`. If it still fails: Einstellungen, Log
+   "Ausführlich", play again, and read `resettlered.log` for the `heap:`
+   lines and the copied `HEAP.LOG`.
+2. Right-drag in a game: grabbing the map is the default with the
+   ReSettlered II improvements; "Rechts ziehen: Wie im Original" on the
+   ReSettlered II page gives the old direction, which in fullscreen
+   should now move evenly on diagonals.
+3. The installer from the CI (artifact of the latest run on `main`):
+   language picked from Windows, the dark pictures, installing over the
+   old ReSettlered install (old `ReSettlered.exe` and shortcuts go away),
+   the question about the data folder when uninstalling.
+4. The move of `%APPDATA%\ReSettlered` to `ReSettlered2` on the first
+   start of the new version.
+5. Discord: the hover text on the logo. The name above the status comes
+   from the application in Discord's developer portal and is renamed
+   there by hand.
+6. The launcher's settings page reacting at once.
 
-4. Done: `tools/pngtoc.c` replaces `pngtoc.py`; the build runs no Python.
-5. Step 4, the launcher:
-   - First-start wizard: SDL3 folder dialog for the game files and the
-     optional DS cartridge image. Done without the interface: version by
-     SHA-256 and the copy into the data folder (`--install`,
-     `runtime/install.c`).
-   - Done: recompiler and TinyCC in the same program. The translation
-     runs in a child process of the program (`--translate`), see
-     `docs/launcher.md` step 4 for why.
-   - Done: log file (`resettlered.log` in the data folder) and an error
-     window for fatal errors. The window was not looked at yet: run a
-     windowed build against a folder with a wrong `S2.EXE` to see it.
-   - Done: DS maps in C (`--ds-maps`, `runtime/dsmaps.c`).
-   - Done: the launcher window, stage 1 (`runtime/launcher.c`, `ui.c`):
-     first start, main page, the game as a child process; the page the
-     game drew is gone. Not tried: the system's dialogs and opening the
-     log (need a desktop), Windows and macOS.
-   - Done: the window in the look of the game's menus with the pages
-     Karten, Einstellungen and Werkzeuge, error windows with OK, the
-     original-or-ReSettlered II tick of the first start, map import into
-     "Eigene", the log setting (docs/launcher.md step 4).
-   - Done: the Windows installer in German and English with pictures in
-     the launcher's look (docs/launcher.md step 5).
-   - Open: the game heap at 2560x1440 (not reproducible on Linux; the
-     log at "detailed" and the copied `HEAP.LOG` from Windows should
-     tell); dragging the board with the right button (decided: on with
-     the ReSettlered II improvements) and diagonal right-drag in Windows
-     fullscreen; updates; translating the map editor `S2EDIT.EXE`
-     (planned after the updates); the unofficial patch (docs/roadmap.md).
-   - Configs, headers and patches embedded in the program.
-6. Step 5 is built: `.github/workflows/build.yml` and `tools/package.sh`
-   (AppImage, DMG, Windows installer and zip; nightly artifacts on
-   `main`, releases on tags `v*`). Open: try the DMG on the Mac and the
-   installer on Windows, where the TinyCC program has never run.
-7. Owner's wishes after trying the launcher page: no command line for
-   players ever, a more comprehensive launcher (DS ROM import and the
-   rest), probably a standalone launcher window instead of the page in
-   the game (no music there). Recommended: one program, the launcher
-   window first, the game as its child process, the launcher acting on
-   the game's exit codes like `SIEDLER2.EXE` did (2 intro, 3 probably
-   the credits video). The owner approved all of it (2026-12-05); the
-   plan is in `docs/launcher.md`, Decisions.
-   Stage 1 is done, see step 4 in `docs/launcher.md`. The owner also
-   asked whether the Makefile needs a rework: yes, together with the
-   packages: `make` without `GAME` should build the player program and
-   the build with linked-in `gen/` become a developer target.
-8. Game errors now unwind into the game's own handlers (config `setjmp`,
-   docs/game-notes.md "Errors and exit codes"). The launcher window
-   starts the game again on exit 2 and 3 and shows the game's error
-   lines after an outer-loop error. Open: `--install` should copy `VIDEO`
-   once there is a Smacker player.
+## Next, in this order
 
-Also not yet tried: the TinyCC variant on Windows (PE: `tcc_add_symbol`
-through imports, the constructor table may differ), fullscreen on the
-Mac, the real Discord client on the Mac, the English and GOG builds on
-the Mac.
+1. Whatever the checks above turn up.
+2. Updates in the launcher with channels (releases, nightly). Artifacts
+   of Actions need a login to download, so the CI should keep a rolling
+   pre-release (tag `nightly`) the launcher can read through the GitHub
+   API. Per system: run the new installer silently on Windows, replace
+   the AppImage on Linux, the app on macOS.
+3. Translating the map editor `S2EDIT.EXE` too, started from the
+   launcher's Werkzeuge page.
+4. The Smacker videos (intro, credits) with a player, and `--install`
+   copying `VIDEO`.
+5. Makefile: `make` without `GAME` builds the player program; the build
+   with linked-in `gen/` becomes a developer target.
+6. Making the community's unofficial patch work.
+7. Trying the DMG on the Mac.
+8. More for the launcher: listing and removing imported maps, the saved
+   games (open, back up), an about page with the licenses.
+
+## Pitfalls
+
+- TinyCC on Windows reaches the runtime's variables only through
+  `__declspec(dllimport)` (`RT_DATA` in `runtime/cpu.h`). A variable that
+  game code or a patch uses needs it in every declaration, including
+  ones the recompiler writes. A missing one can link without a word and
+  then read the import entry's address instead of the value.
+- The game holds its own pointer still while the right button is down;
+  code that follows the mouse during a right-drag uses
+  `input_host_pointer`.
+- The map chooser's buttons are narrow: its section stays "ReSettlered".
+- `tests/scripts/settings-pages.txt` clicks by position; a new row on a
+  ReSettlered II page moves the buttons below it.
+- MSYS2's git sees CRLF checkouts as changed files, which gives the
+  program a `+` revision and translates `S2.EXE` at every start: keep
+  `core.autocrlf` false.
