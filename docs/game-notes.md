@@ -32,9 +32,43 @@ patches use are in `patches/s2/v151_de/addr.h` and `v151_en/addr.h`.
 | 0x616d31 | Heap size in bytes, as `HEAP_MAX_SIZE` gave it |
 
 The game sizes its heap from the `HEAP_MAX_SIZE=` command line argument
-(default 11 MB). Screen buffers come out of that heap. Running out throws a
-C++ exception into a `catch` in `main`, which the runtime cannot unwind
-into yet, so the runtime passes a heap for 3840x2160.
+(default 11 MB). Screen buffers come out of that heap. Running out throws
+into the outer main loop's handler (see below), which ends the game, so
+the runtime passes a heap for 3840x2160.
+
+## Errors and exit codes
+
+The game handles errors with Watcom's `setjmp` (0x491092) and `longjmp`
+(0x4910c7). A handler records itself in a chain at 0x616d4c with a
+`setjmp` buffer; 0x493570 throws to the innermost one and ends in
+`longjmp`, which sets ESP back and returns behind the `setjmp` call.
+There are two handlers:
+
+| `setjmp` call | Lands at | What the handler does |
+|---|---|---|
+| 0x4100b7, the outer main loop | 0x4100bc | prints "OUTER MAIN LOOP ERROR: <message>!" and returns from the loop, so the game ends |
+| 0x446641 | 0x446646 | shows a message window in the game and carries on |
+
+A missing file is such an error: "CRITICAL ERROR: FILE::RESET: <path>!",
+then the throw. The recompiled code resumes behind those calls (config
+`setjmp`, `CALLR`, `rt_ret_mismatch`); before that, the `longjmp` ended
+the program with "guest stack out of sync".
+
+`main` returns what the outer main loop returns, and the C library passes
+it to DOS as the exit code: 1 when the player quits and after an error, 2
+when the main menu's "Intro" was chosen, 3 in a third case, probably
+after a won campaign. `SIEDLER2.EXE`, the small DOS program `START.BAT`
+runs, starts `S2.EXE` and acts on that code: it plays `VIDEO\INTRO.SMK`
+(or `CREDITS.SMK`) with `SMACKPLY.EXE` from the CD or the game folder and
+starts `S2.EXE` again. ReSettlered has no video player yet, so "Intro"
+ends the program.
+
+The German and the English (UK) installation leave the intro and the
+credits picture `GFX\PICS2\CREDIT00.LBM` on the CD, which the game finds
+through `SOURCE_PATH=D:\S2\` in `SETUP.INI`. GOG's folder has both. Without
+the picture "Credits" threw into the outer handler and ended the game;
+`patches/s2/cdfiles.c` lets the options page's picture (`SETUP013.LBM`)
+stand in for it.
 
 ## Screen modes and the resolution menu
 

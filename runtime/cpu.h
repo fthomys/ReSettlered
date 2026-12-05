@@ -140,6 +140,15 @@ static inline void SHADOW_PUSH(uint32_t r) {
 #define CALLI(target, ret, site) do { uint32_t _t = (target); PUSH32(ret); SHADOW_PUSH(ret); rt_call(_t); \
     rt_shadow_top--; \
     if (__builtin_expect(cpu.last_ret != (uint32_t)(ret), 0) && rt_ret_mismatch(ret, site)) return; } while (0)
+/* The same in a function that calls the game's setjmp: `resume` jumps to
+ * the place behind that call when the game's longjmp lands there. */
+#define CALLR(fn, ret, site, resume) do { PUSH32(ret); SHADOW_PUSH(ret); fn(); rt_shadow_top--; \
+    if (__builtin_expect(cpu.last_ret != (uint32_t)(ret), 0)) { resume \
+        if (rt_ret_mismatch(ret, site)) return; } } while (0)
+#define CALLIR(target, ret, site, resume) do { uint32_t _t = (target); PUSH32(ret); \
+    SHADOW_PUSH(ret); rt_call(_t); rt_shadow_top--; \
+    if (__builtin_expect(cpu.last_ret != (uint32_t)(ret), 0)) { resume \
+        if (rt_ret_mismatch(ret, site)) return; } } while (0)
 #define RET(n) do { cpu.last_ret = RD(ESP); ESP += 4 + (n); return; } while (0)
 
 /* flags <-> eflags */

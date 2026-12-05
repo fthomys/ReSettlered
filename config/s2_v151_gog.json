@@ -14,7 +14,9 @@
     }
   ],
   "noreturn": [],
+  "setjmp": "0x490ba2",
   "notes": {
+    "setjmp": "Watcom's setjmp for the game's error handling, as in s2_v151.json (mapped with tools/addrmap.py).",
     "mouse_xy": "int16 x, y of the game pointer (mouse object 0x617777 + 0x16); the game moves it 1 pixel per mickey from the int 33h handler SI/DI",
     "runtime_imm": "0x49080c maps the VESA mode to the screen size. Its mode 0x107 entry (1280x1024: mov ecx,0x500 / push 0x400), which the game never offers, reads the size from the runtime instead; patches/s2/resolution.c puts modern sizes into the resolution menu on top of it.",
     "relocate": "The landscape renderer (object 3, 0x4d0000) fills one 32-byte record per screen line at 0x630084 (mov edi, 0x630084), room for 768 lines. Moved as one block to a 6x copy (4608 lines) so taller resolutions do not overwrite the variables behind it.",

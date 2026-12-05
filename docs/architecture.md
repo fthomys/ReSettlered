@@ -285,6 +285,7 @@ The patches:
 | `camera.c`, `keys.c` | Keyboard scrolling and middle-button dragging; `keys.c` owns the game window's key handler |
 | `speed.c` | Game speed |
 | `seafaring.c` | Harbours and ships in free games: ship pictures always, the shipyard's button on maps with harbour sites, generated harbour sites when switched on |
+| `cdfiles.c` | A picture of the game's own for the credits picture the German and English (UK) versions leave on the CD |
 | `launcher.c` | The launcher page in place of the first main menu when the launcher build plays its copy: Spielen, Einstellungen, DS maps, another game folder, the log |
 | `maps.c` | The map chooser's "ReSettlered" section, listing `maps/`, and "Siedler DS", listing the maps `--ds-maps` (`runtime/dsmaps.c`) put into the data folder |
 | `discord.c` | What the Discord status says: main menu, or kind of game, map title and start time; switched on the ReSettlered page |
@@ -303,6 +304,7 @@ One file per supported executable, matched by sha256.
 | `mouse_xy` | Address of the game's pointer position |
 | `runtime_imm` | Instruction address → runtime variable for its immediate |
 | `relocate` | Tables moved to a larger object |
+| `setjmp` | The game's `setjmp`. Each call to it is a place the game's `longjmp` lands on (its error handling): the function that makes the call checks after each of its own calls whether the return is one of those places (`CALLR`, `CALLIR`), and `rt_ret_mismatch` unwinds to them like to an active call (`resume` in `game_module`) |
 | `fixes` | Bytes of the game swapped before the analysis (`addr`, `old`, `new`, `why`), for bugs DOS forgave; the recompiler stops if the image does not hold `old` there |
 | `patches` | Directory of C fixes for this executable |
 | `music_drivers` | Miles FM drivers to recompile from `DRIVERS/` |

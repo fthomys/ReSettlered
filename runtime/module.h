@@ -26,6 +26,10 @@ typedef struct GameModule {
     unsigned func_count;
     const RmDriver *const *drivers;
     unsigned driver_count;
+    /* The return addresses of the calls to the game's setjmp, where its
+     * longjmp lands (config "setjmp", rt_ret_mismatch) */
+    const uint32_t *resume;
+    unsigned resume_count;
 } GameModule;
 
 extern const GameModule game_module;

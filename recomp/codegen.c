@@ -425,6 +425,7 @@ typedef struct {
     char **out;
     size_t nout, capout;
     const char *err;            /* NotImplementedError */
+    char *resume;               /* the function's setjmp resume check, "" if none */
 } Em;
 
 #define NOTIMPL(e, msg) do { (e)->err = (msg); return; } while (0)
@@ -1514,10 +1515,17 @@ H(call)
         emit(e, af("if (cpu.sbase[SEG_DS]) rt_ds_warning(0x%xu);", ins->addr));
     if (op->kind == OP_IMM) {
         uint32_t t = op->imm;
+        if (e->resume[0] && map_has(&e->prog->entries, t))
+            return emit(e, af("CALLR(%s, 0x%xu, 0x%xu, %s);", fn(e, t), ret, ins->addr, e->resume));
         if (map_has(&e->prog->entries, t))
             return emit(e, af("CALL(%s, 0x%xu, 0x%xu);", fn(e, t), ret, ins->addr));
+        if (e->resume[0])
+            return emit(e, af("CALLIR(0x%xu, 0x%xu, 0x%xu, %s);", t, ret, ins->addr, e->resume));
         return emit(e, af("CALLI(0x%xu, 0x%xu, 0x%xu);", t, ret, ins->addr));
     }
+    if (e->resume[0])
+        return emit(e, af("CALLIR(%s, 0x%xu, 0x%xu, %s);", rd(e, op, ins, 4), ret, ins->addr,
+                          e->resume));
     emit(e, af("CALLI(%s, 0x%xu, 0x%xu);", rd(e, op, ins, 4), ret, ins->addr));
 }
 
@@ -1807,6 +1815,20 @@ char *prog_generate(Program *p, uint32_t entry, int *unimpl)
     e->pushp = p->mode16 ? "RPUSH" : "PUSH";
     e->popp = p->mode16 ? "RPOP" : "POP";
     map_clear(&b->labels);
+    /* The game's longjmp lands behind a call to setjmp, in a function whose
+     * frame is still active. The runtime unwinds the calls above it
+     * (rt_ret_mismatch), and every call in that function checks whether
+     * the return it sees is such a landing place. */
+    Buf resume = {0};
+    for (size_t k = 0; p->setjmp_fn && k < b->n; k++) {
+        const Insn *ins = map_get(p->insns, b->addrs[k]);
+        if (strcmp(ins->mn, "call") || ins->ops[0].kind != OP_IMM || ins->ops[0].imm != p->setjmp_fn)
+            continue;
+        buf_addf(&resume, "if (cpu.last_ret == 0x%xu) goto L_%08x; ", INSN_END(ins), INSN_END(ins));
+        SET_ADD(&b->labels, INSN_END(ins));
+    }
+    e->resume = resume.len ? af("{ %.*s}", (int)resume.len, resume.s) : astrdup("");
+    buf_free(&resume);
     char ***outs = xmalloc((b->n + 1) * sizeof *outs);
     size_t *nouts = xmalloc((b->n + 1) * sizeof *nouts);
     for (size_t k = 0; k < b->n; k++) {

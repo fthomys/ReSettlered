@@ -29,6 +29,8 @@ The repository holds no game files. You need your own copy.
 | Maps from Die Siedler DS | works; `--ds-maps` takes them from your own cartridge image, the chooser lists them under "Siedler DS" |
 | Launcher (`make tcc`): copies your game in, translates `S2.EXE` itself, first page in the game's look | works on Linux; the file and folder dialogs are not tested yet, no packages yet |
 | Mods (C code that replaces or wraps game functions) | works, see [mods/README.md](mods/README.md) |
+| Credits | work; without the CD the German and English (UK) versions show them on the options page's picture |
+| Intro video (`VIDEO\INTRO.SMK`) | not played yet; "Intro" ends the program, as there is no player for Smacker videos |
 | Map editor (S2EDIT.EXE) | not supported |
 | Linux | tested |
 | Windows 11 (x86-64, built with MSYS2) | tested with the German 1.51 |

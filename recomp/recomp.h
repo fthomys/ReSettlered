@@ -211,6 +211,7 @@ typedef struct {
     Map *tables;
     Map retlive;                /* entry -> flag mask, stored as value + 1 */
     Map bodies;
+    uint32_t setjmp_fn;         /* the game's setjmp, 0 if none (config "setjmp") */
 } Program;
 
 void prog_init(Program *p, Analyzer *an, const uint32_t *noreturn, size_t nnoreturn, bool mode16,

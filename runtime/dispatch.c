@@ -104,6 +104,15 @@ int rt_ret_mismatch(uint32_t expected, uint32_t site)
         for (uint32_t i = rt_shadow_top; i-- > 0;)
             if (rt_shadow[i] == got)
                 return 1;
+        /* The game's longjmp, from its error handling: the place behind a
+         * setjmp call. The function that made that call checks for it
+         * after each of its calls (CALLR), so unwinding to it works the
+         * same way. */
+        for (unsigned i = 0; i < game->resume_count; i++)
+            if (game->resume[i] == got) {
+                DEBUG("longjmp from the call at %#x to %#x", site, got);
+                return 1;
+            }
         /* retf/ret into a vector's previous handler (interrupt chaining) */
         if (got >= MAGIC_BASE && got < MAGIC_END) {
             magic_call(got);

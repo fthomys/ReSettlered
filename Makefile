@@ -233,4 +233,4 @@ clean:
 distclean: clean
 	rm -rf $(GEN)
 
--include $(RC_OBJS:.o=.d) $(RT_OBJS:.o=.d) $(OPL_OBJ:.o=.d) $(GEN_OBJS:.o=.d) $(PATCH_OBJS:.o=.d) $(MOD_OBJS:.o=.d)
+-include $(RC_OBJS:.o=.d) $(RT_OBJS:.o=.d) $(TCC_OBJS:.o=.d) $(OPL_OBJ:.o=.d) $(GEN_OBJS:.o=.d) $(PATCH_OBJS:.o=.d) $(MOD_OBJS:.o=.d)

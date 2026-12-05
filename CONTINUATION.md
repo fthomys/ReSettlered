@@ -75,6 +75,17 @@ recomp-check` and the venv are gone; `tools/le.py` stays for
    - Configs, headers and patches embedded in the program.
 6. Step 5: `.app` zip, AppImage with `.desktop`, Windows zip, GitHub
    Actions without game files.
+7. Owner's wishes after trying the launcher page: no command line for
+   players ever, a more comprehensive launcher (DS ROM import and the
+   rest), probably a standalone launcher window instead of the page in
+   the game (no music there). Recommended: one program, the launcher
+   window first, the game as its child process, the launcher acting on
+   the game's exit codes like `SIEDLER2.EXE` did (2 intro, 3 probably
+   the credits video). Waiting for the owner's go.
+8. Game errors now unwind into the game's own handlers (config `setjmp`,
+   docs/game-notes.md "Errors and exit codes"). Open: "Intro" (exit 2)
+   restarts nothing yet, the game's error message after an outer-loop
+   error is only in the log, and `--install` should copy `VIDEO`.
 
 Also not yet tried: the TinyCC variant on Windows (PE: `tcc_add_symbol`
 through imports, the constructor table may differ), fullscreen on the

@@ -14,6 +14,7 @@
     }
   ],
   "noreturn": [],
+  "setjmp": "0x491092",
   "fixes": [
     {
       "addr": "0x4666c2",
@@ -23,6 +24,7 @@
     }
   ],
   "notes": {
+    "setjmp": "Watcom's setjmp, used by the game's error handling: the outer main loop (call at 0x4100b7) and one more place (0x446641) register a handler, and a critical error, such as a missing file, longjmps back there; the outer main loop then prints 'OUTER MAIN LOOP ERROR' and carries on. The recompiled code resumes behind those calls (CALLR, rt_ret_mismatch).",
     "0x4a9064": "float formatting helper passed as pointer (mov edx, imm); its call tree falls into a powers-of-ten table",
     "mouse_xy": "int16 x, y of the game pointer (mouse object 0x61784f + 0x16); the game moves it 1 pixel per mickey from the int 33h handler SI/DI",
     "runtime_imm": "0x490cfc maps the VESA mode to the screen size. Its mode 0x107 entry (1280x1024: mov ecx,0x500 / push 0x400), which the game never offers, reads the size from the runtime instead; patches/s2/resolution.c puts modern sizes into the resolution menu on top of it.",

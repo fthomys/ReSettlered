@@ -325,6 +325,10 @@ void recomp_run(const char *game_dir, const char *out_dir, const char *config_di
 
     Program prog;
     prog_init(&prog, &an, noreturn.v, noreturn.n, false, "f_");
+    const Json *sj = json_get(cfg, "setjmp");
+    prog.setjmp_fn = sj ? (uint32_t)json_int(sj) : 0;
+    if (prog.setjmp_fn && !map_has(&prog.entries, prog.setjmp_fn))
+        rc_fatal("setjmp 0x%x is not a function the analysis found", prog.setjmp_fn);
     const Json *ri = json_get(cfg, "runtime_imm");
     for (size_t i = 0; ri && i < ri->n; i++) {
         char *end;
@@ -513,6 +517,19 @@ void recomp_run(const char *game_dir, const char *out_dir, const char *config_di
     buf_add(&b, "\n};");
     c_list(&b, "save_from", json_get(ud, "save_from"));
     c_list(&b, "user_files", json_get(ud, "files"));
+    /* where the game's longjmp may land: behind each call to setjmp */
+    size_t nresume = 0;
+    buf_add(&b, "\n\nstatic const uint32_t resume_points[] = {");
+    uint32_t *all = map_sorted_keys(&an.insns, &(size_t){0});
+    for (size_t i = 0, n = an.insns.n; prog.setjmp_fn && i < n; i++) {
+        const Insn *ins = map_get(&an.insns, all[i]);
+        if (!strcmp(ins->mn, "call") && ins->ops[0].kind == OP_IMM && ins->ops[0].imm == prog.setjmp_fn) {
+            buf_addf(&b, " 0x%xu,", INSN_END(ins));
+            nresume++;
+        }
+    }
+    free(all);
+    buf_add(&b, " 0 };");
     buf_addf(&b, "\n\nconst GameModule game_module = {"
                  "\n    .sha256 = \"%s\","
                  "\n    .exe_fnv = 0x%llxull,"
@@ -536,8 +553,10 @@ void recomp_run(const char *game_dir, const char *out_dir, const char *config_di
                  "\n    .func_count = %zu,"
                  "\n    .drivers = rm_drivers,"
                  "\n    .driver_count = %zu,"
+                 "\n    .resume = resume_points,"
+                 "\n    .resume_count = %zu,"
                  "\n};\n",
-             nfuncs, ndrv);
+             nfuncs, ndrv, nresume);
     write_text(out_dir, "image.c", &b);
     buf_free(&b);
     free(objs);
