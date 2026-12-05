@@ -80,8 +80,9 @@ What is open, roughly in the order the owner asked for it.
   named pipe `\\.\pipe\discord-ipc-N`; the real Discord accepted the
   handshake there. Next: statistics that change during play. Not the
   speed.
-- **Logo and icon**: done. Our own logo, a gold blackletter R in the
-  style of the game's title (the owner asked for that lettering; the
+- **Logo and icon**: done. Our own logo, a gold blackletter R with a
+  Roman II (the owner chose the II low at the right) in the style of the
+  game's title (the owner asked for that lettering; the
   game's own belongs to Blue Byte), drawn by `tools/logo.py` in
   UnifrakturCook (OFL). It is the window and task bar icon, built into the
   program, and Discord's picture once uploaded as the art asset "logo". On

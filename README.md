@@ -452,7 +452,7 @@ were made that way. The steps are in
 | `third_party/alegreyasans` | Alegreya Sans, the launcher window's text (Google Fonts, commit 3fc01a2) | SIL Open Font License 1.1 |
 | `third_party/stb` | stb_truetype 1.28, renders the launcher window's fonts (commit 6b5799b) | public domain (or MIT) |
 
-The logo in `assets/` (a gold blackletter R, drawn by `tools/logo.py`) is
+The logo in `assets/` (a gold blackletter R with a Roman II, drawn by `tools/logo.py`) is
 the project's own and under its license; it takes the style of the
 game's title lettering, not the lettering itself.
 

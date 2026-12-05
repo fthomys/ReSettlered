@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Draw the ReSettlered II logo: a gold blackletter R.
+"""Draw the ReSettlered II logo: a gold blackletter R with a Roman II.
 
     tools/logo.py [--font FONT.ttf] [--out assets]
 
 The R takes after the lettering of the game's title, gold from light at
 the top to deep orange at the bottom, with a dark brown outline and a
 drop shadow, drawn in UnifrakturCook (third_party/unifrakturcook, SIL Open
-Font License). The game's own lettering belongs to Blue Byte, so the logo
-only takes its style.
+Font License). A smaller II in Alegreya Sans Bold sits low at its right,
+under the leg, inside the same outline. The game's own lettering belongs
+to Blue Byte, so the logo only takes its style.
 
 Writes logo.png (1024 pixels, for Discord), icon-<size>.png for the
 window icon, which the build puts into the program, and the same pictures
@@ -56,18 +57,30 @@ def gradient(size, top, bottom):
     return col.resize((size, size))
 
 
+def fitted(path, text, height):
+    """the font at the size whose ink of `text` is `height` high, and the ink's box"""
+    font = ImageFont.truetype(str(path), 100)
+    left, top, right, bottom = font.getbbox(text)
+    font = ImageFont.truetype(str(path), round(100 * height / (bottom - top)))
+    return font, font.getbbox(text)
+
+
 def draw(font_path, size):
     n = 4 * size
-    height = 0.86 * n           # the R's ink, leaving room for outline and shadow
-    font = ImageFont.truetype(str(font_path), 100)
-    left, top, right, bottom = font.getbbox("R")
-    font = ImageFont.truetype(str(font_path), round(100 * height / (bottom - top)))
-    left, top, right, bottom = font.getbbox("R")
-    org = (n / 2 - (left + right) / 2, n / 2 - (top + bottom) / 2)
+    height = 0.74 * n           # the R's ink, leaving room for the II, outline and shadow
+    r_font, r_box = fitted(font_path, "R", height)
+    ii_font, ii_box = fitted(NUMERAL_FONT, "II", 0.34 * n)
+    # the R at the upper left, the II low at the right under its leg; the
+    # II in plain capitals, since the blackletter's I reads as J
+    r_org = (0.03 * n - r_box[0], 0.04 * n - r_box[1])
+    ii_org = (0.95 * n - ii_box[2], 0.93 * n - ii_box[3])
+    top, bottom = r_org[1] + r_box[1], ii_org[1] + ii_box[3]
 
     def mask(stroke):
         m = Image.new("L", (n, n), 0)
-        ImageDraw.Draw(m).text(org, "R", font=font, fill=255, stroke_width=stroke, stroke_fill=255)
+        pen = ImageDraw.Draw(m)
+        pen.text(r_org, "R", font=r_font, fill=255, stroke_width=stroke, stroke_fill=255)
+        pen.text(ii_org, "II", font=ii_font, fill=255, stroke_width=stroke, stroke_fill=255)
         return m
 
     glyph, outline = mask(0), mask(max(1, round(height / 40)))
@@ -76,7 +89,7 @@ def draw(font_path, size):
     shadow = ImageChops.offset(outline, off, off).filter(ImageFilter.GaussianBlur(height / 70))
     img.paste(Image.new("RGBA", (n, n), SHADOW), (0, 0), shadow)
     img.paste(Image.new("RGBA", (n, n), OUTLINE), (0, 0), outline)
-    img.paste(gradient(n, org[1] + top, org[1] + bottom), (0, 0), glyph)
+    img.paste(gradient(n, top, bottom), (0, 0), glyph)
     # a thin light edge at the upper left of each stroke, like the game's lettering
     k = max(1, round(height / 110))
     edge = ImageChops.subtract(glyph, ImageChops.offset(glyph, k, k))
