@@ -81,7 +81,8 @@ recomp-check` and the venv are gone; `tools/le.py` stays for
    the game (no music there). Recommended: one program, the launcher
    window first, the game as its child process, the launcher acting on
    the game's exit codes like `SIEDLER2.EXE` did (2 intro, 3 probably
-   the credits video). Waiting for the owner's go.
+   the credits video). The owner approved all of it (2026-12-05); the
+   plan is in `docs/launcher.md`, Decisions.
 8. Game errors now unwind into the game's own handlers (config `setjmp`,
    docs/game-notes.md "Errors and exit codes"). Open: "Intro" (exit 2)
    restarts nothing yet, the game's error message after an outer-loop

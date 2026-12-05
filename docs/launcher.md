@@ -49,6 +49,26 @@ ours, with the DS cartridge in the place of the DLC.
   `peek.py` and `logo.py` stay as developer tools.
 - **Own interface in C on SDL3**, no C++ and no large UI library. SDL3
   has native file and folder dialogs.
+- **A launcher window of its own** (owner, 2026-12-05, after trying the
+  page the game drew): one program, `ReSettlered`, that opens the
+  launcher first and starts the game as its child process when the
+  player presses Spielen; afterwards the launcher is back. Players never
+  need the command line. No music in the launcher. It replaces the
+  launcher page in the game (`patches/s2/launcher.c`), whose limits were
+  the game's menu music, no first start (no game files yet), one-line
+  texts in 640x480 and a restart for another game folder. Contents:
+  first start (welcome, game folder, check and copy with progress,
+  optional Die Siedler DS image, translation with progress), main window
+  (Spielen; the game found, with "change folder"; Siedler DS maps with
+  their count and import; settings, including those that need a
+  restart such as music, start resolution, fullscreen; the last error
+  and the log), and after the game: the game's message when it ended
+  with an error, a new start on exit code 2 (intro) and 3, as
+  `SIEDLER2.EXE` did, the video itself once there is a Smacker player.
+  Look: the game's background pictures behind it once the game files are
+  there, the ReSettlered logo, a dark plain background before that, a
+  free font that comes with the program. Built in stages, each
+  committed: window, font and first start; main window; settings.
 - **Unsigned zips.** macOS asks once (right click, Open); no Apple
   developer account.
 - **Mac first**, because development runs on one now; Linux is the main
