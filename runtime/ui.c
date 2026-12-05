@@ -315,8 +315,11 @@ bool ui_open(const char *title)
     float cs = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
     if (cs <= 0)
         cs = 1;
-    window = SDL_CreateWindow(title, (int)(UI_W * cs), (int)(UI_H * cs),
-                              SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
+    SDL_WindowFlags flags = SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN;
+#ifdef __ANDROID__
+    android_window_flags(&flags);
+#endif
+    window = SDL_CreateWindow(title, (int)(UI_W * cs), (int)(UI_H * cs), flags);
     if (!window) {
         WARN("SDL_CreateWindow: %s", SDL_GetError());
         return false;
@@ -432,6 +435,8 @@ void ui_event(const SDL_Event *e)
         break;
     case SDL_EVENT_KEY_DOWN: {
         SDL_Keycode k = e->key.key;
+        if (k == SDLK_AC_BACK)
+            k = SDLK_ESCAPE;        /* Android's back button */
         if (k == SDLK_TAB && last_nbuttons > 0) {
             bool back = e->key.mod & SDL_KMOD_SHIFT;
             if (!show_focus && focus >= 0)

@@ -32,6 +32,11 @@ int launcher_run(int argc, char **argv)
     return -1;
 }
 
+const char *launcher_gen_dir(void)
+{
+    return NULL;
+}
+
 const GameModule *module_load(const char *gen_dir)
 {
     (void)gen_dir;

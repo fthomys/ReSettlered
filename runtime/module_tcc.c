@@ -11,6 +11,7 @@
  * on every system. */
 #include <dirent.h>
 #include <math.h>
+#include <setjmp.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -123,6 +124,35 @@ bool module_translated(const char *game, const char *gen_dir)
  * started again with --translate. A crash there ends only that process.
  * The sources stay in the data folder until S2.EXE or the program
  * changes. The launcher window calls this on a thread of its own. */
+#ifdef __ANDROID__
+/* An app cannot start itself as a second process, so on Android the
+ * recompiler runs on the caller's thread and leaves its memory behind. Its
+ * fatal errors come back here instead of ending the app. */
+static jmp_buf translate_failed;
+static char translate_msg[1024];
+
+static void rc_fatal_to_translate(const char *msg)
+{
+    snprintf(translate_msg, sizeof translate_msg, "%s", msg);
+    longjmp(translate_failed, 1);
+}
+
+static bool translate_here(const char *game, const char *gen_dir, char *err, size_t errsz)
+{
+    char config[1024];
+    snprintf(config, sizeof config, "%stcc/config", platform_base_dir());
+    void (*before)(const char *) = rc_fatal_handler;
+    rc_fatal_handler = rc_fatal_to_translate;
+    bool ok = !setjmp(translate_failed);
+    if (ok)
+        recomp_run(game, gen_dir, config);
+    else
+        snprintf(err, errsz, "translating the S2.EXE in %s failed: %s", game, translate_msg);
+    rc_fatal_handler = before;
+    return ok;
+}
+#endif
+
 bool module_translate(const char *game, const char *gen_dir, char *err, size_t errsz)
 {
     char stamp_path[2048], stamp[256];
@@ -130,6 +160,10 @@ bool module_translate(const char *game, const char *gen_dir, char *err, size_t e
     remove(stamp_path);
     source_stamp(game, stamp, sizeof stamp);
     uint64_t t0 = host_time_us();
+#ifdef __ANDROID__
+    if (!translate_here(game, gen_dir, err, errsz))
+        return false;
+#else
     const char *args[] = {self, "--translate", game, gen_dir, NULL};
     SDL_PropertiesID props = SDL_CreateProperties();
     SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void *)args);
@@ -157,6 +191,7 @@ bool module_translate(const char *game, const char *gen_dir, char *err, size_t e
     SDL_free(out);
     if (code != 0)
         return false;
+#endif
     FILE *f = fopen(stamp_path, "wb");
     if (f) {
         fputs(stamp, f);
@@ -243,6 +278,10 @@ const GameModule *module_load(const char *gen_dir)
     }
     /* TinyCC's ARM64 assembler has no .incbin; the image comes from the file */
     tcc_define_symbol(s, "S2R_IMAGE_FILE", "1");
+#ifdef __ANDROID__
+    /* for cpu.h: the runtime keeps the x87 registers as double here */
+    tcc_define_symbol(s, "__ANDROID__", "1");
+#endif
 
     /* generated sources: files.mk names them with the path make used */
     for (char *tok = strtok(srcs, " "); tok; tok = strtok(NULL, " ")) {
@@ -273,6 +312,13 @@ const GameModule *module_load(const char *gen_dir)
      * long double to 64-bit integer, so TinyCC calls helpers for them
      * (__floatundidf, __fixxfdi); ARM64 converts in hardware */
     snprintf(path, sizeof path, "%s/lib/libtcc1.c", base);
+    add_file(s, path);
+#endif
+#if defined(__aarch64__) && !defined(__APPLE__)
+    /* Linux and Android on ARM64 give long double 128 bits, which the
+     * hardware lacks; TinyCC calls its helpers for them (__extenddftf2,
+     * __getf2). On macOS long double is a double. */
+    snprintf(path, sizeof path, "%s/lib/lib-arm64.c", base);
     add_file(s, path);
 #endif
 #ifdef _WIN32

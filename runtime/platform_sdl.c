@@ -60,6 +60,19 @@ void platform_set_icon(SDL_Window *w)
     SDL_DestroySurface(icon);
 }
 
+/* A phone app in the background holds the game still. SDL reports this
+ * to watchers at once, from the system's thread; through the event queue
+ * it would come only once the app is back. */
+static bool SDLCALL app_events(void *data, SDL_Event *e)
+{
+    (void)data;
+    if (e->type == SDL_EVENT_WILL_ENTER_BACKGROUND)
+        rt_pause(true);
+    else if (e->type == SDL_EVENT_DID_ENTER_FOREGROUND)
+        rt_pause(false);
+    return true;
+}
+
 void platform_init(void)
 {
     frame_lock = SDL_CreateMutex();
@@ -85,6 +98,12 @@ void platform_init(void)
      * up to the screen; the desktop size below is then in pixels too. */
     flags |= SDL_WINDOW_HIGH_PIXEL_DENSITY;
 #endif
+#ifdef __ANDROID__
+    android_window_flags(&flags);
+    /* touch.c makes the mouse of the fingers; the launcher window keeps
+     * SDL's, where a tap is all it needs */
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+#endif
     window = SDL_CreateWindow("Die Siedler II - ReSettlered II", 1280, 960, flags);
     if (!window)
         fatal("SDL_CreateWindow: %s", SDL_GetError());
@@ -94,6 +113,7 @@ void platform_init(void)
         fatal("SDL_CreateRenderer: %s", SDL_GetError());
     SDL_SetRenderVSync(renderer, 1);
     SDL_HideCursor();               /* the game draws its own pointer */
+    SDL_AddEventWatch(app_events, NULL);
     const SDL_DisplayMode *dm = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay());
     if (dm) {
         desktop_w = dm->w;
@@ -123,6 +143,9 @@ void platform_set_fullscreen(bool on)
 
 const char *platform_base_dir(void)
 {
+#ifdef __ANDROID__
+    return android_base_dir();
+#endif
     const char *base = SDL_GetBasePath();
     return base ? base : "./";
 }
@@ -180,6 +203,7 @@ static int pc_scancode(SDL_Scancode s)
     switch (s) {
     case SDL_SCANCODE_RETURN: return 0x1C;
     case SDL_SCANCODE_ESCAPE: return 0x01;
+    case SDL_SCANCODE_AC_BACK: return 0x01;     /* Android's back button */
     case SDL_SCANCODE_BACKSPACE: return 0x0E;
     case SDL_SCANCODE_TAB: return 0x0F;
     case SDL_SCANCODE_SPACE: return 0x39;
@@ -430,6 +454,9 @@ void platform_run(void)
         if (!run_script(t) || (opt_quit_after > 0 && t >= opt_quit_after))
             return;
         SDL_Event ev;
+#ifdef __ANDROID__
+        touch_poll();
+#endif
         while (SDL_PollEvent(&ev)) {
             SDL_ConvertEventToRenderCoordinates(renderer, &ev);
             switch (ev.type) {
@@ -455,6 +482,14 @@ void platform_run(void)
                     input_push_key(sc, ev.type == SDL_EVENT_KEY_DOWN);
                 break;
             }
+#ifdef __ANDROID__
+            case SDL_EVENT_FINGER_DOWN:
+            case SDL_EVENT_FINGER_MOTION:
+            case SDL_EVENT_FINGER_UP:
+            case SDL_EVENT_FINGER_CANCELED:
+                touch_event(&ev);
+                break;
+#endif
             case SDL_EVENT_MOUSE_WHEEL: {
                 /* whole steps; touchpads deliver fractions */
                 static float acc;

@@ -56,6 +56,7 @@ static char data_dir[1100], game_path[1200], gen_path[1200], ds_path[1200];
 static int ds_count, own_count;
 static int saved_argc;
 static char **saved_argv;
+static bool play_here;          /* Android: the game runs on in this process */
 
 /* what the last action did, under the buttons */
 static char status[512];
@@ -556,7 +557,11 @@ static void open_dialog(Job job)
     if (answered)
         return;
     if (job == JOB_INSTALL)
+#ifdef __ANDROID__
+        android_pick_folder(dialog_answer, NULL);
+#else
         SDL_ShowOpenFolderDialog(dialog_answer, NULL, ui_window(), NULL, false);
+#endif
     else if (job == JOB_DS)
         SDL_ShowOpenFileDialog(dialog_answer, NULL, ui_window(), nds, 1, NULL, false);
     else
@@ -634,6 +639,14 @@ static void read_game(void)
 
 static void start_game(void)
 {
+#ifdef __ANDROID__
+    /* as the -v the other systems pass the game below */
+    play_here = true;
+    int setting = settings_get(SET_LOG, 0);
+    if (setting > 0 && setting <= 2)
+        log_level = LOG_INFO + setting;
+    return;
+#endif
     /* the window's own options go along but its test script; the game's
      * arguments stay last */
     const char *args[96];
@@ -1136,7 +1149,7 @@ int launcher_run(int argc, char **argv)
         update_check(settings_get(SET_UPDATES, UPDATE_DEFAULT), data_dir);
 
     bool quit = false, again = false;
-    while (!quit) {
+    while (!quit && !play_here) {
         UpdateState us = update_state();
         bool moving = work.thread || page == PAGE_COPY || page == PAGE_TRANSLATE || opt_script ||
                       us == UPD_CHECKING || us == UPD_DOWNLOADING || us == UPD_INSTALLING;
@@ -1179,5 +1192,14 @@ int launcher_run(int argc, char **argv)
     if (child.proc)
         SDL_KillProcess(child.proc, false);
     ui_close();
+    if (play_here) {
+        game_dir = game_path;
+        return -1;
+    }
     return 0;
+}
+
+const char *launcher_gen_dir(void)
+{
+    return play_here ? gen_path : NULL;
 }

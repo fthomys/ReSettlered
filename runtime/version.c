@@ -9,6 +9,8 @@ const long long rt_revision_time = RESETTLERED_TIME;
 const char rt_platform[] = "Windows";
 #elif defined(__APPLE__)
 const char rt_platform[] = "macOS";
+#elif defined(__ANDROID__)
+const char rt_platform[] = "Android";
 #elif defined(__linux__)
 const char rt_platform[] = "Linux";
 #else

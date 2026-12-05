@@ -139,6 +139,18 @@ The Alt key is Option: Option+Enter switches to fullscreen. The window
 draws at the display's full pixel count, so on a Retina screen 200% in
 the resolution menu is the size the game would have at 100% elsewhere.
 
+### Android (early test)
+
+The launcher build also runs as an Android app, which translates the
+game on the phone like the desktop launcher does. The CI puts
+`ReSettlered2-<version>-android.apk` into the nightly. Choose the game
+folder in the app (copy it onto the phone first, into a folder of its
+own such as `Download/S2GOLD`). A tap is a left click, holding still a
+right click, one finger scrolls the map and two fingers zoom; back is
+Escape. To build it yourself, with Android Studio's SDK installed:
+`tools/android.sh`. Details and what is still open:
+[docs/android.md](docs/android.md).
+
 ## Running
 
 ```

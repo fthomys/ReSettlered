@@ -81,6 +81,11 @@ to 104 bytes, so the Discord stand-in listens under `$TMPDIR`
 (`"${TMPDIR%/}/s2r-test-dc"`), not in the scratchpad. Only `orig/` exists
 on the Mac.
 
+Android (`docs/android.md`): `tools/android.sh [abis]` builds the APK
+under `build/android/` (never committed); the emulator is the AVD
+`Pixel_9_Pro` (`emulator-5554`), adb from MSYS needs `MSYS_NO_PATHCONV=1`,
+and the owner's phone runs only what they asked to install.
+
 The game directories used for testing, all ignored by git:
 
 | Directory | Game |

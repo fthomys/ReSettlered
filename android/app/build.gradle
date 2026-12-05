@@ -1,0 +1,61 @@
+plugins {
+    id 'com.android.application'
+}
+
+// what tools/android.sh prepared: SDL's source, the assets, the icon
+def gen = file("$rootDir/../build/android")
+def sdl = file("$gen/SDL3-${project.findProperty('sdlVersion') ?: '3.4.22'}")
+def abis = (project.findProperty('abis') ?: 'x86_64,arm64-v8a').split(',')
+
+android {
+    namespace = 'io.github.fthomys.resettlered'
+    compileSdk = 36
+    ndkVersion = '30.0.16248370'
+
+    defaultConfig {
+        applicationId = 'io.github.fthomys.resettlered'
+        // timespec_get, which the recompiler uses, came with Android 10
+        minSdk = 29
+        targetSdk = 36
+        // the CI's run number, so each nightly installs over the last
+        versionCode = (project.findProperty('versionCode') ?: '1').toInteger()
+        versionName = project.findProperty('appVersion') ?: 'dev'
+        externalNativeBuild {
+            cmake {
+                // SDL's code for game controllers over USB is C++
+                arguments "-DSDL_SOURCE=$sdl", "-DS2R_BUILD=${file("$rootDir/../build")}",
+                    '-DANDROID_STL=c++_static'
+                abiFilters(*abis)
+            }
+        }
+    }
+    // Android installs an update only with the key of the version before;
+    // a CI runner makes a new debug key each time, so the CI signs with
+    // the one in S2R_KEYSTORE (the secret ANDROID_KEYSTORE) when it is set
+    signingConfigs {
+        debug {
+            def ks = System.getenv('S2R_KEYSTORE')
+            if (ks) {
+                storeFile = file(ks)
+                storePassword = System.getenv('S2R_KEYSTORE_PASSWORD')
+                keyAlias = 'resettlered'
+                keyPassword = System.getenv('S2R_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path = 'CMakeLists.txt'
+            version = '4.1.2'
+            buildStagingDirectory = file("$gen/cxx")
+        }
+    }
+    sourceSets.main {
+        java.srcDirs += "$sdl/android-project/app/src/main/java"
+        assets.srcDirs = ["$gen/assets"]
+        res.srcDirs += "$gen/res"
+    }
+    lint {
+        abortOnError = false
+    }
+}

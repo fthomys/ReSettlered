@@ -46,6 +46,7 @@ static Size sizes[MAX_SIZES];
 static int nsizes;
 static uint32_t descs;          /* guest descriptors of the added buttons */
 static Size custom;              /* the size behind the game's index 3 */
+static bool size_saved;          /* the player chose one of ours before */
 
 #define LABEL_SIZE 32
 
@@ -109,6 +110,7 @@ static void load_size(void)
     if (fscanf(f, "%ux%u", &w, &h) == 2 && valid((int)w, (int)h)) {
         video_custom_w = w;
         video_custom_h = h;
+        size_saved = true;
     }
     fclose(f);
 }
@@ -166,7 +168,15 @@ static void init(void)
         if (screen) {
             /* the whole-number scale that comes closest to 1080 lines */
             int k = desktop_h / 1080 > 1 ? desktop_h / 1080 : 1, w, h;
-            scaled(100 * k, &w, &h);
+            int percent = 100 * k;
+#ifdef __ANDROID__
+            /* A phone: the game's own 480 lines, as wide as the screen, so
+             * windows and buttons get the size a finger needs and the map
+             * the width of the display. TinyCC gets __ANDROID__ from
+             * runtime/module_tcc.c. */
+            percent = desktop_h * 100 / 480;
+#endif
+            scaled(percent, &w, &h);
             if (valid(w, h)) {
                 video_custom_w = (uint32_t)w;
                 video_custom_h = (uint32_t)h;
@@ -247,6 +257,11 @@ MOD_REPLACE(FN_RES_MAX)
         /* keep a saved index 3 instead of lowering it */
         if (opt_res)
             WW(RES_CHOICE, 3);
+#ifdef __ANDROID__
+        /* a phone starts at the screen-wide size, not the game's 640x480 */
+        if (!size_saved)
+            WW(RES_CHOICE, 3);
+#endif
         EAX = 3;
     }
 }

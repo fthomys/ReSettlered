@@ -1,6 +1,6 @@
 # Builds the launcher program for players on Linux, macOS and Windows and
 # packs it with tools/package.sh: an AppImage, a DMG, and a Windows
-# installer with a zip next to it.
+# installer with a zip next to it; tools/android.sh adds an Android APK.
 #
 # Every push to main leaves the packages as artifacts of the run and in the
 # pre-release "nightly", made anew each time; a tag v* (v0.1.0) makes a
@@ -179,9 +179,44 @@ jobs:
           path: dist/ReSettlered2-${{ needs.version.outputs.version }}-windows-x86_64.zip
           if-no-files-found: error
 
+  # The Android app (docs/android.md), an early test: the runner's SDK
+  # gets the NDK and CMake the build names, make the files it shares with
+  # the desktop launcher.
+  android:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "ndk;30.0.16248370" "cmake;4.1.2" "platforms;android-36"
+      - name: Build
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          VERSION_CODE: ${{ github.run_number }}
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          S2R_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          if [ -n "$KEYSTORE" ]; then
+            echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export S2R_KEYSTORE="$RUNNER_TEMP/release.jks"
+          fi
+          tools/android.sh arm64-v8a,x86_64
+          mkdir -p dist
+          cp build/android/gradle/app/outputs/apk/debug/app-debug.apk \
+            "dist/ReSettlered2-$VERSION-android.apk"
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/ReSettlered2-${{ needs.version.outputs.version }}-android.apk
+          archive: false
+          if-no-files-found: error
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [version, linux, macos, windows]
+    needs: [version, linux, macos, windows, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -203,14 +238,14 @@ jobs:
           { cat packaging/release-notes.md; echo
             echo "<!-- resettlered-build sha=${GITHUB_SHA::7} time=$(git log -1 --format=%ct) version=$VERSION -->"
           } > notes.md
-          gh release create "$VERSION" dist/*.{AppImage,dmg,exe,zip} --title "ReSettlered II $VERSION" \
+          gh release create "$VERSION" dist/*.{AppImage,dmg,exe,zip,apk} --title "ReSettlered II $VERSION" \
             --notes-file notes.md --generate-notes "${pre[@]}"
 
   # the launcher's nightly channel: one pre-release, replaced by every push
   # to main; not marked as the latest, so the stable channel never sees it
   nightly:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [version, linux, macos, windows]
+    needs: [version, linux, macos, windows, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -231,5 +266,5 @@ jobs:
             echo "<!-- resettlered-build sha=${GITHUB_SHA::7} time=$(git log -1 --format=%ct) version=$VERSION -->"
           } > notes.md
           gh release delete nightly --yes --cleanup-tag || true
-          gh release create nightly dist/*.{AppImage,dmg,exe,zip} --prerelease --latest=false --target "$GITHUB_SHA" \
+          gh release create nightly dist/*.{AppImage,dmg,exe,zip,apk} --prerelease --latest=false --target "$GITHUB_SHA" \
             --title "ReSettlered II nightly" --notes-file notes.md

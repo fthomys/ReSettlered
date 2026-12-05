@@ -93,10 +93,22 @@ void irq_raise(int irq)
     deliver(irq);
 }
 
+static atomic_bool paused;
+
+void rt_pause(bool on)
+{
+    INFO("%s", on ? "paused: the app went to the background" : "running again");
+    atomic_store(&paused, on);
+}
+
 void rt_service_irq(void)
 {
     if (in_isr || !cpu.ifl)
         return;
+    /* The guest thread waits here, where it takes interrupts anyway: the
+     * timer thread resyncs after the gap and at most 8 ticks follow. */
+    while (atomic_load(&paused))
+        host_sleep_us(20000);
     rt_irq_pending = 0;
     input_service();
     unsigned n = atomic_exchange(&pit_pending, 0);

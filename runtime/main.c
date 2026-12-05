@@ -8,6 +8,11 @@
 #include <unistd.h>
 
 #include <SDL3/SDL_messagebox.h>
+#ifdef __ANDROID__
+#include <android/log.h>
+/* SDL's Java side calls SDL_main, which this header makes of main */
+#include <SDL3/SDL_main.h>
+#endif
 
 #include "host.h"
 #include "module.h"
@@ -87,8 +92,16 @@ void rt_log(int level, const char *fmt, ...)
     va_start(ap, fmt);
     vsnprintf(msg, sizeof msg, fmt, ap);
     va_end(ap);
+#ifdef __ANDROID__
+    /* an app's stderr goes nowhere; logcat is where adb reads it */
+    static const int prio[] = {ANDROID_LOG_ERROR, ANDROID_LOG_WARN, ANDROID_LOG_INFO,
+                               ANDROID_LOG_DEBUG, ANDROID_LOG_VERBOSE};
+    if (to_err || level <= LOG_INFO)
+        __android_log_write(prio[level], "ReSettlered", msg);
+#else
     if (to_err)
         log_line(stderr, tag[level], msg);
+#endif
     if (to_file)
         log_line(log_file, tag[level], msg);
 }
@@ -377,6 +390,8 @@ int main(int argc, char **argv)
         int code = launcher_run(argc, argv);
         if (code >= 0)
             exit(code);
+        /* on Android the window starts the game in this process */
+        opt_gen_dir = launcher_gen_dir();
     }
     if (!game_dir)
         game_dir = module_game_dir();
@@ -418,4 +433,7 @@ int main(int argc, char **argv)
 
     platform_run();
     rt_exit(0);
+    /* not reached; on Android main is SDL_main, which C gives no implicit
+     * return value */
+    return 0;
 }

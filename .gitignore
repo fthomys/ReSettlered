@@ -27,3 +27,7 @@ __pycache__/
 
 # packages made by tools/package.sh (make dist)
 dist/
+
+# Gradle's cache of the Android build (tools/android.sh)
+android/.gradle/
+android/local.properties

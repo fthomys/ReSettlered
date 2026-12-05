@@ -21,7 +21,15 @@
 #define RT_DATA
 #endif
 
+/* Where the guest's 4 GiB live in the host's address space. Phones' kernels
+ * give an app 39 bits of addresses (512 GiB), with the libraries and the
+ * stack at the top, so on Android ARM64 they go low. TinyCC sees the same
+ * macros (module_tcc.c defines __ANDROID__ for it). */
+#if defined(__ANDROID__) && defined(__aarch64__)
+#define MEMBASE 0x1000000000ULL
+#else
 #define MEMBASE 0x100000000000ULL
+#endif
 #define MEM ((uint8_t *)MEMBASE)
 
 typedef union {
@@ -34,9 +42,11 @@ enum { SEG_ES, SEG_CS, SEG_SS, SEG_DS, SEG_FS, SEG_GS };
 
 /* x87 registers. The runtime and the game code TinyCC compiles at start
  * (module_tcc.c) must agree on the layout of cpu, so this depends on the
- * target alone: MinGW's long double has 80 bits, TinyCC's on Windows 64.
- * The 80-bit format where both have it, double everywhere else. */
-#if defined(__x86_64__) && !defined(_WIN32)
+ * target alone: MinGW's long double has 80 bits, TinyCC's on Windows 64,
+ * and Android's has 128 bits computed in software, which TinyCC lacks
+ * (module_tcc.c tells it __ANDROID__). The 80-bit format where both have
+ * it, double everywhere else. */
+#if defined(__x86_64__) && !defined(_WIN32) && !defined(__ANDROID__)
 typedef long double fpreg;
 #define FPREG_80 1
 #else

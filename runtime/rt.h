@@ -169,8 +169,11 @@ enum {
 /* runtime/launcher.c: the launcher window, which the launcher build opens
  * when it is started without a game to play. Returns the program's exit
  * code; -1 in the build with make, which has no window and plays the
- * current directory. */
+ * current directory, and on Android when the player chose to play: an app
+ * cannot start a process of its own, so the game runs on in this one, in
+ * game_dir with the translation in launcher_gen_dir() (NULL otherwise). */
 int launcher_run(int argc, char **argv);
+const char *launcher_gen_dir(void);
 /* started by the launcher window to play (--launched): the window shows
  * fatal errors itself, and the log goes on in the window's file */
 extern bool opt_launched;
@@ -243,6 +246,9 @@ void pit_port_out(uint16_t port, uint8_t v);
 uint8_t pic_port_in(uint16_t port);
 void pic_port_out(uint16_t port, uint8_t v);
 void irq_raise(int irq);
+/* holds the guest thread still (any thread), for a phone app in the
+ * background */
+void rt_pause(bool on);
 extern volatile int in_isr;
 uint64_t host_ticks_us(void);
 
@@ -260,9 +266,23 @@ void platform_set_smooth(bool on);      /* same, linear instead of pixel art sca
 /* Directory of the ReSettlered II program, ending in a slash; data that comes
  * with it (maps/) lives there */
 const char *platform_base_dir(void);
+/* runtime/android.c: on Android the app's internal storage, holding the
+ * files the APK brought along */
+const char *android_base_dir(void);
+/* for each new window: landscape and over the system bars */
+void android_window_flags(uint64_t *flags);
+/* the launcher's folder dialog, which SDL lacks on Android: the folder
+ * comes copied into the app's cache, to the callback of SDL's dialogs */
+typedef void (*android_pick_cb)(void *data, const char *const *files, int filter);
+void android_pick_folder(android_pick_cb answer, void *data);
 /* the window icon, also for the launcher window */
 struct SDL_Window;
 void platform_set_icon(struct SDL_Window *w);
+/* runtime/touch.c: finger events in the game's pixels, and a call every
+ * frame for the finger that is held */
+union SDL_Event;
+void touch_event(const union SDL_Event *e);
+void touch_poll(void);
 
 /* input events produced by the platform thread for the guest thread */
 void input_push_key(int scancode, bool down);

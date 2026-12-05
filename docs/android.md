@@ -1,0 +1,110 @@
+# Android (early test)
+
+The launcher build (`make tcc`) also runs as an Android app. It works the
+same way as on the desktop: the APK holds no code of the game. The app
+translates the player's `S2.EXE` on the device and compiles it with
+TinyCC when it starts. Tested on the Android Studio emulator (Pixel 9 Pro
+image, Android 17, x86_64, 16 KiB pages): importing through the folder
+picker, launcher, translation, title, main menu and a free game with
+sound, the touch gestures, back and the pause in the background. On an
+arm64 phone (Galaxy S26 Ultra, Android 17) the launcher and the import
+work; the game itself has not been checked there since the arm64 fixes.
+
+## Building
+
+Needs the Android SDK with NDK 30.0.16248370 and CMake 4.1.2, plus a JDK.
+`tools/android.sh` looks for both where Android Studio puts them, or
+uses `ANDROID_HOME` and `JAVA_HOME`. On Windows, run it in the MSYS2
+UCRT64 shell like `make`:
+
+```
+tools/android.sh x86_64              # emulator only; default x86_64,arm64-v8a
+adb install -r build/android/gradle/app/outputs/apk/debug/app-debug.apk
+```
+
+The script has make build the files the app shares with the desktop
+launcher (`build/tcc/`, the fonts and icon as C, `version.h`), none of
+which needs SDL on the build machine. It then fetches SDL3's source into
+`build/android/`, which supplies the Java side and the Gradle wrapper,
+and builds `android/` with Gradle. Everything generated stays under
+`build/`. `VERSION` and `VERSION_CODE` set the app's version name and
+code (default: the git revision and 1).
+
+The CI's `android` job builds the APK for both ABIs on every push and
+puts `ReSettlered2-<version>-android.apk` into the nightly and the
+releases. Android installs an update only over an app signed with the
+same key. The debug key differs on every runner, so the job signs with
+the keystore in the secret `ANDROID_KEYSTORE` (base64 of a `.jks` with
+the key alias `resettlered`, password in `ANDROID_KEYSTORE_PASSWORD`)
+when it is set. Without it, each nightly has to be uninstalled before
+the next one goes on.
+
+## How it differs from the desktop
+
+- **No second process.** An app cannot start itself. The recompiler runs
+  on the launcher's thread (`module_translate`), and Play closes the
+  launcher window and runs the game on in the same process
+  (`launcher_gen_dir`). When the game ends, the app ends.
+- **Files next to the program.** `tcc/` and `maps/` come as APK assets,
+  read through Android's AssetManager. `runtime/android.c` copies them
+  into the app's internal storage when the APK changes, and
+  `platform_base_dir()` points there. The data folder (`SDL_GetPrefPath`)
+  is in the internal storage too.
+- **Choosing the game folder.** SDL has no folder dialog on Android.
+  `ResettleredActivity.pickGameFolder` opens the system's picker
+  (`ACTION_OPEN_DOCUMENT_TREE`), copies the chosen tree into the app's
+  cache and hands that path to the launcher's usual install. Android's
+  picker refuses the top of the storage and `Download` itself, so the game
+  has to sit in a folder of its own, such as `Download/S2GOLD`.
+- **x87 registers as double.** Android's `long double` has 128 bits in
+  software, and TinyCC's x86-64 one has 80. The runtime tells TinyCC
+  `__ANDROID__` so both use `double` (`runtime/cpu.h`). On arm64, TinyCC
+  needs `lib-arm64.c` for its helpers of that type.
+- **Guest memory at 64 GiB on arm64.** Phone kernels give a process 39
+  bits of address space, so `MEMBASE` is `0x1000000000` there instead of
+  16 TiB.
+- **Windows are fullscreen and landscape** (`android_window_flags`), and
+  the log goes to logcat under the tag `ReSettlered` as well as to
+  `resettlered.log`.
+- **Screen size.** The game starts at the screen's width and 480 lines
+  (`patches/s2/resolution.c`), so windows and buttons have the size the
+  game drew them for and the map fills a wide phone. A size chosen in
+  the game's resolution menu stays.
+- **Touch** (`runtime/touch.c`): a tap is a left click, holding the
+  finger still is a right click, dragging one finger scrolls the map
+  (the right-drag of the game), and pinching zooms (the wheel).
+- **Back** is Escape, in the launcher and in the game.
+- **Background.** When the app leaves the screen the game thread stops
+  (`rt_pause`) and runs on when it comes back, so no time passes in the
+  game meanwhile.
+- No updates, no Discord.
+
+## Testing with adb
+
+The app takes a command line from the intent extra `args`. Without the
+picker, a test copies the game into the app's storage and imports it
+with `--install`:
+
+```
+P=io.github.fthomys.resettlered
+adb push orig /data/local/tmp/s2game
+adb shell run-as $P cp -r /data/local/tmp/s2game files/import
+adb shell am start -n $P/.ResettleredActivity --esa args --install,/data/user/0/$P/files/import
+adb shell run-as $P rm -r files/import
+adb shell am start -n $P/.ResettleredActivity          # the launcher
+adb shell run-as $P cat files/resettlered.log
+```
+
+A folder that the adb shell creates under `/sdcard/Android/data/$P/` is
+not readable by the app. For the picker, `adb push orig
+/sdcard/Download/S2GOLD` puts the game where it can be chosen. Nothing
+runs while the phone is locked: SDL waits for a surface.
+
+## Open
+
+- The game on an arm64 phone
+- The `.nds` and map dialogs: SDL answers with `content://` addresses,
+  which the DS and map import have not been tried with
+- The copy in the cache stays after the import until Android clears it
+- The launcher's layout for small phone screens
+- A release build with its own signing key
