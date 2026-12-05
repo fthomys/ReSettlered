@@ -76,8 +76,9 @@ recomp-check` and the venv are gone; `tools/le.py` stays for
      Karten, Einstellungen and Werkzeuge, error windows with OK, the
      original-or-ReSettlered tick of the first start, map import into
      "Eigene", the log setting (docs/launcher.md step 4).
-   - Open: the Windows installer in both languages with pictures of its
-     own; the game heap at 2560x1440; camera drag direction and diagonal
+   - Done: the Windows installer in German and English with pictures in
+     the launcher's look (docs/launcher.md step 5).
+   - Open: the game heap at 2560x1440; camera drag direction and diagonal
      right-drag in Windows fullscreen; updates; the unofficial patch
      (docs/roadmap.md).
    - Configs, headers and patches embedded in the program.

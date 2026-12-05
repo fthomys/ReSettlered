@@ -53,7 +53,9 @@ SDL_Window *ui_window(void);
 /* every event goes here before the frame that reacts to it */
 void ui_event(const SDL_Event *e);
 void ui_begin(void);
-void ui_end(void);
+/* true when the frame handled input, so the next one should follow at once
+ * to show what it changed */
+bool ui_end(void);
 /* k was pressed since the last frame, and no focused button took it */
 bool ui_key(SDL_Keycode k);
 /* for test scripts: a click at x, y (design pixels), a key, and a

@@ -14,10 +14,20 @@ window icon, which the build puts into the program, and the same pictures
 as icon.ico (the Windows program and its installer) and icon.icns (the
 macOS app), which tools/package.sh uses. Each size is drawn on its own at
 four times the size and scaled down, so the outline keeps its weight in
-the small ones. Needs Pillow; only for changing the logo, the build uses
-the files.
+the small ones.
+
+The Windows installer (packaging/windows/installer.iss) gets pictures in
+the launcher window's look, each in the sizes Inno Setup asks for at 100,
+150, 200 and 250 percent display scaling, since it picks the closest one:
+installer-back-*.png, the dark stone behind its pages; installer-side-*.png,
+a framed window with the logo for its first and last page; and
+installer-small-*.png, the R for the corner of the other pages.
+
+Needs Pillow; only for changing the logo, the build uses the files.
 """
 import argparse
+import random
+from array import array
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
@@ -73,6 +83,101 @@ def draw(font_path, size):
     return img.resize((size, size), Image.LANCZOS)
 
 
+# The launcher's textures (runtime/ui.c): blotches of a few colours, each
+# covering the share of the area up to its number
+STONE = [((0x1a, 0x1b, 0x21), 0.55), ((0x20, 0x22, 0x29), 0.82),
+         ((0x27, 0x29, 0x31), 0.96), ((0x31, 0x34, 0x3d), 1.0)]
+EDGE = [((0x8e, 0x92, 0x75), 0.25), ((0xae, 0xae, 0x96), 0.70), ((0xc3, 0xc7, 0xb2), 1.0)]
+FRAME_INSIDE = (0x0e, 0x10, 0x14)
+TITLE_TOP, TITLE_BOTTOM, TITLE_SHADOW = (0xff, 0xe7, 0x72), (0xd8, 0x7a, 0x10), (0x34, 0x18, 0x04)
+
+# Inno Setup's picture areas at 100, 150, 200 and 250 percent (its help
+# for WizardImageFile, WizardSmallImageFile and WizardBackImageFile)
+SIDE_SIZES = ((202, 386), (336, 643), (430, 824), (534, 1022))
+SMALL_SIZES = (58, 97, 124, 159)
+BACK_SIZES = ((596, 432), (994, 720), (1272, 922), (1630, 1148))
+
+
+def mottled(w, h, grain, shades, seed):
+    """Value noise of four octaves cut into the shares of `shades`, as ui.c
+    makes it; a coarse grid of random values scaled up smoothly is the
+    noise of one octave."""
+    rng = random.Random(seed)
+    total = [0.0] * (w * h)
+    amp, g = 0.5, grain
+    for _ in range(4):
+        gw, gh = int(w / g) + 3, int(h / g) + 3
+        grid = Image.new("F", (gw, gh))
+        grid.putdata([rng.random() for _ in range(gw * gh)])
+        octave = array("f", grid.resize((w, h), Image.BICUBIC, box=(0, 0, w / g, h / g)).tobytes())
+        total = [t + amp * v for t, v in zip(total, octave)]
+        amp, g = amp / 2, g / 2
+    ranked = sorted(total)
+    limits = [ranked[min(len(ranked) - 1, int(share * (len(ranked) - 1)))] for _, share in shades]
+    last = len(limits) - 1
+    index = Image.new("P", (w, h))
+    index.putdata([next((i for i, lim in enumerate(limits) if v <= lim), last) for v in total])
+    palette = []
+    for colour, _ in shades:
+        palette += colour
+    index.putpalette(palette)
+    return index
+
+
+def gold_text(img, text, font, centre_x, top, shadow_off):
+    """`text` in the launcher title's gold, light at the top of the letters
+    and orange below, over a dark brown shadow"""
+    left, t, right, bottom = font.getbbox(text)
+    x = round(centre_x - (left + right) / 2)
+    mask = Image.new("L", img.size, 0)
+    ImageDraw.Draw(mask).text((x, top), text, font=font, fill=255)
+    img.paste(Image.new("RGBA", img.size, TITLE_SHADOW + (255,)),
+              (0, 0), ImageChops.offset(mask, shadow_off, shadow_off))
+    shade = Image.new("RGBA", (1, img.size[1]))
+    y0, y1 = top + t, top + bottom
+    for y in range(img.size[1]):
+        f = min(1.0, max(0.0, (y - y0) / max(1, y1 - y0)))
+        shade.putpixel((0, y), tuple(round(TITLE_TOP[i] + (TITLE_BOTTOM[i] - TITLE_TOP[i]) * f)
+                                     for i in range(3)) + (255,))
+    img.paste(shade.resize(img.size), (0, 0), mask)
+
+
+def side_image(font_path, w, h):
+    """A window as the launcher frames them: a black line, a raised edge of
+    light stone, a dark inside; the logo in it with the name below."""
+    px = w / SIDE_SIZES[0][0]                  # one pixel at 100 percent
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 255))
+    line, edge = max(1, round(px)), max(2, round(3 * px))
+    stone = mottled(w, h, max(1.0, 1.5 * px), EDGE, 37).convert("RGBA")
+    inner = (line, line, w - line, h - line)
+    img.paste(stone.crop(inner), inner[:2])
+    # the lower and right edges in black, so the window stands out
+    pen = ImageDraw.Draw(img)
+    pen.rectangle((w - line - edge, line, w - line - 1, h - line - 1), fill=(0, 0, 0, 255))
+    pen.rectangle((line, h - line - edge, w - line - 1, h - line - 1), fill=(0, 0, 0, 255))
+    pen.rectangle((line + edge, line + edge, w - line - edge - 1, h - line - edge - 1),
+                   fill=FRAME_INSIDE + (255,))
+    size = round(0.62 * w)
+    name = "ReSettlered"
+    font = ImageFont.truetype(str(font_path), 100)
+    left, top, right, bottom = font.getbbox(name)
+    font = ImageFont.truetype(str(font_path), round(100 * 0.78 * w / (right - left)))
+    left, top, right, bottom = font.getbbox(name)
+    gap = round(0.04 * h)
+    # logo and name together a little above the middle, where the eye
+    # takes the middle to be
+    y = round((h - (size + gap + bottom)) * 0.42)
+    img.alpha_composite(draw(font_path, size), (round((w - size) / 2), y))
+    gold_text(img, name, font, w / 2, y + size + gap, max(1, round(1.5 * px)))
+    return img.convert("RGB")
+
+
+def back_image(w, h):
+    """the dark stone behind the launcher's first pages, at the same grain
+    for every size"""
+    return mottled(w, h, 9.0 * w / BACK_SIZES[0][0], STONE, 41).convert("RGB")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--font", type=Path,
@@ -89,7 +194,13 @@ def main():
                     append_images=[icons[s] for s in ICON_SIZES if s != 256])
     logo.save(args.out / "icon.icns",
               append_images=[draw(args.font, 512)] + [icons[s] for s in (256, 128, 64, 32, 16)])
-    print(f"logo.png, {len(ICON_SIZES)} icons, icon.ico and icon.icns in {args.out}")
+    for w, h in SIDE_SIZES:
+        side_image(args.font, w, h).save(args.out / f"installer-side-{w}.png", optimize=True)
+    for size in SMALL_SIZES:
+        draw(args.font, size).save(args.out / f"installer-small-{size}.png", optimize=True)
+    for w, h in BACK_SIZES:
+        back_image(w, h).save(args.out / f"installer-back-{w}.png", optimize=True)
+    print(f"logo.png, {len(ICON_SIZES)} icons, icon.ico, icon.icns and the installer's pictures in {args.out}")
 
 
 if __name__ == "__main__":

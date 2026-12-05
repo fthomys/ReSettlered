@@ -10,10 +10,16 @@ Byte; only its style is borrowed.
 | `icon-16.png` to `icon-256.png` | the window and task bar icon; the build turns them into `build/icon.c` with `tools/pngtoc.c`; the AppImage's icon is `icon-256.png` |
 | `icon.ico` | the same sizes for Windows: the program's icon in Explorer (`packaging/windows/resettlered.rc`) and the installer's |
 | `icon.icns` | the macOS app's icon, 16 to 1024 pixels |
+| `installer-back-*.png` | the Windows installer's background, the launcher's dark stone (`WizardBackImageFile`) |
+| `installer-side-*.png` | the installer's first and last page: a framed window with the logo and the name (`WizardImageFile`) |
+| `installer-small-*.png` | the R in the corner of the installer's other pages (`WizardSmallImageFile`) |
 
 All of them come from `tools/logo.py`, which draws the R in UnifrakturCook
 (`third_party/unifrakturcook`, SIL Open Font License 1.1) at four times
-each size and scales it down. To change the logo, change the script and
+each size and scales it down. The installer's pictures come in the sizes
+Inno Setup's areas have at 100, 150, 200 and 250 percent display scaling,
+and Setup takes the closest; their stone and frame edges are the noise
+textures of `runtime/ui.c`, made the same way. To change the logo, change the script and
 run it (it needs Pillow); the build only reads the PNG files.
 
 For Discord, upload `logo.png` in the developer portal under Rich

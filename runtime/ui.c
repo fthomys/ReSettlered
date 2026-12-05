@@ -907,8 +907,11 @@ void ui_begin(void)
         SDL_RenderTexture(renderer, tex_stone, NULL, &all);
 }
 
-void ui_end(void)
+bool ui_end(void)
 {
+    /* a click or key handled in this frame may have changed what the page
+     * shows (a setting's value, another page) after parts of it were drawn */
+    bool again = released || activated >= 0 || nkeys > 0;
     flush();
     if (shot_path[0])
         save_shot();
@@ -923,4 +926,5 @@ void ui_end(void)
     released = false;
     activated = -1;
     nkeys = 0;
+    return again;
 }

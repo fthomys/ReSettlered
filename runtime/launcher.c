@@ -1017,11 +1017,11 @@ int launcher_run(int argc, char **argv)
     if (opt_script)
         load_script(opt_script);
 
-    bool quit = false;
+    bool quit = false, again = false;
     while (!quit) {
         bool moving = work.thread || page == PAGE_COPY || page == PAGE_TRANSLATE || opt_script;
         SDL_Event e;
-        if (SDL_WaitEventTimeout(&e, child.proc ? 100 : moving ? 16 : 500)) {
+        if (SDL_WaitEventTimeout(&e, child.proc ? 100 : again ? 0 : moving ? 16 : 500)) {
             do {
                 if ((e.type == SDL_EVENT_QUIT || e.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) && !child.proc)
                     quit = true;
@@ -1051,7 +1051,7 @@ int launcher_run(int argc, char **argv)
         }
         if (modal.open)
             draw_modal();
-        ui_end();
+        again = ui_end();
     }
     /* only a test script quits while the game runs */
     if (child.proc)

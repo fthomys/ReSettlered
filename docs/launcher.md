@@ -182,7 +182,10 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      Alegreya Sans (a sturdy sans like the game's menu lettering), titles
      in the logo's blackletter (UnifrakturCook); stb_truetype renders
      them at the screen's pixel size. Tab moves a focus ring, Enter plays
-     or confirms, Escape goes back or quits.
+     or confirms, Escape goes back or quits. The window draws only when
+     something happens; a frame that handled a click or a key is followed
+     by another at once, since the click may have changed a setting or
+     the page after part of the frame was drawn.
    - Done: the game as a process of its own. Play starts the program again
      with the window's options and `-g <data>/game --gen <data>/gen
      --launched`, after translating if `gen/source.txt` is out of date.
@@ -202,8 +205,7 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      `choose PATH`. Tested on Linux with the German, English and GOG
      copies; the system's dialogs and opening the log need a desktop and
      are not tried yet, nor are Windows and macOS.
-   - Next: the Windows installer in both languages and with pictures of
-     its own; the game's heap at 2560x1440 (out of memory after switching
+   - Next: the game's heap at 2560x1440 (out of memory after switching
      there from the menu on Windows).
    - Done: `resettlered-tcc --install DIR` checks the `S2.EXE` in `DIR`
      against the configs' sha256 and copies what the game opens into
@@ -257,9 +259,19 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
    - Windows: `ReSettlered.exe` with `SDL3.dll` and every other MSYS2
      DLL it needs (read from the import tables with `objdump`; today
      `libwinpthread-1.dll` and `libiconv-2.dll` too), as a zip and as an Inno Setup installer
-     (`packaging/windows/installer.iss`) that installs for the current
-     user, adds a Start menu entry and leaves the data folder when it
-     uninstalls. The program has the logo as its icon
+     (`packaging/windows/installer.iss`, Inno Setup 6.7 or newer). It
+     installs for the current user without a question about it
+     (`/ALLUSERS` installs for everyone), speaks German or English after
+     the Windows display language and asks only when that is neither,
+     and says on its first page which copies of the game ReSettlered
+     needs. It is dark like the launcher whatever Windows is set to, with
+     pictures from `tools/logo.py`: the launcher's stone behind the pages,
+     a framed window with the logo on the first and last page, the R in
+     the corner of the others, each in the sizes for 100 to 250 percent
+     display scaling. It adds a Start menu entry and a desktop icon (a
+     tick), skips the summary page, and when it uninstalls it asks
+     whether to delete the data folder too (No by default; a silent
+     uninstall keeps it). The program has the logo as its icon
      (`packaging/windows/resettlered.rc`). Installing and the launcher
      work on Windows 11; linking the game code did not (see step 2). The
      runner's git checked out with CRLF, which MSYS2's git took for
