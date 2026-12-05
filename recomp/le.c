@@ -1,4 +1,5 @@
-/* DOS/4GW Linear Executable loader (tools/le.py): the objects at their
+/* DOS/4GW Linear Executable loader, the same as tools/le.py (which
+ * tools/addrmap.py uses and which must relocate alike): the objects at their
  * base addresses with every internal fixup applied, plus the list of
  * fixups, which tells the analysis where code and data pointers live. */
 #include <stdlib.h>

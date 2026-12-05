@@ -7,32 +7,40 @@ build, and the services the game asked DOS, DOS/4GW, the BIOS and the PC
 hardware for are answered by C functions on top of SDL3.
 
 ```
-S2.EXE ──► tools/recomp.py ──► gen/*.c, image.bin ─┐
-DRIVERS/*.MDI ──────┘                               ├─► cc ─► build/resettlered
-runtime/*.c, patches/s2/*.c, mods/*/*.c ───────────┘
+S2.EXE ──► build/recomp/recomp ──► gen/*.c, image.bin ─┐
+DRIVERS/*.MDI ──────┘                                   ├─► cc ─► build/resettlered
+runtime/*.c, patches/s2/*.c, mods/*/*.c ───────────────┘
 ```
 
 `make GAME=dir` runs the whole chain. `gen/` and `build/` are derived from
 the player's game files and never committed.
 
-## The recompiler (recomp/, tools/)
+## The recompiler (recomp/)
 
-The build runs the recompiler in C (`recomp/`: `le.c`, `an.c`,
-`codegen.c`, `recomp.c`, with Capstone linked in). It is a port of the
-Python files below and writes the same `gen/` byte for byte, including
-their quirks (in `find_table`, `ea in known` tests an empty dict and is
-never true); `make recomp-check` compares the two. The Python version stays
-as the reference until every game version has been compared.
+`build/recomp/recomp`, built from `recomp/` with Capstone 5.0.7 (x86
+only, `third_party/capstone`), translates `S2.EXE` into `gen/`. It began
+as a port of a Python recompiler and wrote the same `gen/` byte for byte
+for the German, English and GOG 1.51 before the Python version was
+removed. A few of its quirks stay on purpose, because every build was
+tested with the code they produce; comments in `an.c` mark them.
 
 | File | Job |
 |---|---|
-| `le.py` | Loads the Linear Executable: objects, page map, fixups. Relocates the image by `delta` (0x400000) so the low megabyte stays free for DOS-style buffers and the VGA window. `relocate_range` moves a table to a new object to give it room. |
-| `x86an.py` | Finds the code. Capstone decodes; `Analyzer` follows control flow from seeds. |
-| `codegen.py` | Writes one C function per guest function. |
-| `recomp.py` | Command line driver: picks the config by the executable's sha256, runs analysis and code generation, recompiles the FM music drivers, writes `gen/`. |
+| `le.c` | Loads the Linear Executable: objects, page map, fixups. Relocates the image by `delta` (0x400000) so the low megabyte stays free for DOS-style buffers and the VGA window. `le_relocate_range` moves a table to a new object to give it room. |
+| `an.c` | Finds the code. Capstone decodes; the `Analyzer` follows control flow from seeds. |
+| `codegen.c` | Writes one C function per guest function. |
+| `recomp.c`, `main.c` | Command line driver: picks the config by the executable's sha256, runs analysis and code generation, recompiles the FM music drivers, writes `gen/`. |
+| `json.c`, `sha256.c`, `util.c` | Reads the configs, hashes the executable; memory, strings, hash maps and files. |
+
+The developer tools in `tools/` are Python 3 with the standard library
+unless noted; only `pngtoc.py` runs in the build.
+
+| File | Job |
+|---|---|
+| `le.py` | The loader of `recomp/le.c` in Python, for `addrmap.py`; the two must relocate alike. |
 | `peek.py` | Prints bytes or strings of the relocated image at a guest address, for reading the game's tables. |
 | `logo.py` | Draws the logo and the window icons in `assets/` from the font in `third_party/unifrakturcook`. Needs Pillow; not part of the build. |
-| `pngtoc.py` | Turns `assets/icon-*.png` into `build/icon.c` for the window icon; standard library only, run by the build. |
+| `pngtoc.py` | Turns `assets/icon-*.png` into `build/icon.c` for the window icon; run by the build. |
 | `dsmaps.py` | Copies the free-game maps of Die Siedler DS from the player's cartridge image into the data folder, with DOS names and repaired headers. Not part of the build. |
 | `addrmap.py` | Finds the addresses of one build of the game in another (German and English 1.51, for example) by pairing their relocation records, and checks each result against the bytes. Not part of the build. |
 
@@ -256,7 +264,7 @@ is linked in.
   on the include path. `MOD_REPLACE(FN_MAP_DRAW)` works because the mod.h
   macros expand their argument before pasting it into `f_<address>`.
 
-The binary carries one `S2.EXE`. `recomp.py` stores an FNV-1a hash of the
+The binary carries one `S2.EXE`. The recompiler stores an FNV-1a hash of the
 file in `gen/image.c` (`game->exe_fnv`), and `check_game_exe` in `runtime/main.c` refuses a
 game directory whose `S2.EXE` differs, since another build has its code
 and data elsewhere.
@@ -292,7 +300,7 @@ One file per supported executable, matched by sha256.
 | `mouse_xy` | Address of the game's pointer position |
 | `runtime_imm` | Instruction address → runtime variable for its immediate |
 | `relocate` | Tables moved to a larger object |
-| `fixes` | Bytes of the game swapped before the analysis (`addr`, `old`, `new`, `why`), for bugs DOS forgave; `recomp.py` stops if the image does not hold `old` there |
+| `fixes` | Bytes of the game swapped before the analysis (`addr`, `old`, `new`, `why`), for bugs DOS forgave; the recompiler stops if the image does not hold `old` there |
 | `patches` | Directory of C fixes for this executable |
 | `music_drivers` | Miles FM drivers to recompile from `DRIVERS/` |
 | `notes` | Why each entry exists |

@@ -98,8 +98,8 @@ What is open, roughly in the order the owner asked for it.
   cartridge, translates `S2.EXE` with a built-in recompiler and TinyCC
   and starts the game; no make, Python or MSYS2 for players. In
   progress, plan and state in [launcher.md](launcher.md).
-- **Windows build**: done, with MSYS2 UCRT64 (gcc, SDL3, Python with
-  Capstone from pacman). Tested on Windows 11 with the German 1.51: the
+- **Windows build**: done, with MSYS2 UCRT64 (gcc, SDL3, Python from
+  pacman). Tested on Windows 11 with the German 1.51: the
   test scripts, sound, a custom resolution, a window and Discord. The
   English and GOG builds are not tried on Windows yet. It is a GUI
   program (SDL3's pkg-config adds `-mwindows`), so started from a

@@ -54,11 +54,10 @@ build/resettlered -g orig --headless --nosound --shots /tmp/s \
 tools/peek.py 0x5fd7cc 40 --width 20               # bytes of the image at a guest address
 make -j GAME=orig-theotherversion/Settlr2G/SETTLER2 GEN=gen/en BUILD=build/en
 make -j GAME=orig-gog/extracted GEN=gen/gog BUILD=build/gog
-.venv/bin/python tools/addrmap.py orig/S2.EXE orig-theotherversion/Settlr2G/SETTLER2/S2.EXE 0x5f7928
+python3 tools/addrmap.py orig/S2.EXE orig-theotherversion/Settlr2G/SETTLER2/S2.EXE 0x5f7928
 python3 tools/dsmaps.py orig-nintendo-ds/s2.nds --out $SCRATCH/user/dsmaps   # DS maps for a --user-dir
 python3 tests/discord-standin.py $SCRATCH/dc $SCRATCH/dc.log 30 &             # then S2R_DISCORD_DIR=$SCRATCH/dc
 python3 tools/logo.py                              # redraw assets/ (needs Pillow)
-make recomp-check GAME=orig                        # C recompiler vs tools/recomp.py, byte for byte (needs make setup)
 make tcc GAME=orig                                 # build/resettlered-tcc: compiles gen/ with TinyCC at start
 build/resettlered-tcc --gen gen -g orig --headless --nosound --script tests/scripts/free-game.txt
 ```

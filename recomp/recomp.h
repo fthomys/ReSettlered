@@ -1,7 +1,8 @@
 /* The recompiler: S2.EXE and the Miles drivers to C (docs/launcher.md).
- * A port of tools/recomp.py, codegen.py, x86an.py and le.py that writes
- * the same gen/ byte for byte. Comments in the Python sources explain the
- * analysis; this code follows them closely, including their quirks. */
+ * It started as a port of a Python recompiler and wrote the same gen/ byte
+ * for byte for all three supported versions before that was removed. A
+ * few quirks of the Python version are kept on purpose: every build was
+ * tested with the code they produce. */
 #ifndef S2R_RECOMP_H
 #define S2R_RECOMP_H
 
@@ -219,8 +220,8 @@ void prog_solve(Program *p, bool quiet);
 char *prog_generate(Program *p, uint32_t entry, int *unimpl);
 
 /* ---- recomp.c ---- */
-/* tools/recomp.py's main: game_dir/S2.EXE into out_dir with the configs
- * in config_dir. Messages go to stdout as with the Python version. */
+/* game_dir/S2.EXE into out_dir with the configs in config_dir; messages
+ * go to stdout */
 void recomp_run(const char *game_dir, const char *out_dir, const char *config_dir);
 
 #endif

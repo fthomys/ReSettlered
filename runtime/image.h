@@ -1,4 +1,4 @@
-/* Types of the tables tools/recomp.py writes into gen/, and the arrays the
+/* Types of the tables the recompiler writes into gen/, and the arrays the
  * generated files share. The runtime reaches them through GameModule
  * (module.h). */
 #ifndef S2R_IMAGE_H

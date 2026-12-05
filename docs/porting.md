@@ -33,10 +33,10 @@ These hold for every port:
 | Place | What differs |
 |---|---|
 | `runtime/host_posix.c`, `runtime/host_win32.c` | The six functions of `runtime/host.h`. POSIX: `mmap`, `mprotect`, pthreads, `sigaction`, `clock_gettime`. Windows: `VirtualAlloc` (reserve, then commit), `CreateThread` with the stack size as a reservation, a vectored exception handler for faults in guest memory plus an unhandled-exception filter for the rest, `QueryPerformanceCounter`, a high-resolution waitable timer for sleeping. The Makefile builds one of the two. |
-| `gen/funcs.h` (written by `tools/recomp.py`) | `GAME_FN` makes `f_X` a weak alias of `f_X_orig` on ELF and COFF. Mach-O has no aliases, so on macOS `f_X` is a weak function that jumps to `f_X_orig` (one branch instruction; `noinline` keeps the body from being copied into it). It is hidden: dyld would bind an exported weak symbol at load time, and code that takes its address would read it from the GOT. |
+| `gen/funcs.h` (written by `recomp/recomp.c`) | `GAME_FN` makes `f_X` a weak alias of `f_X_orig` on ELF and COFF. Mach-O has no aliases, so on macOS `f_X` is a weak function that jumps to `f_X_orig` (one branch instruction; `noinline` keeps the body from being copied into it). It is hidden: dyld would bind an exported weak symbol at load time, and code that takes its address would read it from the GOT. |
 | `runtime/host_posix.c` `host_commit` | Rounds to the host page size: Apple Silicon has 16 KiB pages, and `mprotect` refuses addresses that are only 4 KiB aligned. Guard pages between DPMI blocks are 4 KiB, so on macOS a neighbouring block may make one accessible. |
 | `runtime/platform_sdl.c` | On macOS the window asks for `SDL_WINDOW_HIGH_PIXEL_DENSITY`, and the desktop size (for the screen scales in the resolution menu) is the display mode times its pixel density. Without the flag a Retina window draws in points and macOS blurs it up. A Mac set to a scaled resolution renders into a buffer larger than the panel (3420x2214 for 1710x1107 points on a 2880x1864 screen), which is why `resolution.c` keeps the screen scales for desktops above 3840x2160. |
-| `gen/imagedata.S` (written by `tools/recomp.py`) | Picks the section and symbol name for ELF, COFF and Mach-O with the preprocessor, so `gen/` does not depend on the system that ran the recompiler. |
+| `gen/imagedata.S` (written by `recomp/recomp.c`) | Picks the section and symbol name for ELF, COFF and Mach-O with the preprocessor, so `gen/` does not depend on the system that ran the recompiler. |
 | `gen/files.mk` | Written with `/` and LF on every host; make cannot match `gen\code_000.c` against `$(GEN)/%.c`. |
 | `runtime/dos.c` | MinGW-w64 has `open`/`opendir`/`strcasecmp`; `mkdir` takes no mode there (a macro drops it), and `localtime_r` needs `-D_POSIX_THREAD_SAFE_FUNCTIONS` (set by the Makefile). |
 | `runtime/discord.c` | A small connection layer: a Unix domain socket `discord-ipc-N` in `$XDG_RUNTIME_DIR`, `$TMPDIR` or `/tmp`, or on Windows the named pipe `\\.\pipe\discord-ipc-N` (`CreateFile`, `ReadFile`, `WriteFile`, `PeekNamedPipe` in place of `poll`). Pipe names cannot contain `\`, so on Windows `S2R_DISCORD_DIR` is a prefix for the pipe name, not a folder. |
@@ -51,15 +51,14 @@ main thread, which macOS requires.
 ## Windows with MSYS2
 
 1. Install MSYS2 (`winget install MSYS2.MSYS2`) and open the UCRT64 shell.
-2. `pacman -S make diffutils git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-sdl3 mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-python` (add `mingw-w64-ucrt-x86_64-python-capstone` for `make setup` and the developer tools)
+2. `pacman -S make diffutils git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-sdl3 mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-python`
 3. `make -j GAME=/c/Games/Siedler2` and run the checks from
    [development.md](development.md#before-committing).
 
 `diffutils` brings `cmp`, which the Makefile uses to rewrite stamp files
 only when they change; without `git` the main menu shows the revision
-`dev`. The developer tools' Capstone comes from pacman because pip finds
-no wheel for MSYS2's Python and would need CMake to compile it; the build
-itself compiles Capstone from `third_party/capstone`.
+`dev`. The build compiles Capstone from `third_party/capstone`, so it
+needs no Capstone package.
 
 MSYS2's `pkg-config --libs sdl3` adds `-mwindows`, so the program is a
 GUI program: no console window opens. Started from an MSYS2 shell it

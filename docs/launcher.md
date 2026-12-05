@@ -43,11 +43,10 @@ ours, with the DS cartridge in the place of the DLC.
   0.45 s on an M4, so the program compiles them at every start and keeps
   no compiled cache. Its code is about twice as slow as clang `-O2`; see
   the measurement below.
-- **Recompiler in C.** `tools/recomp.py`, `codegen.py`, `x86an.py` and
-  `le.py` (2600 lines) move to C with Capstone linked in. The C version
-  must write the same `gen/` byte for byte. Afterwards the build needs no
-  Python; `tools/addrmap.py`, `peek.py` and `logo.py` stay as developer
-  tools.
+- **Recompiler in C.** The Python recompiler (2600 lines) moves to C
+  with Capstone linked in. The C version must write the same `gen/` byte
+  for byte. Afterwards the build needs no Python; `tools/addrmap.py`,
+  `peek.py` and `logo.py` stay as developer tools.
 - **Own interface in C on SDL3**, no C++ and no large UI library. SDL3
   has native file and folder dialogs.
 - **Unsigned zips.** macOS asks once (right click, Open); no Apple
@@ -106,11 +105,11 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      table with one underscore less on macOS.
    - Not yet tried: Windows. There `tcc_add_symbol` goes through PE
      imports and the constructor table may differ.
-3. **Recompiler in C** (done for the German 1.51): `recomp/`, 4,400
-   lines with Capstone 5.0.7 in `third_party/capstone`, writes the same
-   `gen/` as `recomp.py` byte for byte (44 files, 18 MB) in 0.5 s instead
-   of 3.9 s; the build uses it. Open: `make recomp-check` for the English
-   and GOG builds on the Linux machine, then `tools/recomp.py` can go.
+3. **Recompiler in C** (done): `recomp/`, 4,400 lines with Capstone
+   5.0.7 in `third_party/capstone`, wrote the same `gen/` as the Python
+   recompiler byte for byte (44 files, 18 MB for the German 1.51) for
+   all three versions, in 0.5 s instead of 3.9 s. The build uses it, and
+   the Python version is gone; `tools/le.py` stays for `addrmap.py`.
    `tools/pngtoc.py` (window icon) is the last Python the build runs.
 4. **Launcher**: first-start wizard, main page, log file, error window,
    DS maps (`tools/dsmaps.py` in C).

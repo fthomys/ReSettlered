@@ -21,8 +21,8 @@ The first `make` builds the recompiler, `build/recomp/recomp` from
 the recompiler, `config/*.json`, `S2.EXE` and the path of the game directory
 (`gen/game.path`), so editing the recompiler or the config, or pointing
 `GAME` elsewhere, regenerates `gen/` on the next `make`. `make clean`
-removes `build/`, `make distclean` also `gen/` and `.venv/` (with
-`BUILD=`/`GEN=` the given directories).
+removes `build/`, `make distclean` also `gen/` (with `BUILD=`/`GEN=` the
+given directories).
 
 For a game directory other than `orig/`, pass `GAME=` every time or export
 it. Inside the repository, game directories named `orig*` are ignored by
@@ -34,11 +34,6 @@ version gets its own directories:
 make -j GAME=orig-en GEN=gen/en BUILD=build/en
 build/en/resettlered -g orig-en
 ```
-
-`make recomp-check GAME=dir` runs the C recompiler and `tools/recomp.py`
-on the same game and compares the two `gen/` byte for byte (it needs
-`make setup`). They match for the German 1.51; the English and GOG builds
-still need the check on a machine that has them.
 
 `make tcc` builds `build/resettlered-tcc`, the program the launcher grows
 from ([launcher.md](launcher.md)): it links no game code and compiles a
@@ -64,7 +59,7 @@ from the `+` the version label shows when the working tree had changes.
 | Path | Contents |
 |---|---|
 | `recomp/` | The recompiler in C, which the build runs and the launcher will carry |
-| `tools/` | The recompiler in Python (the reference `recomp/` is compared against), `peek.py`, `addrmap.py`, `dsmaps.py`; `make setup` makes their `.venv/` |
+| `tools/` | Developer tools in Python: `addrmap.py` (with `le.py`), `peek.py`, `dsmaps.py`, `logo.py`, and `pngtoc.py`, which the build runs |
 | `runtime/` | The native runtime (C) |
 | `config/` | One JSON file per supported executable |
 | `patches/s2/` | Fixes and features for `S2.EXE`, written against `runtime/mod.h`; `<version>/addr.h` has the addresses for each version |
@@ -74,7 +69,7 @@ from the `+` the version label shows when the working tree had changes.
 | `tests/scripts/` | Input scripts for headless test runs |
 | `third_party/` | SDL3 headers, TinySoundFont, Nuked OPL3, TinyCC, Capstone |
 | `docs/` | This documentation |
-| `gen/`, `build/`, `.venv/`, `orig/` | Generated or local, ignored by git |
+| `gen/`, `build/`, `orig/` | Generated or local, ignored by git |
 
 ## Looking at the game
 
@@ -240,8 +235,8 @@ finding addresses, not rewriting patches.
 1. Map the addresses from the German build to the new one:
 
    ```
-   .venv/bin/python tools/addrmap.py orig/S2.EXE NEW/S2.EXE 0x4a9064 0x617865 ...
-   .venv/bin/python tools/addrmap.py orig/S2.EXE NEW/S2.EXE \
+   python3 tools/addrmap.py orig/S2.EXE NEW/S2.EXE 0x4a9064 0x617865 ...
+   python3 tools/addrmap.py orig/S2.EXE NEW/S2.EXE \
        --header patches/s2/v151_de/addr.h > patches/s2/NEW/addr.h
    ```
 
@@ -249,8 +244,8 @@ finding addresses, not rewriting patches.
    through the instructions that use it, code through how far each stretch
    of code moved; every result is checked against the bytes at both
    places. A value marked `CHECK` needs a look by hand: compare the code
-   that uses it in both builds (capstone in `.venv` disassembles either
-   file). In the English build that was the language word, see
+   that uses it in both builds (the generated C in each build's `gen/`
+   shows every instruction with its address). In the English build that was the language word, see
    [game-notes.md](game-notes.md#the-english-build).
 2. Copy `config/s2_v151.json`, set `sha256`, replace the addresses in
    `extra_entries`, `extra_entry_ranges`, `mouse_xy`, `runtime_imm` and

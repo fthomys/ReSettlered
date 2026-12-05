@@ -1,4 +1,4 @@
-/* The recompiled game as the runtime sees it. tools/recomp.py writes it
+/* The recompiled game as the runtime sees it. The recompiler writes it
  * as game_module into gen/image.c. The build with make links gen/ in
  * (module_static.c); the launcher compiles gen/ with TinyCC when it
  * starts (module_tcc.c). */

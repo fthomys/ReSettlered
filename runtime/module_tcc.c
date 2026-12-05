@@ -78,7 +78,7 @@ static char *read_file(const char *path, size_t *size)
     return buf;
 }
 
-/* gen/files.mk, which recomp.py writes for make, also says which sources
+/* gen/files.mk, which the recompiler writes for make, also says which sources
  * and which patches belong to the module: "KEY := value" lines. */
 static const char *mk_value(const char *mk, const char *key, char *out, size_t outsz)
 {

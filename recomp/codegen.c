@@ -1,4 +1,4 @@
-/* Analysed x86 functions to C (tools/codegen.py). Every guest function
+/* Analysed x86 functions to C. Every guest function
  * becomes void f_XXXXXXXX(void) on the CPU state of runtime/cpu.h; jumps
  * inside it are gotos, calls keep the guest stack like the original. */
 #include <stdio.h>

@@ -1,4 +1,4 @@
-/* x86-32 decoding and control-flow analysis (tools/x86an.py): which
+/* x86-32 decoding and control-flow analysis: which
  * instructions are reachable code, where functions start, jump tables. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -437,8 +437,9 @@ static int prev_insns(const Analyzer *an, const Explore *x, uint32_t a, int coun
 }
 
 /* jmp/call [reg*4 + table] or [reg + table]: entries are consecutive
- * dword relocations into code. In x86an.py `ea in known` tests an empty
- * dict and is never true; that is kept. */
+ * dword relocations into code. The Python version also meant to stop at
+ * entries the current exploration already knew, but tested an empty dict,
+ * so that check never applied and is left out here. */
 static Table *find_table(Analyzer *an, const Explore *x, const Insn *ins, uint32_t *tbl_out)
 {
     if (!ins->nops || ins->ops[0].kind != OP_MEM)
@@ -582,7 +583,9 @@ static void explore(Analyzer *an, const uint32_t *seeds, size_t nseeds, bool spe
             SET_ADD(&seen, a);
             map_put(&x->new_insns, a, ins);
             const char *mn = ins->mn;
-            uint32_t t;
+            /* set whenever have_t is true below (find_table returns no
+             * empty table); GCC cannot see that */
+            uint32_t t = 0;
             if (!strcmp(mn, "jmp")) {
                 if (branch_target(ins, &t)) {
                     if (!img_is_code(&an->img, t)) {
@@ -613,7 +616,8 @@ static void explore(Analyzer *an, const uint32_t *seeds, size_t nseeds, bool spe
                 continue;
             }
             if (!strcmp(mn, "call")) {
-                /* as in x86an.py, t ends as the last table entry */
+                /* after a call table, t is its last entry, so only that
+                 * one is tested for noreturn (kept from the Python version) */
                 bool have_t = branch_target(ins, &t);
                 if (have_t) {
                     if (!img_is_code(&an->img, t)) {

@@ -15,12 +15,8 @@ GEN ?= gen
 BUILD ?= build
 BIN := $(BUILD)/resettlered
 
-# Python is only needed for the developer tools (tools/addrmap.py, peek.py,
-# logo.py) and for recomp-check; `make setup` makes their venv.
+# Python runs tools/pngtoc.py for the window icon.
 PYTHON ?= python3
-VENV := .venv
-PY := $(VENV)/bin/python
-VENV_STAMP := $(VENV)/.capstone
 
 CC ?= cc
 OPT ?= -O2
@@ -41,13 +37,11 @@ endif
 
 RT_SRCS := $(wildcard runtime/*.c)
 ifneq ($(findstring mingw,$(shell $(CC) -dumpmachine 2>/dev/null)),)
-# MSYS2 UCRT64 (docs/porting.md). Its Python comes with capstone from
-# pacman, which pip would have to compile, so the venv sees system packages.
+# MSYS2 UCRT64 (docs/porting.md)
 RT_SRCS := $(filter-out runtime/host_posix.c,$(RT_SRCS))
 LIBS := $(SDL_LIBS)
 # localtime_r
 CFLAGS += -D_POSIX_THREAD_SAFE_FUNCTIONS
-VENV_FLAGS := --system-site-packages
 SDL_DLL := $(BUILD)/SDL3.dll
 SDL_DLL_SRC := $(firstword $(wildcard $(shell pkg-config --variable=prefix sdl3 2>/dev/null)/bin/SDL3.dll))
 BIN := $(BIN).exe
@@ -96,7 +90,7 @@ VERSION_H := $(BUILD)/version.h
 
 # Targets that do not build skip the generated source list, so they work
 # without a game directory.
-NOBUILD_GOALS := clean distclean setup soundfont recomp-check
+NOBUILD_GOALS := clean distclean soundfont
 ifeq ($(filter-out $(NOBUILD_GOALS),$(or $(MAKECMDGOALS),all)),)
 else
 -include $(GEN)/files.mk
@@ -117,7 +111,7 @@ ICON_OBJ := $(BUILD)/icon.o
 MAP_SRCS := $(wildcard maps/*.SWD)
 MAP_OUT := $(MAP_SRCS:maps/%=$(BUILD)/maps/%)
 
-.PHONY: all run clean distclean setup soundfont tcc recomp-check FORCE
+.PHONY: all run clean distclean soundfont tcc FORCE
 all: $(BIN) $(MAP_OUT) $(SDL_DLL)
 
 # Windows looks for DLLs next to the program first
@@ -129,13 +123,6 @@ $(SDL_DLL): $(SDL_DLL_SRC)
 $(BUILD)/maps/%: maps/%
 	@mkdir -p $(dir $@)
 	cp $< $@
-
-setup: $(VENV_STAMP)
-
-$(VENV_STAMP):
-	$(PYTHON) -m venv $(VENV_FLAGS) $(VENV)
-	$(VENV)/bin/pip install --quiet capstone
-	touch $@
 
 # Which S2.EXE gen/ was made from. An executable from another directory may
 # be older than gen/, so its date alone would not trigger a new recompile.
@@ -161,17 +148,6 @@ $(BUILD)/recomp/%.o: recomp/%.c
 $(BUILD)/third_party/capstone/%.o: third_party/capstone/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -w $(CS_FLAGS) -Ithird_party/capstone -c -o $@ $<
-
-# The recompiler in C must write the same gen/ as tools/recomp.py, which
-# stays as the reference until every version has been compared.
-RC_CHECK := $(BUILD)/recomp-check
-recomp-check: $(RECOMP) $(VENV_STAMP)
-	rm -rf $(RC_CHECK)
-	mkdir -p $(RC_CHECK)/c $(RC_CHECK)/py
-	cd $(RC_CHECK)/c && $(abspath $(RECOMP)) $(abspath $(GAME)) -o gen -c $(abspath config) > /dev/null
-	cd $(RC_CHECK)/py && $(abspath $(PY)) $(abspath tools/recomp.py) $(abspath $(GAME)) -o gen -c $(abspath config) > /dev/null
-	diff -r $(RC_CHECK)/c/gen $(RC_CHECK)/py/gen
-	@echo "recomp-check: identical"
 
 $(BIN): $(RT_OBJS) $(OPL_OBJ) $(ICON_OBJ) $(GEN_OBJS) $(PATCH_OBJS) $(MOD_OBJS) $(MOD_LIST)
 	$(CC) -o $@ $(filter %.o,$^) $(LIBS)
@@ -248,6 +224,6 @@ clean:
 	rm -rf $(BUILD)
 
 distclean: clean
-	rm -rf $(GEN) $(VENV)
+	rm -rf $(GEN)
 
 -include $(RC_OBJS:.o=.d) $(RT_OBJS:.o=.d) $(OPL_OBJ:.o=.d) $(GEN_OBJS:.o=.d) $(PATCH_OBJS:.o=.d) $(MOD_OBJS:.o=.d)

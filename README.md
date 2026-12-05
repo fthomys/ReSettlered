@@ -1,8 +1,8 @@
 # ReSettlered
 
 Static recompilation of *Die Siedler II Gold Edition* (*The Settlers II Gold
-Edition*, DOS, 1997) to native code. `tools/recomp.py` translates the game's
-32-bit DOS/4GW executable into C, and a small runtime replaces DOS, DOS/4GW
+Edition*, DOS, 1997) to native code. A recompiler (`recomp/`) translates the
+game's 32-bit DOS/4GW executable into C, and a small runtime replaces DOS, DOS/4GW
 and the PC hardware with SDL3 and ordinary host calls. No DOSBox, no CPU
 emulator: the game code runs as compiled C.
 
@@ -338,11 +338,11 @@ The full description is in [docs/architecture.md](docs/architecture.md);
 [docs/](docs/README.md) also covers development, the game's internals and
 porting.
 
-`tools/le.py` loads the Linear Executable and applies its relocations. Every
+`recomp/le.c` loads the Linear Executable and applies its relocations. Every
 absolute pointer in the binary is listed there, which is what makes finding
 all code reliable: function pointers, vtables and jump tables all show up as
-relocations. `tools/x86an.py` follows the code from the entry point and those
-pointers, and `tools/codegen.py` writes one C function per guest function.
+relocations. `recomp/an.c` follows the code from the entry point and those
+pointers, and `recomp/codegen.c` writes one C function per guest function.
 Registers and flags live in a global `cpu` struct; flags are only computed
 where a later instruction reads them.
 
@@ -364,7 +364,7 @@ services the game calls:
 The game's own timer and keyboard interrupt handlers run on the game thread
 at loop back-edges, so game code never runs on two threads at once.
 
-The FM music drivers are 16-bit real-mode code. `recomp.py` translates them
+The FM music drivers are 16-bit real-mode code. The recompiler translates them
 the same way, with segment-based addressing (`runtime/rm.h`), and the runtime
 calls them with the registers of the game's `int 66h` requests.
 
