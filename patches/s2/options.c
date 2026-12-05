@@ -44,8 +44,8 @@ typedef struct {
     const char *key;            /* in settings.ini */
     int fallback;
     int count;
-    int values[4];
-    LangText shown[4];
+    int values[5];
+    LangText shown[5];
     void (*apply)(int value);   /* NULL if the feature reads the setting */
 } Option;
 
@@ -66,7 +66,7 @@ enum { OPT_SPEED, OPT_FULLSCREEN, OPT_SCALING, OPT_CAMERA_KEYS, OPT_CAMERA_SPEED
  * ReSettlered II improvements, 0 as the original) */
 #define FOLLOW_STYLE -1
 
-static const Option options[NOPTIONS] = {
+static Option options[NOPTIONS] = {
     [OPT_SPEED] = {L_SPEED, "speed", 1, 3, {1, 2, 4}, {L_SPEED_1, L_SPEED_2, L_SPEED_4}, speed_apply},
     [OPT_FULLSCREEN] = {L_FULLSCREEN, "fullscreen", 0, 2, {0, 1}, {L_OFF, L_ON}, apply_fullscreen},
     [OPT_SCALING] = {L_SCALING, "smooth", 0, 2, {0, 1}, {L_SHARP, L_SMOOTH}, apply_smooth},
@@ -77,8 +77,9 @@ static const Option options[NOPTIONS] = {
     [OPT_RIGHT_DRAG] = {L_RIGHT_DRAG, "drag_board", FOLLOW_STYLE, 2, {1, 0},
                         {L_DRAG_BOARD, L_DRAG_ORIGINAL}, NULL},
     [OPT_WHEEL_ZOOM] = {L_WHEEL_ZOOM, "wheel_zoom", 1, 2, {1, 0}, {L_ON, L_OFF}, NULL},
-    [OPT_MUSIC] = {L_MUSIC, "music", 0, 4, {0, 1, 2, 3},
-                   {L_MUSIC_AUTO, L_MUSIC_FM, L_MUSIC_GM, L_OFF}, NULL},
+    /* "Siedler DS" (MUSIC_DS) only once the pieces are imported, see init */
+    [OPT_MUSIC] = {L_MUSIC, "music", 0, 4, {0, 1, 2, 3, 4},
+                   {L_MUSIC_AUTO, L_MUSIC_FM, L_MUSIC_GM, L_OFF, L_MUSIC_DS}, NULL},
     [OPT_SEAFARING] = {L_SEAFARING, "seafaring", 0, 2, {0, 1}, {L_OFF, L_ON}, NULL},
     [OPT_DISCORD] = {L_DISCORD, "discord", 1, 2, {1, 0}, {L_ON, L_OFF}, discord_apply},
 };
@@ -219,6 +220,14 @@ static MenuHook hook = {.built = built, .event = event, .text = text};
 
 static void init(void)
 {
+    if (dsmusic_imported()) {
+        Option *m = &options[OPT_MUSIC];
+        m->values[3] = MUSIC_DS;
+        m->shown[3] = L_MUSIC_DS;
+        m->values[4] = MUSIC_OFF;
+        m->shown[4] = L_OFF;
+        m->count = 5;
+    }
     title = menu_string("ReSettlered II", 16);
     open_label = menu_string("ReSettlered II", 16);
     page_title = menu_string("", LABEL_SIZE);

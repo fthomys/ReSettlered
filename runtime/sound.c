@@ -260,7 +260,7 @@ static const RmDriver *fm_driver(uint16_t seg)
         return mdi_fm;
     mdi_seg = seg;
     mdi_fm = NULL;
-    if (opt_music == MUSIC_GM || opt_music == MUSIC_OFF)
+    if (opt_music == MUSIC_GM || opt_music == MUSIC_OFF || opt_music == MUSIC_DS)
         return NULL;
     mdi_fm = recompiled_driver(seg);
     if (mdi_fm)

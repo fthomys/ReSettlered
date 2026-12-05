@@ -141,7 +141,7 @@ Add to it whenever you find something.
 | `--quit-after S` | exit after S seconds |
 | `--wav FILE` | record sound effects to FILE and music to FILE.music.wav |
 | `--res WxH` | start in a resolution without changing the saved choice |
-| `--music auto\|fm\|gm\|off` | music synthesizer |
+| `--music auto\|fm\|gm\|ds\|off` | music synthesizer, or the DS music |
 | `S2R_DESKTOP=WxH` | headless: pretend a screen size (the resolution menu lists scales of it) |
 | `S2R_DISCORD_DIR=DIR` | look for Discord's socket only in DIR (on Windows a pipe name prefix such as `\\.\pipe\s2r-test-`); headless runs talk to Discord only with it |
 

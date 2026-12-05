@@ -1164,13 +1164,16 @@ static void page_settings(void)
     snprintf(label, sizeof label, tr(T_SET_SCALING), tr(smooth ? T_SMOOTH : T_SHARP));
     if (sub_button(label))
         settings_set("smooth", !smooth);
-    static const Text music[] = {T_MUSIC_AUTO, T_MUSIC_FM, T_MUSIC_GM, T_OFF};
+    /* in the order Auto, FM, GM, Settlers DS (once imported), Off */
+    static const Text music[] = {T_MUSIC_AUTO, T_MUSIC_FM, T_MUSIC_GM, T_OFF, T_MUSIC_DS};
+    static const int next_with_ds[] = {MUSIC_FM, MUSIC_GM, MUSIC_DS, MUSIC_AUTO, MUSIC_OFF};
+    bool ds_music = dsmusic_imported();
     int m = settings_get("music", MUSIC_AUTO);
-    if (m < MUSIC_AUTO || m > MUSIC_OFF)
+    if (m < MUSIC_AUTO || m > MUSIC_DS)
         m = MUSIC_AUTO;
     snprintf(label, sizeof label, tr(T_SET_MUSIC), tr(music[m]));
     if (sub_button(label))
-        settings_set("music", (m + 1) % 4);
+        settings_set("music", ds_music ? next_with_ds[m] : (m + 1) % 4);
     if (sub_button(tr(T_SET_LANGUAGE)))
         language_open = true;
     int style = settings_get(SET_STYLE, 1);

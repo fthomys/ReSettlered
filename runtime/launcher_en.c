@@ -27,8 +27,8 @@ const char *const launcher_en[T_COUNT] = {
     [T_DS_TITLE] = "Maps from The Settlers DS",
     [T_DS_TEXT] = "The Settlers DS has over a hundred maps for the free game that never "
         "came out on the PC. Choose an image of your cartridge (an .nds file) to add "
-        "them, and the game's map chooser lists them under \"Settlers DS\". You can also do "
-        "this later under Maps.",
+        "them, and the game's map chooser lists them under \"Settlers DS\". Its music "
+        "comes along too, under Settings, Music. You can also do this later under Maps.",
     [T_DS_CHOOSE] = "Choose image…",
     [T_SKIP] = "Skip",
     [T_TRANSLATE_TITLE] = "Translating the game",
@@ -66,6 +66,7 @@ const char *const launcher_en[T_COUNT] = {
     [T_MUSIC_AUTO] = "automatic",
     [T_MUSIC_FM] = "FM",
     [T_MUSIC_GM] = "General MIDI",
+    [T_MUSIC_DS] = "Settlers DS",
     [T_STYLE_RS] = "ReSettlered II",
     [T_STYLE_ORIGINAL] = "original",
     [T_LOG_NORMAL] = "normal",

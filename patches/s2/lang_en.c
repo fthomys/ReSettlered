@@ -33,6 +33,7 @@ const char *const lang_en[L_COUNT] = {
     [L_MUSIC_AUTO] = "Automatic",
     [L_MUSIC_FM] = "FM",
     [L_MUSIC_GM] = "General MIDI",
+    [L_MUSIC_DS] = "Settlers DS",
     [L_SEAFARING] = "Seafaring in free games",
     [L_DISCORD] = "Discord status",
     [L_KEY_SPEED] = "V: game speed 1x, 2x, 4x",

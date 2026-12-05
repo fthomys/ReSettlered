@@ -15,8 +15,12 @@
  *   the header takes the data's size;
  * - the same map twice under two names (INSEL4 is INSEL): written once.
  *
- * The cartridge image is only read. The maps belong to its owner and are
- * never part of the repository. */
+ * The DS version also has music of its own, two WAV files in data/music
+ * (menu.wav, game.wav). They go into dsmusic/ next to dsmaps/, where
+ * dsmusic.c plays them with the music setting "Siedler DS".
+ *
+ * The cartridge image is only read. The maps and the music belong to its
+ * owner and are never part of the repository. */
 #include <ctype.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -46,7 +50,12 @@ typedef struct {
     uint32_t nfat;
     RomFile *files;
     size_t nfiles, cap;
+    uint32_t music_fid[2];      /* data/music/menu.wav, game.wav */
+    bool music_found[2];
 } Rom;
+
+static const char *const music_rom[2] = {"data/music/menu.wav", "data/music/game.wav"};
+static const char *const music_file[2] = {"MENU.WAV", "GAME.WAV"};
 
 static uint16_t le16(const uint8_t *p)
 {
@@ -109,6 +118,11 @@ static bool rom_walk(Rom *r, uint16_t dir_id, const char *path, int depth)
                 return false;
             continue;
         }
+        for (int k = 0; k < 2; k++)
+            if (!strcasecmp(name, music_rom[k])) {
+                r->music_fid[k] = fid;
+                r->music_found[k] = true;
+            }
         if (is_map(name)) {
             if (r->nfiles == r->cap) {
                 r->cap = r->cap ? r->cap * 2 : 128;
@@ -235,6 +249,48 @@ static const char *pad(const char *s, int width, char *out, size_t outsz)
             chars++;
     snprintf(out, outsz, "%s%*s", s, chars < width ? width - chars : 0, "");
     return out;
+}
+
+/* The two music pieces into dsmusic/ beside out_dir. The maps are the
+ * main thing, so a piece that cannot be copied is only reported. */
+static void import_music(Rom *r, const char *out_dir)
+{
+    char dir[1300];
+    snprintf(dir, sizeof dir, "%s", out_dir);
+    char *slash = strrchr(dir, '/');
+    snprintf(slash ? slash + 1 : dir, sizeof dir - (size_t)(slash ? slash + 1 - dir : 0), "dsmusic");
+    if (!r->music_found[0] || !r->music_found[1]) {
+        say("no music in this cartridge image");
+        return;
+    }
+    if (!SDL_CreateDirectory(dir)) {
+        say("cannot create %s: %s", dir, SDL_GetError());
+        return;
+    }
+    for (int k = 0; k < 2; k++) {
+        uint32_t fid = r->music_fid[k];
+        if (fid >= r->nfat) {
+            say("skipped %s: not in the allocation table", music_rom[k]);
+            continue;
+        }
+        uint32_t start = le32(r->fat + 8 * fid), end = le32(r->fat + 8 * fid + 4);
+        uint8_t *d = end > start ? rom_read(r, start, end - start) : NULL;
+        size_t n = end - start;
+        if (!d || n < 12 || memcmp(d, "RIFF", 4) || memcmp(d + 8, "WAVE", 4)) {
+            say("skipped %s: not a WAV file", music_rom[k]);
+            free(d);
+            continue;
+        }
+        char path[1400];
+        snprintf(path, sizeof path, "%s/%s", dir, music_file[k]);
+        FILE *f = fopen(path, "wb");
+        bool ok = f && fwrite(d, 1, n, f) == n;
+        if (f && fclose(f))
+            ok = false;
+        free(d);
+        say(ok ? "%-12s music, %u KB" : "cannot write %s", ok ? music_file[k] : path,
+            (unsigned)(n / 1024));
+    }
 }
 
 int dsmaps_import(const char *nds, const char *out_dir, char *err, size_t errsz)
@@ -368,6 +424,7 @@ int dsmaps_import(const char *nds, const char *out_dir, char *err, size_t errsz)
             d[35], renamed);
     }
     say("%d maps in %s (cartridge %s, %s)", written, out_dir, title, code);
+    import_music(&r, out_dir);
 out:
     if (kept)
         for (size_t i = 0; i < r.nfiles; i++)

@@ -84,6 +84,7 @@ typedef enum {
     T_MUSIC_AUTO,
     T_MUSIC_FM,
     T_MUSIC_GM,
+    T_MUSIC_DS,
     T_STYLE_RS,
     T_STYLE_ORIGINAL,
     T_LOG_NORMAL,

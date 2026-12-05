@@ -9,7 +9,8 @@
  * then). The map's title is part of the game state a saved game restores
  * (MAP_TITLE), so a loaded game shows its map too. Another title or game
  * type while playing, as after loading another saved game, starts the
- * clock again. */
+ * clock again. The music of Die Siedler DS follows the same state
+ * (runtime/dsmusic.c). */
 #include <string.h>
 #include <time.h>
 
@@ -60,6 +61,8 @@ void discord_frame(void)
     uint16_t type = RW(GAME_TYPE);
     if (where == PLAYING && type == game_type && !memcmp(title, MEM + MAP_TITLE, TITLE_SIZE))
         return;
+    if (where != PLAYING)
+        dsmusic_scene(DSMUSIC_GAME);
     where = PLAYING;
     game_type = type;
     memcpy(title, MEM + MAP_TITLE, TITLE_SIZE);
@@ -78,6 +81,7 @@ static void built(uint32_t page, int number)
     if (number != PAGE_MAIN || where == MENUS)
         return;
     where = MENUS;
+    dsmusic_scene(DSMUSIC_MENUS);
     show();
 }
 

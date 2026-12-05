@@ -1,5 +1,6 @@
 /* General MIDI synthesis for the native Miles music driver (sound.c),
- * using TinySoundFont and a SoundFont the player provides. */
+ * using TinySoundFont and a SoundFont the player provides. With the music
+ * of Die Siedler DS the MIDI only tells dsmusic.c that music is on. */
 #include <SDL3/SDL.h>
 #include <dirent.h>
 #include <stdlib.h>
@@ -111,19 +112,38 @@ static void SDLCALL render(void *user, SDL_AudioStream *s, int need, int total)
     }
 }
 
+/* A phone has no SoundFont; the DS pieces need none. */
+static bool ds_instead(const char *why)
+{
+    if (!dsmusic_imported())
+        return false;
+    INFO("%s, playing the music of Die Siedler DS instead", why);
+    opt_music = MUSIC_DS;
+    dsmusic_open();
+    return true;
+}
+
 static void music_open(void)
 {
     tried = true;
     if (opt_music == MUSIC_OFF)
         return;
+    if (opt_music == MUSIC_DS) {
+        dsmusic_open();
+        return;
+    }
     char path[1024];
     if (!find_soundfont(path, sizeof path)) {
+        if (ds_instead("no SoundFont found"))
+            return;
         WARN("no SoundFont found, music is off; use --soundfont FILE.sf2 "
              "or put one into ~/.local/share/soundfonts");
         return;
     }
     synth = tsf_load_filename(path);
     if (!synth) {
+        if (ds_instead("cannot load the SoundFont"))
+            return;
         WARN("cannot load SoundFont %s, music is off", path);
         return;
     }
@@ -151,12 +171,12 @@ bool music_available(void)
 {
     if (!tried)
         music_open();
-    return synth != NULL;
+    return synth != NULL || opt_music == MUSIC_DS;
 }
 
 void music_reset(void)
 {
-    if (!music_available())
+    if (!music_available() || !synth)
         return;
     SDL_LockAudioStream(stream);
     tsf_reset(synth);
@@ -166,6 +186,7 @@ void music_reset(void)
 
 void music_shutdown(void)
 {
+    dsmusic_close();
     if (!stream)
         return;
     SDL_LockAudioStream(stream);
@@ -176,6 +197,11 @@ void music_shutdown(void)
 
 void music_message(const uint8_t *msg, int len)
 {
+    if (opt_music == MUSIC_DS) {
+        if (len == 3 && (msg[0] & 0xF0) == 0x90 && msg[2])
+            dsmusic_note();
+        return;
+    }
     if (!synth || len < 2)
         return;
     int ch = msg[0] & 0x0F;

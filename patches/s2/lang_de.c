@@ -27,6 +27,7 @@ const char *const lang_de[L_COUNT] = {
     [L_WHEEL_ZOOM] = "Mausrad-Zoom",
     [L_MUSIC] = "Musik (ab Neustart)",
     [L_MUSIC_AUTO] = "Automatisch",
+    [L_MUSIC_DS] = "Siedler DS",
     [L_SEAFARING] = "Seefahrt im freien Spiel",
     [L_DISCORD] = "Discord-Status",
     [L_KEY_SPEED] = "V: Spieltempo 1x, 2x, 4x",

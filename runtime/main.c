@@ -247,7 +247,8 @@ static void usage(const char *prog)
             "  --nosound   start without sound and music\n"
             "  --wav FILE  record the game's digital audio to a WAV file\n"
             "  --soundfont F  SoundFont (.sf2) for the music\n"
-            "  --music M   auto (default), fm, gm or off; auto follows DRIVERS\\MDI.INI\n"
+            "  --music M   auto (default), fm, gm, ds (the music of Die Siedler DS) or off;\n"
+            "              auto follows DRIVERS\\MDI.INI\n"
             "  --headless  no window; use with --shots/--script for tests\n"
             "  --user-dir DIR  data folder for saved games and settings (default: the\n"
             "              platform's, e.g. ~/.local/share/ReSettlered2; none headless)\n"
@@ -325,7 +326,8 @@ int main(int argc, char **argv)
             else if (!strcmp(m, "fm")) opt_music = MUSIC_FM;
             else if (!strcmp(m, "gm")) opt_music = MUSIC_GM;
             else if (!strcmp(m, "off")) opt_music = MUSIC_OFF;
-            else fatal("--music expects auto, fm, gm or off");
+            else if (!strcmp(m, "ds")) opt_music = MUSIC_DS;
+            else fatal("--music expects auto, fm, gm, ds or off");
         }
         else if (!strcmp(argv[i], "--res") && i + 1 < argc) {
             unsigned w, h;
@@ -402,8 +404,13 @@ int main(int argc, char **argv)
     if (!music_given) {
         /* the ReSettlered II page stores the choice for the next start */
         int m = settings_get("music", MUSIC_AUTO);
-        if (m >= MUSIC_AUTO && m <= MUSIC_OFF)
+        if (m >= MUSIC_AUTO && m <= MUSIC_DS)
             opt_music = m;
+    }
+    /* chosen once, and the folder lost the pieces since */
+    if (opt_music == MUSIC_DS && !dsmusic_imported()) {
+        WARN("the music of Die Siedler DS is not in the data folder, using automatic music");
+        opt_music = MUSIC_AUTO;
     }
     host_fault_handler(fault_report);
     mem_reserve();

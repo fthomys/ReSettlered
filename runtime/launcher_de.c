@@ -27,8 +27,8 @@ const char *const launcher_de[T_COUNT] = {
     [T_DS_TITLE] = "Karten von Die Siedler DS",
     [T_DS_TEXT] = "Die Siedler DS hat über hundert Karten für das freie Spiel, die es "
         "für den PC nie gab. Wählen Sie ein Abbild Ihres Moduls (eine .nds-Datei), um sie "
-        "zu übernehmen. Die Kartenauswahl im Spiel zeigt sie dann unter „Siedler DS“. Das "
-        "geht auch später unter Karten.",
+        "zu übernehmen. Die Kartenauswahl im Spiel zeigt sie dann unter „Siedler DS“. Die "
+        "Musik kommt mit, unter Einstellungen, Musik. Das geht auch später unter Karten.",
     [T_DS_CHOOSE] = "Abbild wählen…",
     [T_SKIP] = "Überspringen",
     [T_TRANSLATE_TITLE] = "Das Spiel wird übersetzt",
@@ -67,6 +67,7 @@ const char *const launcher_de[T_COUNT] = {
     [T_MUSIC_AUTO] = "automatisch",
     [T_MUSIC_FM] = "FM",
     [T_MUSIC_GM] = "General MIDI",
+    [T_MUSIC_DS] = "Siedler DS",
     [T_STYLE_RS] = "ReSettlered II",
     [T_STYLE_ORIGINAL] = "Original",
     [T_LOG_NORMAL] = "normal",

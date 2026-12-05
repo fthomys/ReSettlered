@@ -435,6 +435,11 @@ that count comes from the map files with the rule from
 the start, so in play a few may differ. `--ds-maps` (`runtime/dsmaps.c`)
 takes the maps from a cartridge image.
 
+The DS version's music is not the PC's: `data/music` holds two recorded
+pieces, `menu.wav` (1:46) and `game.wav` (2:19), RIFF WAV with plain PCM,
+11025 Hz, mono, 16 bit. `data/sounddat/SOUND.LST` holds the sound effects;
+there are no songs in XMIDI.
+
 ## The English build
 
 `S2.EXE` English (UK) 1.51, sha256 `38ad44d1...`, is built from the same

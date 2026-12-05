@@ -56,6 +56,7 @@ builds instead, or not look at all.
 | Discord status ("Rich Presence"): menu or game, kind of game, map, time | works; on by default, can be switched off on the ReSettlered II page |
 | Window and task bar icon | works; the R of the ReSettlered II logo |
 | Maps from Die Siedler DS | works; `--ds-maps` takes them from your own cartridge image, the chooser lists them under "Siedler DS" |
+| Music from Die Siedler DS | works, without following the game's music volume; `--ds-maps` takes it along, the music setting "Siedler DS" plays it |
 | Launcher window (`make tcc`): first start with your game folder and DS image, copies the game in, translates `S2.EXE` itself, starts the game | works on Linux, Windows and Android; on macOS not tried yet |
 | Launcher updates from GitHub (stable or nightly) | built; tried on Windows against a stand-in, not yet with a real release |
 | Packages: Windows installer and zip, macOS DMG, Linux AppImage, Android APK, built by GitHub Actions | built for every push to `main` and every tag `v*`; the AppImage passes the launcher test, the DMG is not tried yet |
@@ -167,7 +168,7 @@ build/resettlered -g /path/to/settlers2
 | `--res WxH` | start in this resolution, e.g. `1920x1080`; the in-game menu offers modern sizes too |
 | `--scroll-speed P` | right-drag map scrolling in percent; 100 is the original, 33 moves the map with the mouse |
 | `--fullscreen`, `--window` | start in borderless fullscreen or in a window; Alt+Enter switches and the choice is remembered |
-| `--music M` | `auto` (default), `fm`, `gm` or `off`, see below; without it the choice on the ReSettlered II page counts |
+| `--music M` | `auto` (default), `fm`, `gm`, `ds` or `off`, see below; without it the choice on the ReSettlered II page counts |
 | `--soundfont FILE` | General MIDI SoundFont (.sf2) for the music |
 | `--nosound` | no sound effects and no music |
 | `--wav FILE` | record sound effects to FILE and music to FILE.music.wav |
@@ -176,7 +177,7 @@ build/resettlered -g /path/to/settlers2
 | `--headless` | no window, for automated tests |
 | `--script FILE` | timed input (mouse, clicks, keys, screenshots); format in `runtime/platform_sdl.c` |
 | `--user-dir DIR` | data folder for saved games and settings instead of the platform's |
-| `--ds-maps FILE` | copy the maps of a Die Siedler DS cartridge image into the data folder and exit |
+| `--ds-maps FILE` | copy the maps and the music of a Die Siedler DS cartridge image into the data folder and exit |
 | `-- ARGS` | passed to the game as its command line |
 
 Alt+Enter switches between a window and borderless fullscreen at the
@@ -226,6 +227,7 @@ first start, while the new one is still empty (`runtime/userdata.c`):
 | `s2_v151_en/`, `s2_v151_gog/` | the same for the English and GOG builds |
 | `s2_v151/REMAP.DAT`, `HEAP.LOG`, `SYSTEM.LOG` | a colour table the game rebuilds at every start, and its error logs |
 | `dsmaps/` | maps taken from Die Siedler DS (see below) |
+| `dsmusic/` | the two music pieces of Die Siedler DS |
 | `resettlered.log` | what happened at the last start, for bug reports; the start before is in `resettlered-previous.log` |
 | `game/`, `gen/` | the launcher window's copy of the game and its translation of `S2.EXE` |
 
@@ -245,13 +247,15 @@ Sound effects never run the driver: the runtime answers its interface
 (`runtime/sound.c`) and plays the buffers the game mixes through SDL,
 whichever card is configured.
 
-Music has two synthesizers, chosen with `--music`:
+Music has two synthesizers, chosen with `--music`, and the recorded music of
+Die Siedler DS:
 
 | `--music` | Music |
 |---|---|
 | `auto` | FM if `MDI.INI` names one of the FM drivers below, General MIDI otherwise |
 | `fm` | FM; General MIDI when `MDI.INI` names a driver that is not recompiled |
 | `gm` | General MIDI, whatever `MDI.INI` says |
+| `ds` | the two pieces of Die Siedler DS, once `--ds-maps` took them from your cartridge image |
 | `off` | none |
 
 FM is the sound of the AdLib and Sound Blaster cards. The FM drivers
@@ -266,7 +270,14 @@ General MIDI goes to [TinySoundFont](https://github.com/schellingb/TinySoundFont
 and needs a SoundFont. `make soundfont` downloads GeneralUser GS to
 `~/.local/share/soundfonts/`; any other `.sf2` works too, either there, in
 the game directory or given with `--soundfont`. Without one, General MIDI
-music stays silent.
+music stays silent, or plays the music of Die Siedler DS if it is in the
+data folder.
+
+The DS version has two pieces of its own, recorded: one for the menus
+(1:46) and one for the game (2:19). With `ds` the first plays in the menus
+and the second in a game, each in a loop. The game's own music keeps
+running unheard, so switching the music off in the game still fades the
+DS piece out; the game's music volume does not change it yet.
 
 ### Modern resolutions and scaling
 
@@ -393,7 +404,8 @@ DS" in the English game), that lists them:
 build/resettlered --ds-maps ~/Games/settlers-ds.nds
 ```
 
-It reads the image without changing it, gives the one map with a name too
+The two music pieces of the DS version come along into `dsmusic/` (see
+the music above). It reads the image without changing it, gives the one map with a name too
 long for DOS a shorter one (`4FUERSTEN.SWD` becomes `4FUERSTN.SWD`),
 repairs one map header that gives the wrong width and writes a map that
 is on the cartridge twice only once, so 106 maps arrive. With

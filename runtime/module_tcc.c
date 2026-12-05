@@ -40,7 +40,7 @@ static const struct { const char *name; const void *addr; } exports[] = {
     S(mod_alloc) S(mod_log) S(mod_note_replace) S(mod_register)
     S(settings_get) S(settings_set) S(platform_base_dir) S(platform_set_fullscreen)
     S(platform_set_smooth) S(user_dir) S(dos_count) S(dos_mount) S(dos_to_host)
-    S(discord_show) S(discord_logo_text) S(host_time_us) S(video_custom_w) S(video_custom_h) S(video_frame_end) S(opt_res)
+    S(discord_show) S(dsmusic_scene) S(dsmusic_imported) S(discord_logo_text) S(host_time_us) S(video_custom_w) S(video_custom_h) S(video_frame_end) S(opt_res)
     S(desktop_w) S(desktop_h) S(input_drag_percent) S(input_game_pointer)
     S(input_key_held) S(input_mouse_buttons) S(input_take_wheel) S(input_drag_board) S(input_host_pointer)
     S(rt_exit)

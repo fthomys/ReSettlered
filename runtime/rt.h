@@ -149,7 +149,8 @@ void dos_text_utf8(const uint8_t *p, size_t n, char *out, size_t outsz);
  * into out_dir and lists them on stdout and in the log. Returns how many
  * it wrote, or with the reason in err LAUNCH_NOT_DS when the file is no
  * readable image of Die Siedler DS, LAUNCH_NOT_SAVED when out_dir cannot
- * take the maps. */
+ * take the maps. The cartridge's two music pieces go into dsmusic/ next to
+ * out_dir. */
 int dsmaps_import(const char *nds, const char *out_dir, char *err, size_t errsz);
 /* one map file (.swd, .wld) into dir under a free DOS name: 0 with the
  * name, or LAUNCH_NOT_MAP / LAUNCH_NOT_SAVED with the reason in err */
@@ -229,8 +230,17 @@ void sound_init(void);
 void sound_int66(Regs *r);
 extern const char *opt_wav;
 extern const char *opt_soundfont;
-enum { MUSIC_AUTO, MUSIC_FM, MUSIC_GM, MUSIC_OFF };
+/* MUSIC_DS: the two pieces of Die Siedler DS (dsmusic.c) */
+enum { MUSIC_AUTO, MUSIC_FM, MUSIC_GM, MUSIC_OFF, MUSIC_DS };
 extern int opt_music;
+/* dsmusic.c: whether the DS music is in the data folder, playing it, and
+ * what it follows: the scene (patches/s2/discord.c) and the game's notes */
+enum { DSMUSIC_NONE, DSMUSIC_MENUS, DSMUSIC_GAME };
+bool dsmusic_imported(void);
+bool dsmusic_open(void);
+void dsmusic_close(void);
+void dsmusic_scene(int scene);
+void dsmusic_note(void);
 bool opl_port_in(uint16_t port, uint8_t *v);
 bool opl_port_out(uint16_t port, uint8_t v);
 

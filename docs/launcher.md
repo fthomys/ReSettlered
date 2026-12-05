@@ -30,8 +30,8 @@ ours, with the DS cartridge in the place of the DLC.
    `ReSettlered2.exe` with `SDL3.dll` on Windows) and start it.
 2. First start: choose the Siedler II folder; the hash of `S2.EXE` picks
    the version, an unknown or modified file is refused with a message.
-   Optionally choose a Die Siedler DS cartridge image for its maps (can be
-   added later).
+   Optionally choose a Die Siedler DS cartridge image for its maps and
+   music (can be added later).
 3. The launcher copies the game files into the data folder, so the game
    does not depend on a CD or USB stick, translates `S2.EXE` and starts.
 4. Afterwards: play, settings, add DS maps, change the game folder, open
@@ -239,7 +239,8 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      is written (`runtime/install.c`). The window copies the same way.
    - Done: `--ds-maps FILE` (`runtime/dsmaps.c`, in both programs)
      copies the maps of a Die Siedler DS cartridge image into `dsmaps/`
-     in the data folder and exits; it writes the same 106 files as the
+     (and its two music pieces into `dsmusic/`) in the data folder and
+     exits; it writes the same 106 files as the
      Python tool it replaces. The window calls the same function.
    - Done: the log goes to `resettlered.log` in the data folder too
      (with at least the info lines, the start before in

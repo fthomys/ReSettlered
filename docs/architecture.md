@@ -157,6 +157,7 @@ original file embedded, registered in `gen/drivers.c`. Helpers are in
 | `irq.c` | Timer chip (PIT), interrupt controller (PIC), IRQ delivery |
 | `sound.c` | Miles AIL `int 66h` drivers: digital audio natively, music natively (General MIDI) or through a recompiled FM driver |
 | `music.c` | General MIDI synthesis with TinySoundFont |
+| `dsmusic.c` | the two recorded pieces of Die Siedler DS (`--music ds`): the menu piece in menus, the game piece in a game, faded out when the game's MIDI stops |
 | `opl.c` | The OPL2/OPL3 FM chip, with Nuked OPL3 |
 | `wav.c` | `--wav` recording |
 | `discord.c` | Discord's Rich Presence over the Discord client's local socket (a named pipe on Windows), on a thread of its own; the patches say what to show (`discord_show`) |
@@ -167,7 +168,7 @@ original file embedded, registered in `gen/drivers.c`. Helpers are in
 | `mod.c`, `mod.h` | Mod and patch interface |
 | `platform_sdl.c` | Window, presenting frames (pixel art or smooth scaling), fullscreen, screenshots, input capture, headless mode, input scripts |
 | `png.c` | Screenshots |
-| `dsmaps.c` | `--ds-maps`: the maps of a Die Siedler DS cartridge image into `dsmaps/` in the data folder, with 8.3 names, repaired headers and no map twice |
+| `dsmaps.c` | `--ds-maps`: the maps of a Die Siedler DS cartridge image into `dsmaps/` in the data folder, with 8.3 names, repaired headers and no map twice, and its music into `dsmusic/` |
 | `host.h`, `host_posix.c`, `host_win32.c` | Operating system services: address space, threads, faults, time; POSIX for Linux and macOS, Win32 for Windows |
 | `cpu.h`, `fpu.h` | CPU state and helpers used by the generated code |
 | `rt.h`, `image.h` | Shared declarations, memory map |
