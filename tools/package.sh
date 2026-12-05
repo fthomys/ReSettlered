@@ -7,7 +7,7 @@
 #
 #   Linux    OUTDIR/ReSettlered2-VERSION-linux-x86_64.AppImage
 #            (appimagetool from $APPIMAGETOOL or the PATH)
-#   macOS    OUTDIR/ReSettlered2-VERSION-macos-arm64.dmg
+#   macOS    OUTDIR/ReSettlered2-VERSION-macos-ARCH.dmg (arm64 or x86_64)
 #   Windows  OUTDIR/ReSettlered2/ and OUTDIR/ReSettlered2-VERSION-windows-x86_64.zip
 #            (MSYS2; the CI makes the installer from the folder with Inno Setup)
 #
@@ -129,7 +129,7 @@ macos)
     readme "$stage/dmg/README.txt"
     ln -s /Applications "$stage/dmg/Applications"
     hdiutil create -volname "ReSettlered II" -srcfolder "$stage/dmg" -ov -format UDZO \
-        "$out/ReSettlered2-$version-macos-arm64.dmg"
+        "$out/ReSettlered2-$version-macos-$(uname -m).dmg"
     ;;
 windows)
     dir=$out/ReSettlered2

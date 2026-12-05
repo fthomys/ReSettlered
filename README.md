@@ -24,6 +24,7 @@ made anew for every push:
 |---|---|
 | Windows 10 and 11, 64 bit | `ReSettlered2-…-windows-x86_64-setup.exe`, an installer that needs no administrator rights, or the same as a `.zip` to unpack anywhere |
 | macOS 11 or later, Apple Silicon | `ReSettlered2-…-macos-arm64.dmg`: drag ReSettlered II into Applications |
+| macOS 11 or later, Intel | `ReSettlered2-…-macos-x86_64.dmg`, only in the nightly so far: built, not tried on a Mac |
 | Linux x86-64 | `ReSettlered2-…-linux-x86_64.AppImage`: make it executable and start it |
 | Android 10 or later, early test | `ReSettlered2-…-android.apk`: install it, copy your game folder onto the phone and choose it in the app ([Android](#android-early-test)) |
 

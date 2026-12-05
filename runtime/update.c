@@ -39,6 +39,8 @@
 
 #if defined(_WIN32)
 #define ASSET_SUFFIX "-windows-x86_64-setup.exe"
+#elif defined(__APPLE__) && defined(__x86_64__)
+#define ASSET_SUFFIX "-macos-x86_64.dmg"
 #elif defined(__APPLE__)
 #define ASSET_SUFFIX "-macos-arm64.dmg"
 #else

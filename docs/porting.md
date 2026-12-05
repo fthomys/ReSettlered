@@ -104,5 +104,6 @@ Tested on an M4 (macOS 27) with the German 1.51. Not tried yet: the
 English and GOG builds, fullscreen, a General MIDI SoundFont, the real
 Discord client, `--ds-maps`, and Intel Macs (x86-64 with 80-bit
 `long double`, so that build takes the Linux paths apart from the window
-flag). There is no `.app` bundle; a release for players would need one,
+flag). The CI builds the Intel package on a `macos-15-intel` runner and
+puts it into the nightly only, until it has run on a Mac. There is no `.app` bundle; a release for players would need one,
 signed or with instructions for Gatekeeper.

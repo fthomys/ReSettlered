@@ -124,6 +124,11 @@ Still open:
 
 ## Next, in this order
 
+- v1.0.0 is released (2026-12-05). The Intel Mac package
+  (`-macos-x86_64.dmg`) is built by the CI for the nightly only; the
+  owner wants to try it on their Hackintosh some other time, and only
+  then should it go into a release (remove the `rm` in the release job).
+
 0. The music of Die Siedler DS (`--music ds`, runtime/dsmusic.c) follows
    menu and game, the game's music switch and its volume (measured on
    Windows). The .nds import through the Android picker works in the

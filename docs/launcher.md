@@ -261,7 +261,9 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      configs come along in `tcc/config/`.
 5. **Packages and CI** (built, not yet tried on Windows and macOS):
    `.github/workflows/build.yml` builds `make tcc` on Ubuntu 22.04, macOS
-   15 (Apple Silicon) and Windows (MSYS2 UCRT64) and packs it with
+   15 (Apple Silicon, and Intel on `macos-15-intel`; the Intel DMG goes
+   into the nightly only, as it is untried) and Windows (MSYS2 UCRT64)
+   and packs it with
    `tools/package.sh`. Every push to `main` leaves the packages as
    artifacts of the run and in the pre-release `nightly` (named
    `nightly-<date>-<commit>`), which the CI deletes and makes anew each

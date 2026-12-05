@@ -90,9 +90,18 @@ jobs:
           archive: false
           if-no-files-found: error
 
+  # Apple Silicon and Intel each on a runner of their own: the launcher
+  # builds TinyCC for the processor it runs on
   macos:
     needs: version
-    runs-on: macos-15
+    strategy:
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x86_64
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
     env:
       MACOSX_DEPLOYMENT_TARGET: '11.0'
     steps:
@@ -103,7 +112,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/sdl
-          key: sdl-${{ env.SDL_VERSION }}-macos-arm64-11.0
+          key: sdl-${{ env.SDL_VERSION }}-macos-${{ matrix.arch }}-11.0
       - name: SDL3
         if: steps.sdl-cache.outputs.cache-hit != 'true'
         run: |
@@ -112,7 +121,7 @@ jobs:
           tar xf sdl.tar.gz
           cmake -S "SDL3-$SDL_VERSION" -B sdl-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX="$HOME/sdl" -DCMAKE_INSTALL_LIBDIR=lib \
-            -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
+            -DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch }} -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
             -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_STATIC=OFF
           cmake --build sdl-build
           cmake --install sdl-build
@@ -122,7 +131,7 @@ jobs:
         run: PKG_CONFIG_PATH="$HOME/sdl/lib/pkgconfig" tools/package.sh "${{ needs.version.outputs.version }}" dist
       - uses: actions/upload-artifact@v7
         with:
-          path: dist/ReSettlered2-${{ needs.version.outputs.version }}-macos-arm64.dmg
+          path: dist/ReSettlered2-${{ needs.version.outputs.version }}-macos-${{ matrix.arch }}.dmg
           archive: false
           if-no-files-found: error
 
@@ -238,6 +247,8 @@ jobs:
           { cat packaging/release-notes.md; echo
             echo "<!-- resettlered-build sha=${GITHUB_SHA::7} time=$(git log -1 --format=%ct) version=$VERSION -->"
           } > notes.md
+          # the Intel build is not tried on a Mac yet; only the nightly has it
+          rm -f dist/*-macos-x86_64.dmg
           gh release create "$VERSION" dist/*.{AppImage,dmg,exe,zip,apk} --title "ReSettlered II $VERSION" \
             --notes-file notes.md --generate-notes "${pre[@]}"
 
