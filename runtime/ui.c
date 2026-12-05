@@ -1,7 +1,7 @@
 /* The launcher window's drawing kit; see ui.h.
  *
- * The fonts come with the program (third_party/alegreyasans and
- * unifrakturcook, built in by tools/bin2c.c); stb_truetype renders their
+ * The fonts come with the program (third_party/alegreyasans,
+ * unifrakturcook and cinzel, built in by tools/bin2c.c); stb_truetype renders their
  * glyphs into one texture at the screen's pixel size. The faces of the
  * buttons, their stone edges and the dark backdrop are made here from noise
  * in the colours of the game's buttons and at the size of the game's
@@ -15,7 +15,7 @@
 #include "rt.h"
 #include "ui.h"
 
-extern const unsigned char font_alegreya_regular[], font_alegreya_bold[], font_unifraktur[];
+extern const unsigned char font_alegreya_regular[], font_alegreya_bold[], font_unifraktur[], font_cinzel[];
 
 /* Latin-1, and the few characters beyond it that German and English text
  * uses: typographic quotes, the ellipsis, the euro sign, a bullet */
@@ -41,7 +41,7 @@ static Font fonts[FONT_COUNT] = {
     [FONT_BUTTON] = {font_alegreya_bold, 18},
     [FONT_PAGE] = {font_unifraktur, 34},
     [FONT_TITLE] = {font_unifraktur, 58},
-    [FONT_NUMERAL] = {font_alegreya_bold, 54},
+    [FONT_NUMERAL] = {font_cinzel, 54},
 };
 
 static SDL_Window *window;
@@ -706,8 +706,8 @@ float ui_line_height(UiFont f)
 
 void ui_title(float x, float y, const char *s)
 {
-    /* A Roman numeral at the end goes in FONT_NUMERAL, as the game's own
-     * title writes its II in plain capitals under the blackletter */
+    /* A Roman numeral at the end goes in FONT_NUMERAL, Roman capitals as in
+     * the logo: UnifrakturCook's I reads as J */
     char head[96];
     const char *num = strrchr(s, ' ');
     if (num && num[1] && strspn(num + 1, "IVX") == strlen(num + 1))

@@ -59,6 +59,7 @@ licenses() {
     cp "$root/third_party/capstone/LICENSE_LLVM.TXT" "$d/Capstone-LLVM.txt"
     cp "$root/third_party/alegreyasans/OFL.txt" "$d/AlegreyaSans-OFL.txt"
     cp "$root/third_party/unifrakturcook/OFL.txt" "$d/UnifrakturCook-OFL.txt"
+    cp "$root/third_party/cinzel/OFL.txt" "$d/Cinzel-OFL.txt"
     sed -n '/LICENSE (MIT)/,/^\*\//p' "$root/third_party/tsf/tsf.h" > "$d/TinySoundFont-MIT.txt"
     sed -n '/^This software is available under 2 licenses/,$p' "$root/third_party/stb/stb_truetype.h" \
         > "$d/stb_truetype.txt"

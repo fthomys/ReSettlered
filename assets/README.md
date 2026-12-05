@@ -1,8 +1,9 @@
 # The ReSettlered II logo
 
-A gold blackletter R in the style of the game's title lettering, with a
-smaller II in plain capitals low at its right (the blackletter's I reads
-as J), the project's own work under its license. The game's lettering belongs to Blue
+A gold blackletter R in the style of the game's title lettering that fills
+the picture, with a large II in Roman capitals (Cinzel Black) over its
+lower right leg, in the same gold with a thinner, darker outline (the
+blackletter's I reads as J), the project's own work under its license. The game's lettering belongs to Blue
 Byte; only its style is borrowed.
 
 | File | Use |

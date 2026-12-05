@@ -117,7 +117,8 @@ PNGTOC := $(BUILD)/pngtoc$(EXE)
 # The launcher window's fonts, as C data in the program (runtime/ui.c)
 FONTS := font_alegreya_regular third_party/alegreyasans/AlegreyaSans-Regular.ttf \
     font_alegreya_bold third_party/alegreyasans/AlegreyaSans-Bold.ttf \
-    font_unifraktur third_party/unifrakturcook/UnifrakturCook-Bold.ttf
+    font_unifraktur third_party/unifrakturcook/UnifrakturCook-Bold.ttf \
+    font_cinzel third_party/cinzel/Cinzel-Black.ttf
 FONT_OBJ := $(BUILD)/fonts.o
 BIN2C := $(BUILD)/bin2c$(EXE)
 

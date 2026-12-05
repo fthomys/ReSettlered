@@ -450,6 +450,7 @@ were made that way. The steps are in
 | `third_party/tinycc` | TinyCC (libtcc), compiles the game code in the launcher build | LGPL 2.1 or later; parts MIT (`RELICENSING`) |
 | `third_party/unifrakturcook` | UnifrakturCook, the typeface of the logo (`tools/logo.py`) and of the launcher window's title | SIL Open Font License 1.1 |
 | `third_party/alegreyasans` | Alegreya Sans, the launcher window's text (Google Fonts, commit 3fc01a2) | SIL Open Font License 1.1 |
+| `third_party/cinzel` | Cinzel Black, the II of the logo and of the launcher window's title (weight 900 of Google Fonts' variable Cinzel, commit 45071f0) | SIL Open Font License 1.1 |
 | `third_party/stb` | stb_truetype 1.28, renders the launcher window's fonts (commit 6b5799b) | public domain (or MIT) |
 
 The logo in `assets/` (a gold blackletter R with a Roman II, drawn by `tools/logo.py`) is

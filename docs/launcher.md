@@ -187,7 +187,8 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      backdrop are made from noise at the game's pixel size, nothing is
      taken from the game but the pictures of the player's copy. Text in
      Alegreya Sans (a sturdy sans like the game's menu lettering), titles
-     in the logo's blackletter (UnifrakturCook); stb_truetype renders
+     in the logo's blackletter (UnifrakturCook) with the II in Cinzel, as
+     in the logo; stb_truetype renders
      them at the screen's pixel size. Tab moves a focus ring, Enter plays
      or confirms, Escape goes back or quits. In front, the window draws
      at an even rate, a whole fraction of the display's refresh between

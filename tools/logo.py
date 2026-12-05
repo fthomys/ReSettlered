@@ -6,9 +6,11 @@
 The R takes after the lettering of the game's title, gold from light at
 the top to deep orange at the bottom, with a dark brown outline and a
 drop shadow, drawn in UnifrakturCook (third_party/unifrakturcook, SIL Open
-Font License). A smaller II in Alegreya Sans Bold sits low at its right,
-under the leg, inside the same outline. The game's own lettering belongs
-to Blue Byte, so the logo only takes its style.
+Font License). It fills the picture; a large II in Roman capitals (Cinzel
+Black, third_party/cinzel, SIL Open Font License) lies over its lower
+right leg, in the same gold, with a thinner and darker outline and a
+shadow of its own, so it stands out from the R. The game's own lettering
+belongs to Blue Byte, so the logo only takes its style.
 
 Writes logo.png (1024 pixels, for Discord), icon-<size>.png for the
 window icon, which the build puts into the program, and the same pictures
@@ -34,12 +36,13 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 CHECKOUT = Path(__file__).resolve().parent.parent
-NUMERAL_FONT = CHECKOUT / "third_party/alegreyasans/AlegreyaSans-Bold.ttf"
+NUMERAL_FONT = CHECKOUT / "third_party/cinzel/Cinzel-Black.ttf"
 ICON_SIZES = (16, 24, 32, 48, 64, 128, 256)
 LOGO_SIZE = 1024
 
 GOLD = [(0.0, (255, 248, 170)), (0.3, (255, 216, 64)), (0.68, (242, 152, 22)), (1.0, (176, 76, 6))]
 OUTLINE = (52, 24, 4, 255)
+NUMERAL_OUTLINE = (30, 13, 2, 255)      # darker than the R's, so the II stands out on it
 SHADOW = (16, 8, 0, 180)
 HIGHLIGHT = (255, 255, 230, 190)
 
@@ -65,35 +68,65 @@ def fitted(path, text, height):
     return font, font.getbbox(text)
 
 
+def shifted(mask, d):
+    """moved right and down by d, without wrapping round the edges"""
+    out = Image.new(mask.mode, mask.size, 0)
+    out.paste(mask, (d, d))
+    return out
+
+
+def grown(mask, r):
+    """everything within about r pixels of the mask"""
+    return mask.filter(ImageFilter.BoxBlur(max(1, r))).point(lambda v: 255 if v > 10 else 0)
+
+
+def lettering(img, glyph, outline, colour, shadow_off, blur, top, bottom, light):
+    """gold letters as the game's title has them: a shadow, a dark outline,
+    gold from light to orange, a thin light edge at the upper left"""
+    n = img.size[0]
+    img.alpha_composite(Image.composite(Image.new("RGBA", (n, n), SHADOW), Image.new("RGBA", (n, n), (0, 0, 0, 0)),
+                                        shifted(outline, shadow_off).filter(ImageFilter.GaussianBlur(blur))))
+    img.paste(Image.new("RGBA", (n, n), colour), (0, 0), outline)
+    img.paste(gradient(n, top, bottom), (0, 0), glyph)
+    img.paste(Image.new("RGBA", (n, n), HIGHLIGHT), (0, 0), ImageChops.subtract(glyph, shifted(glyph, light)))
+
+
 def draw(font_path, size):
     n = 4 * size
-    height = 0.74 * n           # the R's ink, leaving room for the II, outline and shadow
+    height = 0.84 * n           # the R's ink: nearly all of the picture
     r_font, r_box = fitted(font_path, "R", height)
-    ii_font, ii_box = fitted(NUMERAL_FONT, "II", 0.34 * n)
-    # the R at the upper left, the II low at the right under its leg; the
-    # II in plain capitals, since the blackletter's I reads as J
-    r_org = (0.03 * n - r_box[0], 0.04 * n - r_box[1])
-    ii_org = (0.95 * n - ii_box[2], 0.93 * n - ii_box[3])
-    top, bottom = r_org[1] + r_box[1], ii_org[1] + ii_box[3]
+    r_org = (0.03 * n - r_box[0], 0.03 * n - r_box[1])
+    stroke = max(1, round(height / 40))
 
-    def mask(stroke):
+    def r_mask(width):
         m = Image.new("L", (n, n), 0)
-        pen = ImageDraw.Draw(m)
-        pen.text(r_org, "R", font=r_font, fill=255, stroke_width=stroke, stroke_fill=255)
-        pen.text(ii_org, "II", font=ii_font, fill=255, stroke_width=stroke, stroke_fill=255)
+        ImageDraw.Draw(m).text(r_org, "R", font=r_font, fill=255, stroke_width=width, stroke_fill=255)
         return m
 
-    glyph, outline = mask(0), mask(max(1, round(height / 40)))
     img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
-    off = max(1, round(height / 30))
-    shadow = ImageChops.offset(outline, off, off).filter(ImageFilter.GaussianBlur(height / 70))
-    img.paste(Image.new("RGBA", (n, n), SHADOW), (0, 0), shadow)
-    img.paste(Image.new("RGBA", (n, n), OUTLINE), (0, 0), outline)
-    img.paste(gradient(n, top, bottom), (0, 0), glyph)
-    # a thin light edge at the upper left of each stroke, like the game's lettering
-    k = max(1, round(height / 110))
-    edge = ImageChops.subtract(glyph, ImageChops.offset(glyph, k, k))
-    img.paste(Image.new("RGBA", (n, n), HIGHLIGHT), (0, 0), edge)
+    lettering(img, r_mask(0), r_mask(stroke), OUTLINE, max(1, round(height / 30)), height / 70,
+              r_org[1] + r_box[1], r_org[1] + r_box[3], max(1, round(height / 110)))
+    # The II over the R's lower right leg, in Roman capitals, since the
+    # blackletter's I reads as J. Each I is set on its own with a little
+    # air between them, or their serifs run into one block.
+    ii_height = 0.41 * n
+    i_font, i_box = fitted(NUMERAL_FONT, "I", ii_height)
+    w = i_box[2] - i_box[0]
+    right, bottom = 0.945 * n, 0.95 * n
+    ii = Image.new("L", (n, n), 0)
+    for x in (right - w, right - 2.12 * w):
+        ImageDraw.Draw(ii).text((x - i_box[0], bottom - i_box[3]), "I", font=i_font, fill=255)
+    # the shadow as wide as a full outline; the outline itself thinner
+    # (60 percent of the R's) and darker, so the II stays light
+    shadow_ring = grown(ii, stroke)
+    off = max(1, round(n / 90))
+    img.alpha_composite(Image.composite(Image.new("RGBA", (n, n), SHADOW), Image.new("RGBA", (n, n), (0, 0, 0, 0)),
+                                        shifted(shadow_ring, off).filter(ImageFilter.GaussianBlur(n / 120))))
+    box = ii.getbbox()
+    img.paste(Image.new("RGBA", (n, n), NUMERAL_OUTLINE), (0, 0), grown(ii, max(1, round(stroke * 0.6))))
+    img.paste(gradient(n, box[1], box[3]), (0, 0), ii)
+    img.paste(Image.new("RGBA", (n, n), HIGHLIGHT), (0, 0),
+              ImageChops.subtract(ii, shifted(ii, max(1, round(ii_height / 90)))))
     return img.resize((size, size), Image.LANCZOS)
 
 
@@ -180,8 +213,8 @@ def side_image(font_path, w, h):
     pen.rectangle((line + edge, line + edge, w - line - edge - 1, h - line - edge - 1),
                    fill=FRAME_INSIDE + (255,))
     size = round(0.62 * w)
-    # the name as the launcher writes it: blackletter, and the II in plain
-    # capitals, since the blackletter's I reads as J today
+    # the name as the launcher writes it: blackletter, and the II in Roman
+    # capitals as in the logo, since the blackletter's I reads as J today
     def parts(pt):
         return [("ReSettlered ", ImageFont.truetype(str(font_path), pt)),
                 ("II", ImageFont.truetype(str(NUMERAL_FONT), round(pt * 54 / 58)))]
