@@ -171,6 +171,9 @@ static void rescale(void)
 bool ui_open(const char *title)
 {
     SDL_SetHint(SDL_HINT_APP_NAME, "ReSettlered");
+    /* the name of the desktop file (packaging/linux), so desktops find
+     * the icon and group the windows */
+    SDL_SetHint(SDL_HINT_APP_ID, "resettlered");
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS)) {
         WARN("SDL_Init: %s", SDL_GetError());
         return false;

@@ -8,6 +8,28 @@ emulator: the game code runs as compiled C.
 
 The repository holds no game files. You need your own copy.
 
+## Download
+
+[Releases](https://github.com/fthomys/ReSettlered/releases) have a
+package for each system; the newest build of `main` is under
+[Actions](https://github.com/fthomys/ReSettlered/actions/workflows/build.yml)
+(open the latest run, the files are at the bottom; a GitHub account is
+needed there):
+
+| System | Package |
+|---|---|
+| Windows 10 and 11, 64 bit | `ReSettlered-…-windows-x86_64-setup.exe`, an installer that needs no administrator rights, or the same as a `.zip` to unpack anywhere |
+| macOS 11 or later, Apple Silicon | `ReSettlered-…-macos-arm64.dmg`: drag ReSettlered into Applications |
+| Linux x86-64 | `ReSettlered-…-linux-x86_64.AppImage`: make it executable and start it |
+
+They hold the launcher program, no game code. Its first start asks for
+the folder your Siedler II is installed in, copies the game from there and
+translates `S2.EXE` on your machine (see [The launcher
+build](#the-launcher-build)). The packages are not signed: Windows
+SmartScreen wants "More info", then "Run anyway", and macOS wants the app
+allowed once under System Settings, Privacy & Security ("Open Anyway").
+The Windows package is built but not tried yet.
+
 ## Status
 
 | Part | State |
@@ -27,7 +49,8 @@ The repository holds no game files. You need your own copy.
 | Discord status ("Rich Presence"): menu or game, kind of game, map, time | works; on by default, can be switched off on the ReSettlered page |
 | Window and task bar icon | works; the R of the ReSettlered logo |
 | Maps from Die Siedler DS | works; `--ds-maps` takes them from your own cartridge image, the chooser lists them under "Siedler DS" |
-| Launcher window (`make tcc`): first start with your game folder and DS image, copies the game in, translates `S2.EXE` itself, starts the game | works on Linux; the system's file and folder dialogs are not tested yet, no packages yet |
+| Launcher window (`make tcc`): first start with your game folder and DS image, copies the game in, translates `S2.EXE` itself, starts the game | works on Linux; the system's file and folder dialogs are not tested yet |
+| Packages: Windows installer and zip, macOS DMG, Linux AppImage, built by GitHub Actions | built for every push to `main` and every tag `v*`; only the Linux layout is tried so far |
 | Mods (C code that replaces or wraps game functions) | works, see [mods/README.md](mods/README.md) |
 | Credits | work; without the CD the German and English (UK) versions show them on the options page's picture |
 | Intro video (`VIDEO\INTRO.SMK`) | not played yet, as there is no player for Smacker videos; "Intro" ends the game, and the launcher window starts it again |
@@ -423,7 +446,9 @@ ReSettlered is free software under the GNU General Public License,
 version 3 or (at your option) any later version; see [LICENSE](LICENSE).
 The third-party code above keeps its own license. The game is not part of
 this project: its files, and a build made from them, stay under Blue
-Byte's copyright, so never share `gen/`, `build/` or a built binary.
+Byte's copyright, so never share `gen/`, `build/` or a program `make
+GAME=...` built. The packages for players are made from the launcher
+program (`make tcc`), which holds no game code.
 
 ## AI disclosure
 

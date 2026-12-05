@@ -43,6 +43,9 @@ SDL_DLL := $(BUILD)/SDL3.dll
 SDL_DLL_SRC := $(firstword $(wildcard $(shell pkg-config --variable=prefix sdl3 2>/dev/null)/bin/SDL3.dll))
 BIN := $(BIN).exe
 EXE := .exe
+# the program's icon in Explorer (packaging/windows/resettlered.rc)
+WINDRES ?= windres
+RC_OBJ := $(BUILD)/resettlered-rc.o
 # next to the program, where runtime/music.c looks
 SOUNDFONT_DIR ?= $(BUILD)/soundfonts
 else
@@ -94,7 +97,7 @@ VERSION_H := $(BUILD)/version.h
 
 # Targets that do not build the game's code skip the generated source list,
 # so they work without a game directory.
-NOBUILD_GOALS := clean distclean soundfont tcc
+NOBUILD_GOALS := clean distclean soundfont tcc dist
 ifeq ($(filter-out $(NOBUILD_GOALS),$(or $(MAKECMDGOALS),all)),)
 else
 -include $(GEN)/files.mk
@@ -122,7 +125,7 @@ BIN2C := $(BUILD)/bin2c$(EXE)
 MAP_SRCS := $(wildcard maps/*.SWD)
 MAP_OUT := $(MAP_SRCS:maps/%=$(BUILD)/maps/%)
 
-.PHONY: all run clean distclean soundfont tcc FORCE
+.PHONY: all run clean distclean soundfont tcc dist FORCE
 all: $(BIN) $(MAP_OUT) $(SDL_DLL)
 
 # Windows looks for DLLs next to the program first
@@ -160,13 +163,18 @@ $(BUILD)/third_party/capstone/%.o: third_party/capstone/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -w $(CS_FLAGS) -Ithird_party/capstone -c -o $@ $<
 
-$(BIN): $(RT_OBJS) $(OPL_OBJ) $(ICON_OBJ) $(GEN_OBJS) $(PATCH_OBJS) $(MOD_OBJS) $(MOD_LIST)
-	$(CC) -o $@ $(filter %.o,$^) $(LIBS)
+$(BIN): $(RT_OBJS) $(OPL_OBJ) $(ICON_OBJ) $(RC_OBJ) $(GEN_OBJS) $(PATCH_OBJS) $(MOD_OBJS) $(MOD_LIST)
+	$(CC) $(LDFLAGS) -o $@ $(filter %.o,$^) $(LIBS)
 
 tcc: $(TCC_BIN) $(TCC_STAMP) $(MAP_OUT) $(SDL_DLL)
 
-$(TCC_BIN): $(TCC_OBJS) $(OPL_OBJ) $(ICON_OBJ) $(FONT_OBJ)
-	$(CC) -o $@ $^ $(LIBS)
+# The package for players of this system (tools/package.sh), in dist/
+VERSION ?= $(REV)
+dist: tcc
+	tools/package.sh $(VERSION) dist
+
+$(TCC_BIN): $(TCC_OBJS) $(OPL_OBJ) $(ICON_OBJ) $(FONT_OBJ) $(RC_OBJ)
+	$(CC) $(LDFLAGS) -o $@ $^ $(LIBS)
 
 $(BUILD)/third_party/libtcc.o: third_party/tinycc/libtcc.c $(wildcard third_party/tinycc/*.[ch]) | $(BUILD)/third_party
 	$(CC) $(CFLAGS) -w -Ithird_party/tinycc -c -o $@ $<
@@ -203,6 +211,12 @@ $(BUILD)/icon.c: $(ICON_PNGS) $(PNGTOC)
 
 $(ICON_OBJ): $(BUILD)/icon.c
 	$(CC) $(CFLAGS) $(WARN) -c -o $@ $<
+
+ifneq ($(RC_OBJ),)
+$(RC_OBJ): packaging/windows/resettlered.rc assets/icon.ico
+	@mkdir -p $(BUILD)
+	$(WINDRES) -O coff -o $@ $<
+endif
 
 $(BIN2C): tools/bin2c.c
 	@mkdir -p $(BUILD)

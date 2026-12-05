@@ -75,8 +75,10 @@ recomp-check` and the venv are gone; `tools/le.py` stays for
    - Next: stage 2 (the game's LBM pictures behind the main page), stage
      3 (settings, including those for the next start).
    - Configs, headers and patches embedded in the program.
-6. Step 5: `.app` zip, AppImage with `.desktop`, Windows zip, GitHub
-   Actions without game files.
+6. Step 5 is built: `.github/workflows/build.yml` and `tools/package.sh`
+   (AppImage, DMG, Windows installer and zip; nightly artifacts on
+   `main`, releases on tags `v*`). Open: try the DMG on the Mac and the
+   installer on Windows, where the TinyCC program has never run.
 7. Owner's wishes after trying the launcher page: no command line for
    players ever, a more comprehensive launcher (DS ROM import and the
    rest), probably a standalone launcher window instead of the page in

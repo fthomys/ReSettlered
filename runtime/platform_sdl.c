@@ -66,6 +66,9 @@ void platform_init(void)
         return;
     }
     SDL_SetHint(SDL_HINT_APP_NAME, "ReSettlered");
+    /* the name of the desktop file (packaging/linux), so desktops find
+     * the icon and group the windows */
+    SDL_SetHint(SDL_HINT_APP_ID, "resettlered");
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS))
         fatal("SDL_Init: %s", SDL_GetError());
     bool fullscreen = opt_fullscreen >= 0 ? opt_fullscreen : settings_get("fullscreen", 0);

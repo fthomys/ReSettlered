@@ -24,3 +24,6 @@ __pycache__/
 
 # macOS Finder
 .DS_Store
+
+# packages made by tools/package.sh (make dist)
+dist/

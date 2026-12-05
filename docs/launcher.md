@@ -69,8 +69,13 @@ ours, with the DS cartridge in the place of the DLC.
   there, the ReSettlered logo, a dark plain background before that, a
   free font that comes with the program. Built in stages, each
   committed: window, font and first start; main window; settings.
-- **Unsigned zips.** macOS asks once (right click, Open); no Apple
-  developer account.
+- **Unsigned packages.** No Apple developer account and no Windows code
+  signing certificate: macOS wants the app allowed once, Windows
+  SmartScreen a click on "Run anyway". The owner asked for complete
+  packages (2026-12-05): an installer for Windows, a DMG for macOS and an
+  AppImage for Linux,
+  built by GitHub Actions, nightly for `main` and as a release for each
+  tag.
 - **Mac first**, because development runs on one now; Linux is the main
   target and Windows follows.
 
@@ -204,5 +209,35 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      from uncommitted changes (`+` in its revision) translates at every
      start, since its revision does not tell its recompiler apart. The
      configs come along in `tcc/config/`.
-5. **Packages and CI**: `.app` zip, AppImage, Windows zip, built by
-   GitHub Actions for all three systems.
+5. **Packages and CI** (built, not yet tried on Windows and macOS):
+   `.github/workflows/build.yml` builds `make tcc` on Ubuntu 22.04, macOS
+   15 (Apple Silicon) and Windows (MSYS2 UCRT64) and packs it with
+   `tools/package.sh`. Every push to `main` leaves the packages as
+   artifacts of the run (nightly, named `nightly-<date>-<commit>`); a
+   tag `v*` makes a GitHub release with them, with
+   `packaging/release-notes.md` above GitHub's list of changes, and a
+   tag with a hyphen (`v0.2.0-rc1`) makes a pre-release.
+   - Linux: an AppImage made by appimagetool. The program sits in
+     `usr/bin/` with `tcc/` and `maps/` next to it, SDL3 in `usr/lib/`
+     with the program's run path set to `$ORIGIN/../lib`, and
+     `resettlered.desktop` with the icon. SDL3 is built from source on
+     the oldest runner, so the package runs on systems with glibc 2.35 or
+     newer. The layout was tried here: the launcher test runs from the
+     AppDir.
+   - macOS: `ReSettlered.app` in a DMG with a link to Applications. The
+     program is `Contents/MacOS/ReSettlered`, `tcc/` and `maps/` are in
+     `Contents/Resources/` (where `SDL_GetBasePath` points in an app),
+     SDL3 (built for macOS 11) in `Contents/Frameworks/`, signed ad hoc
+     after the paths were changed, as Apple Silicon requires.
+   - Windows: `ReSettlered.exe` with `SDL3.dll` and every other MSYS2
+     DLL it needs, as a zip and as an Inno Setup installer
+     (`packaging/windows/installer.iss`) that installs for the current
+     user, adds a Start menu entry and leaves the data folder when it
+     uninstalls. The program has the logo as its icon
+     (`packaging/windows/resettlered.rc`). The TinyCC program has not run
+     on Windows yet: TinyCC's PE target and the constructor table there
+     are untried.
+   - Every package carries the licenses of ReSettlered and of what is
+     built into it (`licenses/`) and a short README for players
+     (`packaging/README.txt`). `make dist` makes the package of the
+     system it runs on.

@@ -86,8 +86,9 @@ What is open, roughly in the order the owner asked for it.
   UnifrakturCook (OFL). It is the window and task bar icon, built into the
   program, and Discord's picture once uploaded as the art asset "logo". On
   Wayland the task bar shows it where the compositor has the toplevel
-  icon protocol (KDE); GNOME needs a `.desktop` file, which belongs to the
-  launcher's packages.
+  icon protocol (KDE); GNOME needs a `.desktop` file, which the AppImage
+  brings (`packaging/linux/resettlered.desktop`, matched by the app id
+  `resettlered` both windows give).
 - **UI scale** (later). Windows and menus bigger without losing map
   detail. Today the only way is a lower resolution (the 100% to 300%
   entries), which scales the map too. A real UI scale would run the game at the lower

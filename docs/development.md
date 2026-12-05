@@ -68,6 +68,16 @@ SDL_VIDEO_DRIVER=offscreen build/resettlered-tcc --user-dir /tmp/user \
 
 Start it with `LANG=de_DE.UTF-8` for the German texts.
 
+`make dist` packs the launcher program for the system it runs on
+(`tools/package.sh`; on Linux it needs `patchelf` and `appimagetool`).
+GitHub Actions does that for all three systems (`.github/workflows/build.yml`):
+each push to `main` leaves the packages as artifacts of its run, and
+pushing a tag makes a release with them:
+
+```
+git tag v0.1.0 && git push origin v0.1.0
+```
+
 Headless runs follow the real clock, and the game animates trees, water
 and flags by its timer. A screenshot of a game scene therefore catches
 whatever animation step the game reached by then, which depends on how
@@ -80,7 +90,9 @@ from the `+` the version label shows when the working tree had changes.
 | Path | Contents |
 |---|---|
 | `recomp/` | The recompiler in C, which the build runs and the launcher will carry |
-| `tools/` | Developer tools in Python: `addrmap.py` (with `le.py`), `peek.py`, `logo.py`; and `pngtoc.c` and `bin2c.c`, which the build compiles and runs for the window icon and the launcher window's fonts |
+| `tools/` | Developer tools in Python: `addrmap.py` (with `le.py`), `peek.py`, `logo.py`; `pngtoc.c` and `bin2c.c`, which the build compiles and runs for the window icon and the launcher window's fonts; `package.sh`, which packs the launcher program for players |
+| `packaging/` | What the packages need besides the program: the Linux desktop file, the macOS `Info.plist`, the Windows icon resource and installer script, the players' README and the release notes |
+| `.github/workflows/` | The CI: packages for every push to `main`, releases for tags |
 | `runtime/` | The native runtime (C) |
 | `config/` | One JSON file per supported executable |
 | `patches/s2/` | Fixes and features for `S2.EXE`, written against `runtime/mod.h`; `<version>/addr.h` has the addresses for each version |

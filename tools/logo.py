@@ -9,11 +9,13 @@ drop shadow, drawn in UnifrakturCook (third_party/unifrakturcook, SIL Open
 Font License). The game's own lettering belongs to Blue Byte, so the logo
 only takes its style.
 
-Writes logo.png (1024 pixels, for Discord) and icon-<size>.png for the
-window icon, which the build puts into the program. Each size is drawn on
-its own at four times the size and scaled down, so the outline keeps its
-weight in the small ones. Needs Pillow; only for changing the logo, the
-build uses the PNG files.
+Writes logo.png (1024 pixels, for Discord), icon-<size>.png for the
+window icon, which the build puts into the program, and the same pictures
+as icon.ico (the Windows program and its installer) and icon.icns (the
+macOS app), which tools/package.sh uses. Each size is drawn on its own at
+four times the size and scaled down, so the outline keeps its weight in
+the small ones. Needs Pillow; only for changing the logo, the build uses
+the files.
 """
 import argparse
 from pathlib import Path
@@ -78,10 +80,16 @@ def main():
     ap.add_argument("--out", type=Path, default=CHECKOUT / "assets")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    draw(args.font, LOGO_SIZE).save(args.out / "logo.png", optimize=True)
-    for size in ICON_SIZES:
-        draw(args.font, size).save(args.out / f"icon-{size}.png", optimize=True)
-    print(f"logo.png and {len(ICON_SIZES)} icons in {args.out}")
+    logo = draw(args.font, LOGO_SIZE)
+    logo.save(args.out / "logo.png", optimize=True)
+    icons = {size: draw(args.font, size) for size in ICON_SIZES}
+    for size, img in icons.items():
+        img.save(args.out / f"icon-{size}.png", optimize=True)
+    icons[256].save(args.out / "icon.ico", sizes=[(s, s) for s in ICON_SIZES],
+                    append_images=[icons[s] for s in ICON_SIZES if s != 256])
+    logo.save(args.out / "icon.icns",
+              append_images=[draw(args.font, 512)] + [icons[s] for s in (256, 128, 64, 32, 16)])
+    print(f"logo.png, {len(ICON_SIZES)} icons, icon.ico and icon.icns in {args.out}")
 
 
 if __name__ == "__main__":

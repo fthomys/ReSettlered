@@ -65,6 +65,8 @@ build/resettlered-tcc -g orig --headless --nosound --user-dir $SCRATCH/user --sc
 build/resettlered-tcc --headless --user-dir $SCRATCH/user --install orig   # copy the game in without the window
 SDL_VIDEO_DRIVER=offscreen build/resettlered-tcc --user-dir $SCRATCH/user --shots $SCRATCH/s \
     --script tests/scripts/launcher.txt --nosound --quit-after 14            # the launcher window, no window on screen
+make dist                                          # the package for players of this system (tools/package.sh)
+git tag v0.1.0 && git push origin v0.1.0           # CI makes a release; pushes to main leave nightly artifacts
 ```
 
 On Windows (`docs/porting.md`) the same commands run in an MSYS2 UCRT64
