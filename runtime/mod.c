@@ -2,7 +2,7 @@
  * the game starts. */
 #include <stdarg.h>
 
-#include "image.h"
+#include "module.h"
 #include "mod.h"
 
 static Mod *mods, **mods_tail = &mods;
@@ -60,15 +60,15 @@ uint32_t mod_alloc(uint32_t size)
 
 static GuestFn table_fn(uint32_t addr)
 {
-    unsigned lo = 0, hi = guest_func_count;
+    unsigned lo = 0, hi = game->func_count;
     while (lo < hi) {
         unsigned mid = (lo + hi) / 2;
-        if (guest_funcs[mid].addr < addr)
+        if (game->funcs[mid].addr < addr)
             lo = mid + 1;
         else
             hi = mid;
     }
-    return lo < guest_func_count && guest_funcs[lo].addr == addr ? guest_funcs[lo].fn : NULL;
+    return lo < game->func_count && game->funcs[lo].addr == addr ? game->funcs[lo].fn : NULL;
 }
 
 void mods_start(void)

@@ -1,0 +1,104 @@
+# Launcher
+
+Players who download a release get one program per system and no build
+tools: no make, no Python, no MSYS2. They point it at their game, and it
+translates their `S2.EXE` on their machine. This page holds the plan, the
+decisions and the state.
+
+## What a release contains
+
+| In the release (our code) | Made on the player's machine |
+|---|---|
+| Runtime (DOS services, video, sound, input) | `gen/`, the translated `S2.EXE` |
+| Recompiler, in C | the machine code TinyCC makes from it |
+| libtcc (TinyCC as a library) | the game data the launcher copies |
+| Launcher interface | maps exported from a Die Siedler DS cartridge |
+| Patches, configs, headers (addresses, no game bytes) | |
+
+Nothing derived from the game is distributed, as with the repository.
+CI builds releases without game files, so nothing derived can get in.
+
+Other recompilation projects (Zelda 64: Recompiled, Unleashed Recompiled)
+ship built programs and take only the assets from the player. Unleashed
+Recompiled's first-start wizard (game, required update, optional DLC,
+"Add Files" or "Add Folder", unmodified files only) is the model for
+ours, with the DS cartridge in the place of the DLC.
+
+## For the player
+
+1. Unpack the zip (`ReSettlered.app` on macOS, an AppImage on Linux,
+   `ReSettlered.exe` with `SDL3.dll` on Windows) and start it.
+2. First start: choose the Siedler II folder; the hash of `S2.EXE` picks
+   the version, an unknown or modified file is refused with a message.
+   Optionally choose a Die Siedler DS cartridge image for its maps (can be
+   added later).
+3. The launcher copies the game files into the data folder, so the game
+   does not depend on a CD or USB stick, translates `S2.EXE` and starts.
+4. Afterwards: play, settings, add DS maps, change the game folder, open
+   the log.
+
+## Decisions
+
+- **TinyCC, in the program.** It compiles the 415,000 lines of `gen/` in
+  0.45 s on an M4, so the program compiles them at every start and keeps
+  no compiled cache. Its code is about twice as slow as clang `-O2`; see
+  the measurement below.
+- **Recompiler in C.** `tools/recomp.py`, `codegen.py`, `x86an.py` and
+  `le.py` (2600 lines) move to C with Capstone linked in. The C version
+  must write the same `gen/` byte for byte. Afterwards the build needs no
+  Python; `tools/addrmap.py`, `peek.py` and `logo.py` stay as developer
+  tools.
+- **Own interface in C on SDL3**, no C++ and no large UI library. SDL3
+  has native file and folder dialogs.
+- **Unsigned zips.** macOS asks once (right click, Open); no Apple
+  developer account.
+- **Mac first**, because development runs on one now; Linux is the main
+  target and Windows follows.
+
+## TinyCC measurement
+
+TinyCC (mob branch of 2026-11-27) built on macOS ARM64 compiles `gen/`
+and the patches without changes. For the comparison both programs used
+the same runtime, built by clang as a shared library; only the game code
+differed. Work per frame is the time from the end of one frame's wait to
+the next frame (`tests/scripts/free-game.txt`, 900 frames, German 1.51,
+Apple M4):
+
+| | clang `-O2` | TinyCC |
+|---|---|---|
+| Compile `gen/` and the patches | about 5 s on 10 cores | 0.45 s on one |
+| Work per frame at 1920x1080 | 1.8 ms | 3.4 ms |
+| Work per frame at 3840x2160 | 2.5 ms | 4.5 ms |
+
+A frame may take 16.7 ms. TinyCC does not inline `static inline`
+functions, so every `RD`/`WD` in the generated code is a call; emitting
+those as macros is the first thing to try if a slower machine needs it.
+TinyCC's ARM64 assembler has no `.incbin`, so the module reads
+`image.bin` from the file instead.
+
+## Steps
+
+1. **Runtime and game code apart** (done): the runtime takes everything
+   from `gen/` through `GameModule` (`runtime/module.h`); x87 registers
+   are `fpreg`, the same type in the runtime and in TinyCC's code.
+2. **libtcc in the runtime** (done on macOS ARM64): `make tcc` builds
+   `build/resettlered-tcc` (1 MB, no game code), which compiles the
+   `gen/` named by `--gen DIR` and the patches at start, in 0.2 s, and
+   passes every test script. Details:
+   - TinyCC sees only headers that come with the program
+     (`runtime/tcclibc/`, TinyCC's own `include/`), so the player needs
+     no C headers. Runtime and C library functions reach the game code
+     through `tcc_add_symbol` (`exports` in `module_tcc.c`).
+   - `lib/builtin.c` from TinyCC supplies `__builtin_parity`, `ctz` and
+     `clz`.
+   - Constructors (patch and mod registration) run through a small
+     function compiled with the module; TinyCC names its constructor
+     table with one underscore less on macOS.
+   - Not yet tried: Linux and Windows. On Windows, `tcc_add_symbol` goes
+     through PE imports and the constructor table may differ.
+3. **Recompiler in C**, accepted when `gen/` matches `recomp.py`'s output
+   for all three versions.
+4. **Launcher**: first-start wizard, main page, log file, error window,
+   DS maps (`tools/dsmaps.py` in C).
+5. **Packages and CI**: `.app` zip, AppImage, Windows zip, built by
+   GitHub Actions for all three systems.

@@ -384,6 +384,7 @@ were made that way. The steps are in
 | `third_party/SDL3/include` | SDL3 headers | zlib |
 | `third_party/tsf` | TinySoundFont | MIT |
 | `third_party/nuked-opl3` | Nuked OPL3 1.8 | LGPL 2.1 or later |
+| `third_party/tinycc` | TinyCC (libtcc), compiles the game code in the launcher build | LGPL 2.1 or later; parts MIT (`RELICENSING`) |
 | `third_party/unifrakturcook` | UnifrakturCook, the typeface of the logo (only `tools/logo.py` reads it) | SIL Open Font License 1.1 |
 
 The logo in `assets/` (a gold blackletter R, drawn by `tools/logo.py`) is

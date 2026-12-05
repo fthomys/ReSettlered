@@ -8,7 +8,7 @@
 #include <unistd.h>
 
 #include "host.h"
-#include "image.h"
+#include "module.h"
 #include "rt.h"
 
 CPU cpu;
@@ -16,6 +16,8 @@ int log_level = LOG_WARN;
 bool opt_res;
 int opt_fullscreen = -1;
 const char *game_dir = ".";
+static const char *opt_gen_dir;
+const GameModule *game;
 bool opt_sound = true;
 bool opt_headless;
 const char *opt_shot_dir;
@@ -98,10 +100,10 @@ void mem_commit(uint32_t base, uint32_t size)
 
 static void load_image(void)
 {
-    for (unsigned i = 0; i < image_object_count; i++) {
-        const ImageObject *o = &image_objects[i];
+    for (unsigned i = 0; i < game->object_count; i++) {
+        const ImageObject *o = &game->objects[i];
         mem_commit(o->base, o->size);
-        memcpy(MEM + o->base, image_data + o->offset, o->size);
+        memcpy(MEM + o->base, game->data + o->offset, o->size);
     }
 }
 
@@ -123,13 +125,13 @@ static void *guest_thread(void *arg)
     rt_load_seg(SEG_DS, SEL_DATA);
     rt_load_seg(SEG_SS, SEL_DATA);
     rt_load_seg(SEG_ES, SEL_PSP);   /* DOS/4GW starts programs with ES = PSP */
-    ESP = image_esp;
-    INFO("starting guest at %#x, esp %#x", image_entry, image_esp);
+    ESP = game->esp;
+    INFO("starting guest at %#x, esp %#x", game->entry, game->esp);
     guest_started = true;
     PUSH32(0);                       /* the entry point never returns */
-    GuestFn entry = find_guest_fn(image_entry);
+    GuestFn entry = find_guest_fn(game->entry);
     if (!entry)
-        fatal("entry point %#x not translated", image_entry);
+        fatal("entry point %#x not translated", game->entry);
     entry();
     fatal("guest entry point returned");
 }
@@ -154,7 +156,8 @@ static void usage(const char *prog)
             "  --shots DIR save screenshots to DIR (PrintScreen, script, --shot-ms)\n"
             "  --shot-ms N in headless mode, save a screenshot every N ms\n"
             "  --script F  timed input script (see runtime/platform_sdl.c)\n"
-            "  --quit-after S  exit after S seconds\n", prog);
+            "  --quit-after S  exit after S seconds\n"
+            "  --gen DIR   (resettlered-tcc) compile the game code in DIR at start\n", prog);
     exit(2);
 }
 
@@ -186,10 +189,10 @@ static void check_game_exe(void)
     while ((c = getc(f)) != EOF)
         h = (h ^ (uint8_t)c) * 0x100000001b3ull;
     fclose(f);
-    if (h != image_exe_fnv)
+    if (h != game->exe_fnv)
         fatal("%s is another build of the game than the one this binary was made from "
               "(S2.EXE with sha256 %.16s...). Build it for this game: make GAME=%s",
-              path, image_sha256, game_dir);
+              path, game->sha256, game_dir);
 }
 
 int main(int argc, char **argv)
@@ -229,6 +232,7 @@ int main(int argc, char **argv)
             opt_res = true;
         }
         else if (!strcmp(argv[i], "--headless")) opt_headless = true;
+        else if (!strcmp(argv[i], "--gen") && i + 1 < argc) opt_gen_dir = argv[++i];
         else if (!strcmp(argv[i], "--user-dir") && i + 1 < argc) opt_user_dir = argv[++i];
         else if (!strcmp(argv[i], "--shots") && i + 1 < argc) opt_shot_dir = argv[++i];
         else if (!strcmp(argv[i], "--shot-ms") && i + 1 < argc) opt_shot_ms = atoi(argv[++i]);
@@ -258,6 +262,7 @@ int main(int argc, char **argv)
     if (getenv("S2R_LOG"))
         log_level = atoi(getenv("S2R_LOG"));
 
+    game = module_load(opt_gen_dir);
     check_game_exe();
     settings_load();
     if (!music_given) {

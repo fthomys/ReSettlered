@@ -8,7 +8,7 @@
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_mutex.h>
 
-#include "image.h"
+#include "module.h"
 #include "rt.h"
 
 #define QSIZE 256
@@ -89,10 +89,10 @@ void input_push_mouse(int x, int y, int buttons)
 
 int input_game_pointer(int *x, int *y)
 {
-    if (!game_mouse_xy)
+    if (!game->mouse_xy)
         return 0;
-    *x = (int16_t)RW(game_mouse_xy);
-    *y = (int16_t)RW(game_mouse_xy + 2);
+    *x = (int16_t)RW(game->mouse_xy);
+    *y = (int16_t)RW(game->mouse_xy + 2);
     return 1;
 }
 
@@ -267,9 +267,9 @@ void input_service(void)
             int ny = my_min + (sh > 0 ? e.b * h / sh : e.b);
             int dmx = last_px < 0 ? 0 : e.a - last_px;
             int dmy = last_py < 0 ? 0 : e.b - last_py;
-            if (game_mouse_xy && !mbuttons && !e.c) {
-                dmx = e.a - (int16_t)RW(game_mouse_xy);
-                dmy = e.b - (int16_t)RW(game_mouse_xy + 2);
+            if (game->mouse_xy && !mbuttons && !e.c) {
+                dmx = e.a - (int16_t)RW(game->mouse_xy);
+                dmy = e.b - (int16_t)RW(game->mouse_xy + 2);
             }
             last_px = e.a;
             last_py = e.b;

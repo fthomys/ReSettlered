@@ -21,6 +21,17 @@ typedef union {
 
 enum { SEG_ES, SEG_CS, SEG_SS, SEG_DS, SEG_FS, SEG_GS };
 
+/* x87 registers. The runtime and the game code TinyCC compiles at start
+ * (module_tcc.c) must agree on the layout of cpu, so this depends on the
+ * target alone: MinGW's long double has 80 bits, TinyCC's on Windows 64.
+ * The 80-bit format where both have it, double everywhere else. */
+#if defined(__x86_64__) && !defined(_WIN32)
+typedef long double fpreg;
+#define FPREG_80 1
+#else
+typedef double fpreg;
+#endif
+
 typedef struct CPU {
     Reg32 r[8];                 /* eax ecx edx ebx esp ebp esi edi */
     uint32_t cf, pf, af, zf, sf, of, df, ifl;
@@ -28,7 +39,7 @@ typedef struct CPU {
     uint32_t sbase[6];
     uint32_t last_ret;          /* return address popped by the last RET */
     /* x87 */
-    long double st[8];
+    fpreg st[8];
     uint32_t ftop;
     uint16_t fcw, fsw, ftw;
 } CPU;

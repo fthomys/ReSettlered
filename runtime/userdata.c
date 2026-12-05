@@ -8,7 +8,7 @@
  * one SDL names for the platform (~/.local/share/ReSettlered on Linux,
  * Application Support on macOS, AppData on Windows), in a folder per game
  * version, since saved games of one build may not suit another. The config
- * says what that is (image_save_dir, image_user_files); the game
+ * says what that is (game->save_dir, game->user_files); the game
  * directory is then only read.
  *
  * On the first start the save directory is filled from the game's own, so
@@ -20,7 +20,7 @@
 
 #include <SDL3/SDL.h>
 
-#include "image.h"
+#include "module.h"
 #include "rt.h"
 
 const char *opt_user_dir;
@@ -73,7 +73,7 @@ static SDL_EnumerationResult copy_one(void *data, const char *dir, const char *n
 /* A new save directory gets the files of the first place that exists */
 static void fill_save_dir(const char *save)
 {
-    for (const char *const *p = image_save_from; *p; p++) {
+    for (const char *const *p = game->save_from; *p; p++) {
         char from[1024];
         SDL_PathInfo info;
         if (!dos_to_host(*p, from, sizeof from, true) || !SDL_GetPathInfo(from, &info)
@@ -89,7 +89,7 @@ static void fill_save_dir(const char *save)
 
 void user_data_init(void)
 {
-    if (!image_user_dir[0])
+    if (!game->user_dir[0])
         return;
     const char *base = user_dir();
     if (!base) {
@@ -97,14 +97,14 @@ void user_data_init(void)
         return;
     }
     char dir[1024];
-    snprintf(dir, sizeof dir, "%s%s", base, image_user_dir);
+    snprintf(dir, sizeof dir, "%s%s", base, game->user_dir);
     if (!SDL_CreateDirectory(dir)) {
         WARN("cannot create %s: %s; the game writes into its own directory", dir, SDL_GetError());
         return;
     }
-    if (image_save_dir[0]) {
+    if (game->save_dir[0]) {
         char save[1536];
-        snprintf(save, sizeof save, "%s/%s", dir, image_save_dir);
+        snprintf(save, sizeof save, "%s/%s", dir, game->save_dir);
         SDL_PathInfo info;
         if (!SDL_GetPathInfo(save, &info)) {
             if (!SDL_CreateDirectory(save)) {
@@ -113,9 +113,9 @@ void user_data_init(void)
             }
             fill_save_dir(save);
         }
-        dos_mount(image_save_dir, save);
+        dos_mount(game->save_dir, save);
     }
-    for (const char *const *f = image_user_files; *f; f++) {
+    for (const char *const *f = game->user_files; *f; f++) {
         const char *name = strrchr(*f, '\\');
         name = name ? name + 1 : *f;
         char host[1536];

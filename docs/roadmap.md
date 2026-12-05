@@ -93,9 +93,11 @@ What is open, roughly in the order the owner asked for it.
   entries), which scales the map too. A real UI scale would run the game at the lower
   resolution and let the map view render at the full one, composited at
   presentation time.
-- **Launcher.** Players who download a release should not need make or a
-  terminal: a small program that asks for the game directory, builds or
-  runs ReSettlered for it and remembers the choice.
+- **Launcher** (owner, 2026-12-05): one program per
+  system that takes the player's game files and an optional DS
+  cartridge, translates `S2.EXE` with a built-in recompiler and TinyCC
+  and starts the game; no make, Python or MSYS2 for players. In
+  progress, plan and state in [launcher.md](launcher.md).
 - **Windows build**: done, with MSYS2 UCRT64 (gcc, SDL3, Python with
   Capstone from pacman). Tested on Windows 11 with the German 1.51: the
   test scripts, sound, a custom resolution, a window and Discord. The

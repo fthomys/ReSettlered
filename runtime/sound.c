@@ -20,7 +20,7 @@
 #include <SDL3/SDL.h>
 #include <string.h>
 
-#include "rm.h"
+#include "module.h"
 #include "rt.h"
 #include "wav.h"
 
@@ -242,8 +242,8 @@ static uint16_t driver_segment(uint16_t num, bool *is_dig)
 static const RmDriver *recompiled_driver(uint16_t seg)
 {
     const uint8_t *img = MEM + ((uint32_t)seg << 4);
-    for (unsigned k = 0; k < rm_driver_count; k++) {
-        const RmDriver *d = rm_drivers[k];
+    for (unsigned k = 0; k < game->driver_count; k++) {
+        const RmDriver *d = game->drivers[k];
         if (d->size > DRV_BODY && !memcmp(img + DRV_BODY, d->image + DRV_BODY, d->size - DRV_BODY))
             return d;
     }

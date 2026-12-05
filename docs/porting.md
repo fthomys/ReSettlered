@@ -13,12 +13,15 @@ These hold for every port:
   guest pointer is an offset into it (`runtime/cpu.h`). The address must be
   free in the new process; 0x100000000000 is in the user address space of
   64-bit Windows (8.1 and later) and of macOS on Intel and Apple Silicon.
-- **x87 registers in `long double`.** The x87 model in `runtime/fpu.h`
-  keeps the FPU stack in `long double`. With GCC and Clang on x86-64 that
-  is the guest's own 80-bit format and `FLD80`/`FST80` copy 10 bytes.
-  Where `long double` is a plain `double` (ARM64, MSVC; tested by
-  `LDBL_MANT_DIG`) they convert between the 80-bit format and `double`,
-  and results lose the extra precision. The game itself barely uses the
+- **x87 registers in `fpreg`.** The x87 model in `runtime/fpu.h` keeps
+  the FPU stack in `fpreg` (`runtime/cpu.h`): `long double` on x86-64
+  Linux and macOS, which is the guest's own 80-bit format, so
+  `FLD80`/`FST80` copy 10 bytes. Everywhere else, Windows included, it is
+  `double`; `FLD80`/`FST80` convert, and results lose the extra precision.
+  The choice depends only on the target because the runtime (GCC or
+  Clang) and the game code TinyCC compiles at start must agree on the
+  layout of `cpu`, and MinGW's `long double` has 80 bits where TinyCC's on
+  Windows has 64. The game itself barely uses the
   FPU; the 80-bit operands are spills in Watcom's maths library, which a
   `double` survives unchanged.
 - **GNU C.** The generated code and the runtime use `__attribute__`,

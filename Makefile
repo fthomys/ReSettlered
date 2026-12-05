@@ -58,7 +58,18 @@ endif
 
 GAME_EXE := $(firstword $(wildcard $(GAME)/S2.EXE $(GAME)/s2.exe $(GAME)/S2.exe))
 
+# module_static.c links gen/ in; module_tcc.c compiles it at start
+RT_SRCS := $(filter-out runtime/module_tcc.c,$(RT_SRCS))
 RT_OBJS := $(RT_SRCS:runtime/%.c=$(BUILD)/rt/%.o)
+
+# The program that compiles the game code with TinyCC when it starts
+# (docs/launcher.md): no gen/ linked in, the files TinyCC reads in tcc/.
+TCC_BIN := $(BUILD)/resettlered-tcc$(suffix $(BIN))
+TCC_OBJS := $(filter-out $(BUILD)/rt/module_static.o,$(RT_OBJS)) $(BUILD)/rt/module_tcc.o $(BUILD)/third_party/libtcc.o
+TCC_DIR := $(BUILD)/tcc
+TCC_STAMP := $(TCC_DIR)/.stamp
+TCC_FILES := $(wildcard third_party/tinycc/include/*.h runtime/tcclibc/*.h runtime/*.h \
+    third_party/tinycc/lib/*.c) $(shell find patches -name '*.[ch]')
 # Nuked OPL3 (LGPL 2.1), the FM synthesizer
 OPL_OBJ := $(BUILD)/third_party/opl3.o
 
@@ -98,7 +109,7 @@ ICON_OBJ := $(BUILD)/icon.o
 MAP_SRCS := $(wildcard maps/*.SWD)
 MAP_OUT := $(MAP_SRCS:maps/%=$(BUILD)/maps/%)
 
-.PHONY: all run clean distclean setup soundfont FORCE
+.PHONY: all run clean distclean setup soundfont tcc FORCE
 all: $(BIN) $(MAP_OUT) $(SDL_DLL)
 
 # Windows looks for DLLs next to the program first
@@ -132,6 +143,23 @@ $(GEN)/files.mk: $(VENV_STAMP) $(wildcard tools/*.py) $(wildcard config/*.json) 
 
 $(BIN): $(RT_OBJS) $(OPL_OBJ) $(ICON_OBJ) $(GEN_OBJS) $(PATCH_OBJS) $(MOD_OBJS) $(MOD_LIST)
 	$(CC) -o $@ $(filter %.o,$^) $(LIBS)
+
+tcc: $(TCC_BIN) $(TCC_STAMP) $(MAP_OUT) $(SDL_DLL)
+
+$(TCC_BIN): $(TCC_OBJS) $(OPL_OBJ) $(ICON_OBJ)
+	$(CC) -o $@ $^ $(LIBS)
+
+$(BUILD)/third_party/libtcc.o: third_party/tinycc/libtcc.c $(wildcard third_party/tinycc/*.[ch]) | $(BUILD)/third_party
+	$(CC) $(CFLAGS) -w -Ithird_party/tinycc -c -o $@ $<
+
+$(TCC_STAMP): $(TCC_FILES)
+	rm -rf $(TCC_DIR)
+	mkdir -p $(TCC_DIR)/include $(TCC_DIR)/runtime $(TCC_DIR)/lib
+	cp third_party/tinycc/include/*.h runtime/tcclibc/*.h $(TCC_DIR)/include/
+	cp runtime/*.h $(TCC_DIR)/runtime/
+	cp third_party/tinycc/lib/*.c $(TCC_DIR)/lib/
+	cp -R patches $(TCC_DIR)/
+	touch $@
 
 $(MOD_LIST): FORCE
 	@mkdir -p $(BUILD)

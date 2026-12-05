@@ -1362,9 +1362,9 @@ class FuncEmitter:
                 elif opc == 0xDC:
                     v = f'FLD64({ea})'
                 elif opc == 0xDA:
-                    v = f'(long double)(int32_t)RD({ea})'
+                    v = f'(fpreg)(int32_t)RD({ea})'
                 else:
-                    v = f'(long double)(int16_t)RW({ea})'
+                    v = f'(fpreg)(int16_t)RW({ea})'
                 k = arith[reg]
                 if k == 'com':
                     return e(f'FCOM(ST(0), {v});')
@@ -1390,9 +1390,9 @@ class FuncEmitter:
                     return e(f'WW({ea}, cpu.fcw);')
             if opc == 0xDB:
                 if reg == 0:
-                    return e(f'FPUSH((long double)(int32_t)RD({ea}));')
+                    return e(f'FPUSH((fpreg)(int32_t)RD({ea}));')
                 if reg == 1:
-                    return e(f'WD({ea}, (uint32_t)(int32_t)truncl(ST(0))); FPOP();')
+                    return e(f'WD({ea}, (uint32_t)(int32_t)F_(trunc)(ST(0))); FPOP();')
                 if reg == 2:
                     return e(f'WD({ea}, (uint32_t)FIST32(ST(0)));')
                 if reg == 3:
@@ -1405,7 +1405,7 @@ class FuncEmitter:
                 if reg == 0:
                     return e(f'FPUSH(FLD64({ea}));')
                 if reg == 1:
-                    return e(f'WQ({ea}, (uint64_t)(int64_t)truncl(ST(0))); FPOP();')
+                    return e(f'WQ({ea}, (uint64_t)(int64_t)F_(trunc)(ST(0))); FPOP();')
                 if reg == 2:
                     return e(f'FST64({ea}, ST(0));')
                 if reg == 3:
@@ -1418,15 +1418,15 @@ class FuncEmitter:
                     return e(f'WW({ea}, FSTSW());')
             if opc == 0xDF:
                 if reg == 0:
-                    return e(f'FPUSH((long double)(int16_t)RW({ea}));')
+                    return e(f'FPUSH((fpreg)(int16_t)RW({ea}));')
                 if reg == 1:
-                    return e(f'WW({ea}, (uint16_t)(int16_t)truncl(ST(0))); FPOP();')
+                    return e(f'WW({ea}, (uint16_t)(int16_t)F_(trunc)(ST(0))); FPOP();')
                 if reg == 2:
                     return e(f'WW({ea}, (uint16_t)FIST16(ST(0)));')
                 if reg == 3:
                     return e(f'WW({ea}, (uint16_t)FIST16(ST(0))); FPOP();')
                 if reg == 5:
-                    return e(f'FPUSH((long double)(int64_t)RQ({ea}));')
+                    return e(f'FPUSH((fpreg)(int64_t)RQ({ea}));')
                 if reg == 7:
                     return e(f'WQ({ea}, (uint64_t)FIST64(ST(0))); FPOP();')
             raise NotImplementedError(f'fpu mem {opc:#x}/{reg}')
@@ -1454,30 +1454,30 @@ class FuncEmitter:
             return e(f'ST({i_}) = {k};{pop}')
         if opc == 0xD9:
             if reg == 0:
-                return e(f'{{ long double _t = ST({i_}); FPUSH(_t); }}')
+                return e(f'{{ fpreg _t = ST({i_}); FPUSH(_t); }}')
             if reg == 1:
-                return e(f'{{ long double _t = ST(0); ST(0) = ST({i_}); ST({i_}) = _t; }}')
+                return e(f'{{ fpreg _t = ST(0); ST(0) = ST({i_}); ST({i_}) = _t; }}')
             if reg == 3:
                 return e(f'ST({i_}) = ST(0); FPOP();')
-            m = {0xD0: '', 0xE0: 'ST(0) = -ST(0);', 0xE1: 'ST(0) = fabsl(ST(0));',
+            m = {0xD0: '', 0xE0: 'ST(0) = -ST(0);', 0xE1: 'ST(0) = F_(fabs)(ST(0));',
                  0xE4: 'FCOM(ST(0), 0.0L);', 0xE5: 'FXAM();',
                  0xE8: 'FPUSH(1.0L);', 0xE9: 'FPUSH(3.32192809488736234787031942948939018L);',
                  0xEA: 'FPUSH(1.44269504088896340735992468100189214L);',
                  0xEB: 'FPUSH(3.14159265358979323846264338327950288L);',
                  0xEC: 'FPUSH(0.301029995663981195213738894724493027L);',
                  0xED: 'FPUSH(0.693147180559945309417232121458176568L);', 0xEE: 'FPUSH(0.0L);',
-                 0xF0: 'ST(0) = exp2l(ST(0)) - 1.0L;',
-                 0xF1: 'ST(1) = ST(1) * log2l(ST(0)); FPOP();',
-                 0xF2: 'ST(0) = tanl(ST(0)); FPUSH(1.0L);',
-                 0xF3: 'ST(1) = atan2l(ST(1), ST(0)); FPOP();',
-                 0xF4: '{ long double _v = ST(0); int _e = ilogbl(_v); ST(0) = (long double)_e; FPUSH(scalbnl(_v, -_e)); }',
-                 0xF5: '{ ST(0) = remainderl(ST(0), ST(1)); cpu.fsw &= ~FSW_C2; }',
+                 0xF0: 'ST(0) = F_(exp2)(ST(0)) - 1.0L;',
+                 0xF1: 'ST(1) = ST(1) * F_(log2)(ST(0)); FPOP();',
+                 0xF2: 'ST(0) = F_(tan)(ST(0)); FPUSH(1.0L);',
+                 0xF3: 'ST(1) = F_(atan2)(ST(1), ST(0)); FPOP();',
+                 0xF4: '{ fpreg _v = ST(0); int _e = F_(ilogb)(_v); ST(0) = (fpreg)_e; FPUSH(F_(scalbn)(_v, -_e)); }',
+                 0xF5: '{ ST(0) = F_(remainder)(ST(0), ST(1)); cpu.fsw &= ~FSW_C2; }',
                  0xF6: 'cpu.ftop = (cpu.ftop - 1) & 7;', 0xF7: 'cpu.ftop = (cpu.ftop + 1) & 7;',
-                 0xF8: 'FPREM();', 0xF9: 'ST(1) = ST(1) * log2l(ST(0) + 1.0L); FPOP();',
-                 0xFA: 'ST(0) = sqrtl(ST(0));',
-                 0xFB: '{ long double _t = ST(0); ST(0) = sinl(_t); FPUSH(cosl(_t)); }',
-                 0xFC: 'ST(0) = FROUND(ST(0));', 0xFD: 'ST(0) = ldexpl(ST(0), (int)truncl(ST(1)));',
-                 0xFE: 'ST(0) = sinl(ST(0));', 0xFF: 'ST(0) = cosl(ST(0));'}
+                 0xF8: 'FPREM();', 0xF9: 'ST(1) = ST(1) * F_(log2)(ST(0) + 1.0L); FPOP();',
+                 0xFA: 'ST(0) = F_(sqrt)(ST(0));',
+                 0xFB: '{ fpreg _t = ST(0); ST(0) = F_(sin)(_t); FPUSH(F_(cos)(_t)); }',
+                 0xFC: 'ST(0) = FROUND(ST(0));', 0xFD: 'ST(0) = F_(ldexp)(ST(0), (int)F_(trunc)(ST(1)));',
+                 0xFE: 'ST(0) = F_(sin)(ST(0));', 0xFF: 'ST(0) = F_(cos)(ST(0));'}
             if modrm in m:
                 return e(m[modrm])
         if opc == 0xDA and modrm == 0xE9:

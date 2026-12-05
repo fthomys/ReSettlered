@@ -1,0 +1,38 @@
+/* The recompiled game as the runtime sees it. tools/recomp.py writes it
+ * as game_module into gen/image.c. The build with make links gen/ in
+ * (module_static.c); the launcher compiles gen/ with TinyCC when it
+ * starts (module_tcc.c). */
+#ifndef S2R_MODULE_H
+#define S2R_MODULE_H
+
+#include "image.h"
+#include "rm.h"
+
+typedef struct GameModule {
+    const char *sha256;
+    uint64_t exe_fnv;               /* FNV-1a 64 of the S2.EXE file */
+    uint32_t entry, esp;
+    const ImageObject *objects;
+    unsigned object_count;
+    const uint8_t *data;            /* NULL: module_load() reads image.bin */
+    uint32_t mouse_xy;              /* 0 when unknown for this version */
+    /* What the game writes and the runtime keeps in the player's data
+     * folder (config "user_data", userdata.c): the folder's name for this
+     * version, the game's save directory and where a new one is filled
+     * from, and single files. Empty strings and lists when not configured. */
+    const char *user_dir, *save_dir;
+    const char *const *save_from, *const *user_files;
+    const GuestFunc *funcs;
+    unsigned func_count;
+    const RmDriver *const *drivers;
+    unsigned driver_count;
+} GameModule;
+
+extern const GameModule game_module;
+extern const GameModule *game;
+
+/* The game module: linked in, or compiled from the generated sources in
+ * gen_dir. Fatal on failure. */
+const GameModule *module_load(const char *gen_dir);
+
+#endif

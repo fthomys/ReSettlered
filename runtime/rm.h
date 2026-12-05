@@ -78,7 +78,6 @@ typedef struct RmDriver {
     void (*dispatch)(uint32_t off); /* run code at a driver offset */
 } RmDriver;
 
-extern const RmDriver *const rm_drivers[];
-extern const unsigned rm_driver_count;
+extern const RmDriver *const rm_drivers[];   /* gen/drivers.c */
 
 #endif

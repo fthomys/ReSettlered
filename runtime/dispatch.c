@@ -5,8 +5,7 @@
 #include <time.h>
 
 #include "host.h"
-#include "image.h"
-#include "rm.h"
+#include "module.h"
 #include "rt.h"
 
 /* Direct-mapped lookup from guest address to translated function, built
@@ -16,11 +15,11 @@ static uint32_t fn_lo, fn_hi;
 
 void dispatch_init(void)
 {
-    fn_lo = guest_funcs[0].addr;
-    fn_hi = guest_funcs[guest_func_count - 1].addr + 1;
+    fn_lo = game->funcs[0].addr;
+    fn_hi = game->funcs[game->func_count - 1].addr + 1;
     fn_map = calloc(fn_hi - fn_lo, sizeof *fn_map);
-    for (unsigned i = 0; i < guest_func_count; i++)
-        fn_map[guest_funcs[i].addr - fn_lo] = guest_funcs[i].fn;
+    for (unsigned i = 0; i < game->func_count; i++)
+        fn_map[game->funcs[i].addr - fn_lo] = game->funcs[i].fn;
 }
 
 GuestFn find_guest_fn(uint32_t addr)

@@ -64,7 +64,9 @@ tables, including call tables with null slots (the AIL mixer has one).
   `f_X` (8 hex digits) as a weak alias, declared at the top of its
   `gen/code_NNN.c` with `GAME_FN` from `gen/funcs.h`. Mach-O has no
   aliases, so on macOS `f_X` is a hidden weak function whose only
-  instruction jumps to `f_X_orig`. Every call goes through `f_X`, so a mod
+  instruction jumps to `f_X_orig`. TinyCC takes an alias only after the
+  function it names, so there `GAME_ALIAS` after each function defines
+  it. Every call goes through `f_X`, so a mod
   or patch that defines `f_X` replaces the function everywhere.
 - Each instruction is kept above its C code as a comment, so `gen/` reads
   as an annotated disassembly.
@@ -78,8 +80,9 @@ tables, including call tables with null slots (the AIL mixer has one).
 - Guest memory is `MEM + address`, through `RB/RW/RD/WB/WW/WD`.
 - x87 instructions are decoded from the raw opcode bytes, because
   disassemblers disagree on operand order for the reversed forms
-  (`fsubr`, `fdivr`). The FPU stack holds `long double`; where that is
-  only a `double` (ARM64), `FLD80`/`FST80` convert 80-bit operands.
+  (`fsubr`, `fdivr`). The FPU stack holds `fpreg` (`cpu.h`): `long double`
+  on x86-64 Linux and macOS, `double` elsewhere, where `FLD80`/`FST80`
+  convert 80-bit operands and `F_(sin)` picks `sin` instead of `sinl`.
 - Only functions that load DS or SS add segment bases to implicit memory
   accesses (`seg_dynamic`). Watcom's startup code reads the PSP and
   environment through selectors; everything else runs flat.
@@ -88,6 +91,11 @@ tables, including call tables with null slots (the AIL mixer has one).
 - `IRQ_CHECK()` at loop back-edges delivers pending hardware interrupts.
 - `functable.c` maps guest addresses to functions for indirect calls and
   jumps (`rt_call`, `rt_jump`).
+- `image.c` defines `game_module` (`runtime/module.h`): the image
+  objects, entry point, hash of `S2.EXE`, the `user_data` settings and
+  pointers to the function and driver tables. The runtime reads `gen/`
+  only through it, so the same runtime can take it from a module that
+  TinyCC compiles at start ([launcher.md](launcher.md)).
 
 ### Call protocol
 
@@ -146,6 +154,8 @@ original file embedded, registered in `gen/drivers.c`. Helpers are in
 | `host.h`, `host_posix.c`, `host_win32.c` | Operating system services: address space, threads, faults, time; POSIX for Linux and macOS, Win32 for Windows |
 | `cpu.h`, `fpu.h` | CPU state and helpers used by the generated code |
 | `rt.h`, `image.h` | Shared declarations, memory map |
+| `module.h`, `module_static.c` | The game module (`game`): what the runtime takes from `gen/`; the build with make links it in |
+| `module_tcc.c`, `tcclibc/` | `resettlered-tcc`: compiles `gen/` and the patches with libtcc at start, hands the runtime and C library functions to TinyCC (`exports`), runs the constructors; `tcclibc/` are the only C headers the game code sees there |
 
 ### Threads
 
@@ -240,7 +250,7 @@ is linked in.
   macros expand their argument before pasting it into `f_<address>`.
 
 The binary carries one `S2.EXE`. `recomp.py` stores an FNV-1a hash of the
-file in `gen/image.c`, and `check_game_exe` in `runtime/main.c` refuses a
+file in `gen/image.c` (`game->exe_fnv`), and `check_game_exe` in `runtime/main.c` refuses a
 game directory whose `S2.EXE` differs, since another build has its code
 and data elsewhere.
 

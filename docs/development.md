@@ -33,6 +33,18 @@ make -j GAME=orig-en GEN=gen/en BUILD=build/en
 build/en/resettlered -g orig-en
 ```
 
+`make tcc` builds `build/resettlered-tcc`, the program the launcher grows
+from ([launcher.md](launcher.md)): it links no game code and compiles a
+`gen/` directory with TinyCC when it starts, in about 0.2 s. The files
+TinyCC reads are copied to `build/tcc/`. It takes the same options and
+tests as `build/resettlered`:
+
+```
+make tcc GAME=orig
+build/resettlered-tcc --gen gen -g orig --headless --nosound --shots /tmp/shots \
+    --script tests/scripts/free-game.txt
+```
+
 ## Repository layout
 
 | Path | Contents |
@@ -45,7 +57,7 @@ build/en/resettlered -g orig-en
 | `maps/` | Maps that come with ReSettlered, copied next to the program; `maps/README.md` |
 | `examples/mods/` | Example mods |
 | `tests/scripts/` | Input scripts for headless test runs |
-| `third_party/` | SDL3 headers, TinySoundFont, Nuked OPL3 |
+| `third_party/` | SDL3 headers, TinySoundFont, Nuked OPL3, TinyCC |
 | `docs/` | This documentation |
 | `gen/`, `build/`, `.venv/`, `orig/` | Generated or local, ignored by git |
 
