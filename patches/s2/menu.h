@@ -15,8 +15,11 @@
 #define PAGE_OPTIONS     4
 #define PAGE_RESOLUTION  5
 /* Page numbers from here on are ours; the game builds nothing for them
- * and they get the background of the options page. */
+ * and they get the background of the options page unless a hook picks
+ * another. */
 #define PAGE_FIRST_OURS  12
+#define PAGE_SETTINGS    PAGE_FIRST_OURS         /* options.c, + up to 20 */
+#define PAGE_LAUNCHER    (PAGE_FIRST_OURS + 32)  /* launcher.c */
 
 /* Text styles: 0 plain, 5 page title; button styles: 3 green, 1 red */
 #define STYLE_TEXT   0
@@ -35,10 +38,20 @@ typedef struct MenuHook {
     /* Text for an ID as a guest string, 0 if the ID is not this hook's.
      * `ret` is the lookup's return address, to tell callers apart. */
     uint32_t (*text)(uint32_t id, uint32_t ret);
+    /* Page `number` is about to be built: the number to build instead,
+     * or `number` itself. The background stays the one already loaded. */
+    int (*redirect)(int number);
+    /* The game page whose background our page `number` gets, 0 if the
+     * page is not this hook's. */
+    int (*background)(int number);
     struct MenuHook *next;
 } MenuHook;
 
 void menu_hook(MenuHook *h);
+
+/* Where "Zurück" on the ReSettlered settings leads: the game's options,
+ * or the launcher page when the settings were opened from there */
+extern int menu_settings_back;
 
 /* A guest string of `size` bytes holding s (UTF-8, cut to fit), in the
  * code page of the game's fonts */

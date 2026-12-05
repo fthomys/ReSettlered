@@ -61,6 +61,7 @@ python3 tools/logo.py                              # redraw assets/ (needs Pillo
 make tcc                                           # build/resettlered-tcc: translates S2.EXE and compiles it with TinyCC at start
 build/resettlered-tcc -g orig --headless --nosound --user-dir $SCRATCH/user --script tests/scripts/free-game.txt
 build/resettlered-tcc --headless --user-dir $SCRATCH/user --install orig   # copy the game in; then run without -g
+build/resettlered-tcc --headless --nosound --user-dir $SCRATCH/user --shots $SCRATCH/s --script tests/scripts/launcher.txt
 ```
 
 On Windows (`docs/porting.md`) the same commands run in an MSYS2 UCRT64

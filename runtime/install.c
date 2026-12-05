@@ -118,7 +118,7 @@ static SDL_EnumerationResult remove_entry(void *data, const char *dir, const cha
     return SDL_ENUM_CONTINUE;
 }
 
-/* only ever game/ and game.new/ in the data folder */
+/* only ever game/, game.new/ and game.old/ in the data folder */
 static void remove_tree(const char *dir)
 {
     SDL_PathInfo info;
@@ -135,7 +135,7 @@ static bool supported(const char *exe, char *config, size_t configsz, char diges
     uint8_t *data;
     size_t size;
     if (!read_file(exe, &data, &size))
-        fatal("cannot read %s", exe);
+        return false;
     sha256_hex(data, size, digest);
     free(data);
     char dir[1100];
@@ -168,41 +168,62 @@ const char *module_game_dir(void)
         fatal("there is no game to play yet: start once with --install DIR, DIR being "
               "your Siedler II folder, or play a folder directly with -g DIR");
     free(exe);
+    launcher_on = true;
     return dir;
 }
 
-void module_install(const char *from)
+int module_install(const char *from, char *err, size_t errsz)
 {
     const char *to = installed();
-    if (!to)
-        fatal("no data folder to copy the game into: give --user-dir DIR");
+    if (!to) {
+        snprintf(err, errsz, "no data folder to copy the game into: give --user-dir DIR");
+        return LAUNCH_COPY_FAILED;
+    }
     char *exe = find_file(from, "S2.EXE");
-    if (!exe)
-        fatal("there is no S2.EXE in %s; choose the folder Die Siedler II is installed in", from);
-    char config[256], digest[65];
-    if (!supported(exe, config, sizeof config, digest))
-        fatal("the S2.EXE in %s is not a version ReSettlered knows (it plays Die Siedler II "
-              "Gold 1.51: German, English and GOG's); its sha256 is %s", from, digest);
+    if (!exe) {
+        snprintf(err, errsz, "there is no S2.EXE in %s; choose the folder Die Siedler II is "
+                 "installed in", from);
+        return LAUNCH_NO_EXE;
+    }
+    char config[256], digest[65] = "";
+    bool known = supported(exe, config, sizeof config, digest);
     free(exe);
+    if (!known) {
+        snprintf(err, errsz, "the S2.EXE in %s is not a version ReSettlered knows (it plays "
+                 "Die Siedler II Gold 1.51: German, English and GOG's); its sha256 is %s",
+                 from, digest);
+        return LAUNCH_UNKNOWN_EXE;
+    }
     INFO("install: %s holds the version of config %s", from, config);
 
     /* everything needed is checked before anything is written */
     enum { NWANTED = sizeof wanted / sizeof wanted[0] };
     char *srcs[NWANTED];
+    int missing = -1;
     for (size_t i = 0; i < NWANTED; i++) {
         srcs[i] = find_path(from, wanted[i].path);
-        if (!srcs[i] && wanted[i].needed)
-            fatal("%s has no %s; choose the folder Die Siedler II is installed in", from,
-                  wanted[i].path);
+        if (!srcs[i] && wanted[i].needed && missing < 0)
+            missing = (int)i;
+    }
+    if (missing >= 0) {
+        for (size_t i = 0; i < NWANTED; i++)
+            free(srcs[i]);
+        snprintf(err, errsz, "%s has no %s; choose the folder Die Siedler II is installed in",
+                 from, wanted[missing].path);
+        return LAUNCH_INCOMPLETE;
     }
 
-    char staging[1200];
+    char staging[1200], old[1200];
     snprintf(staging, sizeof staging, "%s.new", to);
+    snprintf(old, sizeof old, "%s.old", to);
     remove_tree(staging);
-    if (!SDL_CreateDirectory(staging))
-        fatal("cannot create %s: %s", staging, SDL_GetError());
+    remove_tree(old);
     uint64_t t0 = host_time_us();
     Copy c = {0};
+    if (!SDL_CreateDirectory(staging)) {
+        snprintf(c.err, sizeof c.err, "cannot create %s: %s", staging, SDL_GetError());
+        c.failed = true;
+    }
     for (size_t i = 0; i < NWANTED && !c.failed; i++) {
         char *src = srcs[i];
         if (!src)
@@ -231,14 +252,29 @@ void module_install(const char *from)
         free(srcs[i]);
     if (c.failed) {
         remove_tree(staging);
-        fatal("%s", c.err);
+        snprintf(err, errsz, "%s", c.err);
+        return LAUNCH_COPY_FAILED;
     }
-    /* the old copy goes only once the new one is complete */
-    remove_tree(to);
-    if (!SDL_RenamePath(staging, to))
-        fatal("cannot rename %s to %s: %s", staging, to, SDL_GetError());
+    /* The old copy steps aside until the new one is in its place, so a
+     * failed rename leaves the old one playable. */
+    SDL_PathInfo info;
+    bool had_old = SDL_GetPathInfo(to, &info);
+    if (had_old && !SDL_RenamePath(to, old)) {
+        snprintf(err, errsz, "cannot move %s aside: %s", to, SDL_GetError());
+        remove_tree(staging);
+        return LAUNCH_COPY_FAILED;
+    }
+    if (!SDL_RenamePath(staging, to)) {
+        snprintf(err, errsz, "cannot rename %s to %s: %s", staging, to, SDL_GetError());
+        if (had_old)
+            SDL_RenamePath(old, to);
+        remove_tree(staging);
+        return LAUNCH_COPY_FAILED;
+    }
+    remove_tree(old);
     INFO("install: copied %u files (%llu MB) from %s to %s in %llu ms", c.files,
          (unsigned long long)(c.bytes >> 20), from, to,
          (unsigned long long)((host_time_us() - t0) / 1000));
     printf("Copied Die Siedler II (%s) from %s to %s\n", config, from, to);
+    return 0;
 }

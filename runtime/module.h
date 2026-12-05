@@ -42,8 +42,9 @@ void module_init(int argc, char **argv);
 const char *module_game_dir(void);
 
 /* The launcher build checks that from_dir holds a supported S2.EXE and
- * copies what the game reads into game/ in the data folder (install.c). */
-void module_install(const char *from_dir);
+ * copies what the game reads into game/ in the data folder (install.c).
+ * Returns 0, or LAUNCH_* (rt.h) with the reason in err. */
+int module_install(const char *from_dir, char *err, size_t errsz);
 
 /* The game module: linked in, or compiled from the generated sources in
  * gen_dir. Without gen_dir the launcher build translates the S2.EXE in

@@ -170,6 +170,7 @@ original file embedded, registered in `gen/drivers.c`. Helpers are in
 | `cpu.h`, `fpu.h` | CPU state and helpers used by the generated code |
 | `rt.h`, `image.h` | Shared declarations, memory map |
 | `module.h`, `module_static.c` | The game module (`game`): what the runtime takes from `gen/`; the build with make links it in |
+| `launcher.c` | The system's part of the launcher page: file and folder dialogs opened on the main thread for the game thread, another game folder copied in and the program started again, the log opened |
 | `install.c` | `resettlered-tcc --install DIR`: checks the `S2.EXE`'s sha256 against the configs and copies what the game opens into `game/` in the data folder, which the program plays without `-g` |
 | `module_tcc.c`, `tcclibc/` | `resettlered-tcc`: translates `S2.EXE` into the data folder by starting itself as `--translate` (the recompiler is linked in), compiles `gen/` and the patches with libtcc at start, hands the runtime and C library functions to TinyCC (`exports`), runs the constructors; `tcclibc/` are the only C headers the game code sees there |
 
@@ -284,6 +285,7 @@ The patches:
 | `camera.c`, `keys.c` | Keyboard scrolling and middle-button dragging; `keys.c` owns the game window's key handler |
 | `speed.c` | Game speed |
 | `seafaring.c` | Harbours and ships in free games: ship pictures always, the shipyard's button on maps with harbour sites, generated harbour sites when switched on |
+| `launcher.c` | The launcher page in place of the first main menu when the launcher build plays its copy: Spielen, Einstellungen, DS maps, another game folder, the log |
 | `maps.c` | The map chooser's "ReSettlered" section, listing `maps/`, and "Siedler DS", listing the maps `--ds-maps` (`runtime/dsmaps.c`) put into the data folder |
 | `discord.c` | What the Discord status says: main menu, or kind of game, map title and start time; switched on the ReSettlered page |
 | `features.h` | What these files call in each other |

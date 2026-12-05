@@ -240,7 +240,7 @@ static const char *pad(const char *s, int width, char *out, size_t outsz)
 int dsmaps_import(const char *nds, const char *out_dir, char *err, size_t errsz)
 {
     Rom r = {0};
-    int written = -1;
+    int written = LAUNCH_NOT_DS;
     uint8_t **kept = NULL;      /* maps written so far, to find a map twice */
     size_t *kept_size = NULL;
     char (*names)[13] = NULL;
@@ -250,7 +250,7 @@ int dsmaps_import(const char *nds, const char *out_dir, char *err, size_t errsz)
     r.f = fopen(nds, "rb");
     if (!r.f) {
         snprintf(err, errsz, "cannot open %s", nds);
-        return -1;
+        return LAUNCH_NOT_DS;
     }
     if (fread(head, 1, sizeof head, r.f) != sizeof head) {
         snprintf(err, errsz, "%s: too short for a DS cartridge image", nds);
@@ -274,6 +274,7 @@ int dsmaps_import(const char *nds, const char *out_dir, char *err, size_t errsz)
     }
     if (!SDL_CreateDirectory(out_dir)) {
         snprintf(err, errsz, "cannot create %s: %s", out_dir, SDL_GetError());
+        written = LAUNCH_NOT_SAVED;
         goto out;
     }
     qsort(r.files, r.nfiles, sizeof *r.files, by_path);
@@ -283,6 +284,7 @@ int dsmaps_import(const char *nds, const char *out_dir, char *err, size_t errsz)
     from = calloc(r.nfiles, sizeof *from);
     if (!kept || !kept_size || !names || !from) {
         snprintf(err, errsz, "out of memory");
+        written = LAUNCH_NOT_SAVED;
         goto out;
     }
     written = 0;
@@ -333,7 +335,7 @@ int dsmaps_import(const char *nds, const char *out_dir, char *err, size_t errsz)
                 fclose(f);
             snprintf(err, errsz, "cannot write %s", path);
             free(d);
-            written = -1;
+            written = LAUNCH_NOT_SAVED;
             goto out;
         }
         fclose(f);

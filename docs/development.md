@@ -145,6 +145,9 @@ the game's own scale; `tests/scripts/seafaring.txt` (also 1360x768, with
 first map of the "ReSettlered" section; `tests/scripts/ds-maps.txt`
 (1360x768) does the same in "Siedler DS" and needs a `--user-dir` whose
 `dsmaps/` `--ds-maps` filled from a cartridge image;
+`tests/scripts/launcher.txt` needs `resettlered-tcc` with an installed
+copy (`--install DIR`, then no `-g`, same scratch `--user-dir`) and goes
+from the launcher page to the settings, back, and on to the main menu;
 `tests/scripts/settings-pages.txt` opens every page of the ReSettlered
 settings and goes back up each level (use a scratch `--user-dir`, it
 switches the scaling);

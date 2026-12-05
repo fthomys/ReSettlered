@@ -57,6 +57,11 @@ static void log_open(void)
     INFO("ReSettlered %s, %s %s", rt_revision, rt_platform, rt_arch);
 }
 
+const char *rt_log_path(void)
+{
+    return log_file ? log_path : "";
+}
+
 static void log_line(FILE *f, const char *tag, const char *msg)
 {
     /* one call per line, so lines from different threads do not mix */
@@ -275,6 +280,7 @@ static void check_game_exe(void)
 int main(int argc, char **argv)
 {
     module_init(argc, argv);
+    launcher_args(argc, argv);
     bool music_given = false;
     int i;
     for (i = 1; i < argc; i++) {
@@ -353,7 +359,9 @@ int main(int argc, char **argv)
         exit(0);
     }
     if (opt_install) {
-        module_install(opt_install);
+        char err[4400];
+        if (module_install(opt_install, err, sizeof err))
+            fatal("%s", err);
         exit(0);
     }
     if (!game_dir)

@@ -164,6 +164,10 @@ MOD_REPLACE(FN_MENU_BUILD)
 {
     uint32_t page = EAX;
     int number = RW(page + 0xc8);
+    for (MenuHook *h = hooks; h; h = h->next)
+        if (h->redirect)
+            number = h->redirect(number);
+    WW(page + 0xc8, (uint16_t)number);
     MOD_ORIGINAL(FN_MENU_BUILD);
     CPU saved = cpu;
     for (MenuHook *h = hooks; h; h = h->next)
@@ -213,7 +217,13 @@ MOD_REPLACE(FN_MENU_BACKGROUND)
         MOD_ORIGINAL(FN_MENU_BACKGROUND);
         return;
     }
-    WW(page + 0xc8, PAGE_OPTIONS);
+    int theirs = PAGE_OPTIONS;
+    for (MenuHook *h = hooks; h; h = h->next) {
+        int b = h->background ? h->background(number) : 0;
+        if (b)
+            theirs = b;
+    }
+    WW(page + 0xc8, (uint16_t)theirs);
     MOD_ORIGINAL(FN_MENU_BACKGROUND);
     WW(page + 0xc8, number);
 }

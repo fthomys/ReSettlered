@@ -3,6 +3,8 @@
  * way, as a text widget in the same style, so it gets the game's font and
  * colour.
  *
+ * The launcher page (launcher.c) gets the same two lines.
+ *
  * The copyright line is text 0x163 in a widget at x 0, y 460, 270 wide.
  * Text widgets centre their text, so the new widget is exactly as wide as
  * its text and starts where the copyright text starts, which makes the two
@@ -21,7 +23,7 @@ static uint32_t text;
 
 static void built(uint32_t page, int number)
 {
-    if (number != PAGE_MAIN)
+    if (number != PAGE_MAIN && number != PAGE_LAUNCHER)
         return;
     EAX = TEXT_COPYRIGHT;
     MOD_CALL(FN_TEXT);

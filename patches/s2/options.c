@@ -15,8 +15,9 @@
 #include "lang.h"
 #include "menu.h"
 
-#define PAGE_SETTINGS  PAGE_FIRST_OURS
 #define PAGE_KEYS      (PAGE_FIRST_OURS + 1)
+
+int menu_settings_back = PAGE_OPTIONS;
 #define PAGE_CATEGORY  (PAGE_FIRST_OURS + 2)   /* + category index */
 
 /* Item and text IDs from 0x3b00, unused by the game */
@@ -169,7 +170,8 @@ static bool event(uint32_t page, uint16_t *item)
         menu_show(page, PAGE_SETTINGS);
         return true;
     case ITEM_BACK:
-        menu_show(page, PAGE_OPTIONS);
+        menu_show(page, menu_settings_back);
+        menu_settings_back = PAGE_OPTIONS;
         return true;
     case ITEM_KEYS:
         menu_show(page, PAGE_KEYS);

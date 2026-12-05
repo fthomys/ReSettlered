@@ -1,4 +1,6 @@
 /* module.h for the build with make: gen/ is linked into the program. */
+#include <stdio.h>
+
 #include "module.h"
 #include "rt.h"
 
@@ -13,10 +15,12 @@ const char *module_game_dir(void)
     return ".";
 }
 
-void module_install(const char *from_dir)
+int module_install(const char *from_dir, char *err, size_t errsz)
 {
     (void)from_dir;
-    fatal("--install is for the launcher build (make tcc), which translates the game itself");
+    snprintf(err, errsz, "--install is for the launcher build (make tcc), which translates "
+             "the game itself");
+    return LAUNCH_COPY_FAILED;
 }
 
 const GameModule *module_load(const char *gen_dir)

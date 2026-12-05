@@ -1,0 +1,18 @@
+# The launcher page: resettlered-tcc playing its copy of the game, so run
+# it with --install DIR once, then without -g and with the same scratch
+# --user-dir. Opens the ReSettlered settings from the page, comes back with
+# "Zurück" and goes on to the main menu with "Spielen". Screenshots: the
+# page, the settings, the page again, the main menu.
+3.0 mouse 320 240
+3.5 click 320 240
+5.0 shot launcher
+5.5 mouse 160 180
+6.0 click 160 180
+8.0 shot settings
+8.5 mouse 320 450
+9.0 click 320 450
+11.0 shot launcher-again
+11.5 mouse 160 150
+12.0 click 160 150
+14.0 shot main
+15.0 quit

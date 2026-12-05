@@ -27,6 +27,7 @@ The repository holds no game files. You need your own copy.
 | Discord status ("Rich Presence"): menu or game, kind of game, map, time | works; on by default, can be switched off on the ReSettlered page |
 | Window and task bar icon | works; the R of the ReSettlered logo |
 | Maps from Die Siedler DS | works; `--ds-maps` takes them from your own cartridge image, the chooser lists them under "Siedler DS" |
+| Launcher (`make tcc`): copies your game in, translates `S2.EXE` itself, first page in the game's look | works on Linux; the file and folder dialogs are not tested yet, no packages yet |
 | Mods (C code that replaces or wraps game functions) | works, see [mods/README.md](mods/README.md) |
 | Map editor (S2EDIT.EXE) | not supported |
 | Linux | tested |
@@ -128,11 +129,29 @@ build/resettlered -g /path/to/settlers2
 | `--headless` | no window, for automated tests |
 | `--script FILE` | timed input (mouse, clicks, keys, screenshots); format in `runtime/platform_sdl.c` |
 | `--user-dir DIR` | data folder for saved games and settings instead of the platform's |
+| `--ds-maps FILE` | copy the maps of a Die Siedler DS cartridge image into the data folder and exit |
 | `-- ARGS` | passed to the game as its command line |
 
 Alt+Enter switches between a window and borderless fullscreen at the
 desktop resolution. PrintScreen saves a screenshot to
 `Pictures/ReSettlered/`.
+
+### The launcher build
+
+`make tcc` builds `build/resettlered-tcc`, the program releases will be
+made from ([docs/launcher.md](docs/launcher.md)). It holds no code of the
+game: it copies your game into the data folder, translates its `S2.EXE`
+there and compiles the result when it starts.
+
+```
+build/resettlered-tcc --install /path/to/settlers2   # once
+build/resettlered-tcc
+```
+
+Started without `-g`, it shows a page in the style of the main menu
+first: "Spielen" goes on to the main menu, and the other buttons open the
+ReSettlered settings, take the maps of a Die Siedler DS cartridge image,
+copy in another game folder and open the log.
 
 ### Saved games and settings
 

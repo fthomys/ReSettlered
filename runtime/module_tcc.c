@@ -41,6 +41,7 @@ static const struct { const char *name; const void *addr; } exports[] = {
     S(discord_show) S(host_time_us) S(video_custom_w) S(video_custom_h) S(opt_res)
     S(desktop_w) S(desktop_h) S(input_drag_percent) S(input_game_pointer)
     S(input_key_held) S(input_mouse_buttons) S(input_take_wheel)
+    S(launcher_on) S(launcher_ds_maps) S(launcher_change_game) S(launcher_open_log) S(rt_exit)
     /* C library, as declared in runtime/tcclibc */
     S(memcpy) S(memmove) S(memset) S(memcmp) S(strlen) S(strcmp) S(strncmp)
     S(strcpy) S(strncpy) S(strcat) S(strchr) S(strrchr) S(strstr)

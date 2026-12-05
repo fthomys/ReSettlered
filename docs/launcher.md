@@ -127,6 +127,30 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      copies the maps of a Die Siedler DS cartridge image into `dsmaps/`
      in the data folder and exits; it writes the same 106 files as the
      Python tool it replaces. The wizard will call the same function.
+   - Done: the launcher page. The owner chose (2026-12-05) a launcher in
+     the game's look over system dialogs with the settings in the game's
+     menu and over a window in a style of our own. The game draws it:
+     `patches/s2/launcher.c` turns the first build of the main menu into
+     a page of ours (`redirect` hook in `menu.c`) with the main menu's
+     background (`background` hook) and buttons in the main menu's
+     column: Spielen (on to the main menu, for the rest of the session),
+     Einstellungen (the ReSettlered settings; their "Zurück" comes back),
+     Karten von Siedler DS, Spielordner wechseln, Log öffnen, and the red
+     Programm verlassen. The English versions get the main menu's title
+     text, which their background lacks. A line under the buttons says
+     how the last action went. The page appears only when the launcher
+     build plays its copy (`launcher_on`), so `-g` and the test scripts
+     go straight to the main menu. `runtime/launcher.c` does the
+     system's part: SDL's file and folder dialogs have to be opened on
+     the main thread, so the game thread has the main thread open them
+     (`SDL_RunOnMainThread`) and waits on a semaphore; another game folder
+     is copied in with `module_install` and the program starts itself
+     again with the same arguments. Tested headless with all three
+     versions (`tests/scripts/launcher.txt`); the dialogs, the restart
+     and opening the log are not tried yet, as they need a desktop.
+   - Not started: the first start without a copy of the game. It needs
+     a plain look, since the game's pictures are not there yet; today
+     the program says to run `--install DIR`.
    - Done: the log goes to `resettlered.log` in the data folder too
      (with at least the info lines, the start before in
      `resettlered-previous.log`), and a fatal error opens a message box

@@ -84,9 +84,19 @@ The menu "Optionen > Bildschirm-Auflösung im Spiel":
 The event handler 0x45ee7a returns 0 for items it handled. Text and item
 IDs from 0x3a00 are free: `patches/s2/resolution.c` uses 0x3a00 up,
 `patches/s2/options.c` 0x3b00 up (settings 0x3b10 up, categories 0x3b30
-up), and page numbers from 12 (12 the ReSettlered page, 13 the key
-overview, 14 up one per category)
+up), `maps.c` 0x3c00 and 0x3c01, `launcher.c` 0x3c40 up, and page
+numbers from 12 (12 the ReSettlered page, 13 the key overview, 14 up one
+per category, 44 the launcher page)
 (`menu.h`). Texts are in code page 437 (ü 0x81, ö 0x94, ß 0xe1).
+
+The main menu's nine buttons (descriptors at 0x5fd6f0) are 200 by 20
+from x 60; only the first has its y (140), the game places the others 30
+apart. Their texts are 0x155 to 0x15b, the last one, red (style 1), is
+"Programm verlassen" ("Quit program" in the English build), which the
+launcher page (`patches/s2/launcher.c`) uses for its own red button. The
+English main menu draws "The Settlers II Gold Edition" as text above the
+buttons, since its background has no logo; the German one has the logo
+in the picture.
 
 On the main menu, text 0x163 ("© BlueByte 1997 - Deutsch - V1.51") is a
 text widget at x 0, y 460, 270 wide, style 0. Text 0x164 ("Datiert am:

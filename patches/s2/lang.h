@@ -56,6 +56,22 @@ typedef enum {
     L_PIXELS,
     /* the map chooser: the section with the maps of "Die Siedler DS" */
     L_DS_MAPS,
+    /* the launcher page: the title where the background has none (empty
+     * where it has the game's logo), the buttons, the line saying how an
+     * action went (L_LAUNCH_DS_DONE takes the number of maps) */
+    L_LAUNCH_TITLE,
+    L_LAUNCH_PLAY,
+    L_LAUNCH_SETTINGS,
+    L_LAUNCH_DS,
+    L_LAUNCH_FOLDER,
+    L_LAUNCH_LOG,
+    L_LAUNCH_DS_DONE,
+    L_LAUNCH_NOT_DS,
+    L_LAUNCH_NOT_SAVED,
+    L_LAUNCH_NO_EXE,
+    L_LAUNCH_UNKNOWN_EXE,
+    L_LAUNCH_INCOMPLETE,
+    L_LAUNCH_COPY_FAILED,
     /* Discord's line under the player's name, seen by their friends */
     L_DISCORD_MENU,
     L_DISCORD_FREE,

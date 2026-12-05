@@ -68,7 +68,10 @@ recomp-check` and the venv are gone; `tools/le.py` stays for
      window for fatal errors. The window was not looked at yet: run a
      windowed build against a folder with a wrong `S2.EXE` to see it.
    - Done: DS maps in C (`--ds-maps`, `runtime/dsmaps.c`).
-   - Main page: play, settings, DS maps, change folder, log.
+   - Done: main page in the game's look (the owner's choice), drawn by
+     the game: `patches/s2/launcher.c`, `runtime/launcher.c`. Not tried:
+     the dialogs, the restart, opening the log (need a desktop).
+   - Open: the first start without a copy of the game (plain look).
    - Configs, headers and patches embedded in the program.
 6. Step 5: `.app` zip, AppImage with `.desktop`, Windows zip, GitHub
    Actions without game files.

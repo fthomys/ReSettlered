@@ -112,6 +112,11 @@ void platform_set_fullscreen(bool on)
     SDL_UnlockMutex(frame_lock);
 }
 
+SDL_Window *platform_window(void)
+{
+    return window;
+}
+
 const char *platform_base_dir(void)
 {
     const char *base = SDL_GetBasePath();
