@@ -62,8 +62,8 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 
 [Messages]
-en.WelcomeLabel2=This will install [name/ver] on your computer.%n%nReSettlered II plays The Settlers II Gold Edition on today's Windows, without DOSBox. It does not come with the game: it needs your copy, the German or English Gold Edition 1.51 or the one from GOG. On its first start it asks for the folder the game is installed in.
-de.WelcomeLabel2=Dieser Assistent installiert [name/ver] auf Ihrem Computer.%n%nReSettlered II spielt Die Siedler II Gold Edition unter aktuellem Windows, ohne DOSBox. Das Spiel selbst bringt es nicht mit, es braucht Ihre Kopie: die deutsche oder englische Gold Edition 1.51 oder die Fassung von GOG. Beim ersten Start fragt es nach dem Ordner, in dem das Spiel installiert ist.
+en.WelcomeLabel2=This will install [name/ver] on your computer.%n%nWith ReSettlered II you play The Settlers II Gold Edition on current Windows, without DOSBox. The game is not included. You need your own copy: the German or English Gold Edition 1.51, or the GOG version. The first start asks for the folder the game is installed in.
+de.WelcomeLabel2=Dieser Assistent installiert [name/ver] auf Ihrem Computer.%n%nMit ReSettlered II spielen Sie Die Siedler II Gold Edition unter aktuellem Windows, ohne DOSBox. Das Spiel ist nicht enthalten. Sie brauchen Ihre eigene Kopie: die deutsche oder englische Gold Edition 1.51 oder die GOG-Fassung. Beim ersten Start fragt ReSettlered II nach dem Ordner, in dem das Spiel installiert ist.
 en.FinishedLabel=ReSettlered II is installed. Start it from the Start menu or the desktop.
 de.FinishedLabel=ReSettlered II ist installiert. Sie starten es über das Startmenü oder den Desktop.
 

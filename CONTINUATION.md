@@ -125,8 +125,12 @@ Still open:
 ## Next, in this order
 
 1. Whatever the checks above turn up. Android (docs/android.md, "Open"):
-   start the game on the owner's arm64 phone, which has not run since
-   the arm64 fixes (MEMBASE, lib-arm64.c); set up the CI keystore secret.
+   the launcher has its phone layout (tested in the emulator). Next the
+   game's own UI for touch: the owner wants larger windows and buttons
+   by default on a phone and real controls built for touch (ask what
+   exactly first). Then start the game on the owner's arm64 phone,
+   which has not run since the arm64 fixes (MEMBASE, lib-arm64.c), and
+   set up the CI keystore secret.
 2. Updates: built (docs/launcher.md step 6), tested on Windows against
    a stand-in only. To try for real: after the push the CI makes the
    pre-release `nightly`; install it, set Settings, Updates to nightly,

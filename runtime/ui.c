@@ -49,6 +49,10 @@ static SDL_Renderer *renderer;
 static SDL_Texture *atlas, *logo;
 static int atlas_size;
 static float scale = 1, ox, oy;   /* screen pixels per design pixel, and the margin */
+/* the design's size: UI_W x UI_H, or on a phone as wide as the screen */
+static float design_w = UI_W, design_h = UI_H;
+static bool compact;
+static SDL_FRect picture_at = {0, 0, UI_W, UI_H};
 static SDL_Cursor *hand_cursor, *arrow_cursor;
 static bool hand_shown;
 
@@ -282,16 +286,26 @@ static bool pack_fonts(void)
 }
 
 /* The scale follows the window's size in pixels: the design fits in, in
- * the middle, should a window manager have made the window another shape. */
+ * the middle, should a window manager have made the window another shape.
+ * A phone's screen is twice as wide as high and small: the design gets
+ * its whole width and fewer pixels in height, so everything is larger. */
 static void rescale(void)
 {
     int pw, ph;
     SDL_GetWindowSizeInPixels(window, &pw, &ph);
-    float s = SDL_min((float)pw / UI_W, (float)ph / UI_H);
-    if (s <= 0)
+    if (pw <= 0 || ph <= 0)
         return;
-    ox = floorf((pw - UI_W * s) / 2);
-    oy = floorf((ph - UI_H * s) / 2);
+    float s;
+    if (compact) {
+        design_h = UI_COMPACT_H;
+        s = ph / design_h;
+        design_w = floorf(pw / s);
+        ox = oy = 0;
+    } else {
+        s = SDL_min((float)pw / UI_W, (float)ph / UI_H);
+        ox = floorf((pw - UI_W * s) / 2);
+        oy = floorf((ph - UI_H * s) / 2);
+    }
     if (s == scale && atlas)
         return;
     scale = s;
@@ -318,6 +332,7 @@ bool ui_open(const char *title)
     SDL_WindowFlags flags = SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN;
 #ifdef __ANDROID__
     android_window_flags(&flags);
+    compact = true;
 #endif
     window = SDL_CreateWindow(title, (int)(UI_W * cs), (int)(UI_H * cs), flags);
     if (!window) {
@@ -377,6 +392,26 @@ void ui_close(void)
 SDL_Window *ui_window(void)
 {
     return window;
+}
+
+bool ui_compact(void)
+{
+    return compact;
+}
+
+float ui_width(void)
+{
+    return design_w;
+}
+
+float ui_height(void)
+{
+    return design_h;
+}
+
+void ui_backdrop_at(float x, float y, float w, float h)
+{
+    picture_at = (SDL_FRect){x, y, w, h};
 }
 
 void ui_backdrop(const uint32_t *argb, int w, int h)
@@ -932,11 +967,14 @@ void ui_begin(void)
     blocked = false;
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 0xff);
     SDL_RenderClear(renderer);
-    SDL_FRect all = rect(0, 0, UI_W, UI_H);
-    if (tex_picture)
-        SDL_RenderTexture(renderer, tex_picture, NULL, &all);
-    else if (tex_stone)
+    SDL_FRect all = rect(0, 0, design_w, design_h);
+    SDL_FRect at = rect(picture_at.x, picture_at.y, picture_at.w, picture_at.h);
+    bool covered = tex_picture && at.x <= all.x && at.y <= all.y &&
+                   at.x + at.w >= all.x + all.w && at.y + at.h >= all.y + all.h;
+    if (tex_stone && !covered)
         SDL_RenderTexture(renderer, tex_stone, NULL, &all);
+    if (tex_picture)
+        SDL_RenderTexture(renderer, tex_picture, NULL, &at);
 }
 
 bool ui_end(void)

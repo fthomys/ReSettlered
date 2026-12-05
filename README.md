@@ -25,6 +25,7 @@ made anew for every push:
 | Windows 10 and 11, 64 bit | `ReSettlered2-…-windows-x86_64-setup.exe`, an installer that needs no administrator rights, or the same as a `.zip` to unpack anywhere |
 | macOS 11 or later, Apple Silicon | `ReSettlered2-…-macos-arm64.dmg`: drag ReSettlered II into Applications |
 | Linux x86-64 | `ReSettlered2-…-linux-x86_64.AppImage`: make it executable and start it |
+| Android 10 or later, early test | `ReSettlered2-…-android.apk`: install it, copy your game folder onto the phone and choose it in the app ([Android](#android-early-test)) |
 
 They hold the launcher program, no game code. Its first start asks for
 the folder your Siedler II is installed in, copies the game from there and
@@ -55,8 +56,9 @@ builds instead, or not look at all.
 | Discord status ("Rich Presence"): menu or game, kind of game, map, time | works; on by default, can be switched off on the ReSettlered II page |
 | Window and task bar icon | works; the R of the ReSettlered II logo |
 | Maps from Die Siedler DS | works; `--ds-maps` takes them from your own cartridge image, the chooser lists them under "Siedler DS" |
-| Launcher window (`make tcc`): first start with your game folder and DS image, copies the game in, translates `S2.EXE` itself, starts the game | works on Linux; the system's file and folder dialogs are not tested yet |
-| Packages: Windows installer and zip, macOS DMG, Linux AppImage, built by GitHub Actions | built for every push to `main` and every tag `v*`; the AppImage passes the launcher test, the DMG and the Windows packages are not tried yet |
+| Launcher window (`make tcc`): first start with your game folder and DS image, copies the game in, translates `S2.EXE` itself, starts the game | works on Linux, Windows and Android; on macOS not tried yet |
+| Launcher updates from GitHub (stable or nightly) | built; tried on Windows against a stand-in, not yet with a real release |
+| Packages: Windows installer and zip, macOS DMG, Linux AppImage, Android APK, built by GitHub Actions | built for every push to `main` and every tag `v*`; the AppImage passes the launcher test, the DMG is not tried yet |
 | Mods (C code that replaces or wraps game functions) | works, see [mods/README.md](mods/README.md) |
 | Credits | work; without the CD the German and English (UK) versions show them on the options page's picture |
 | Intro video (`VIDEO\INTRO.SMK`) | not played yet, as there is no player for Smacker videos; "Intro" ends the game, and the launcher window starts it again |
@@ -64,6 +66,7 @@ builds instead, or not look at all.
 | Linux | tested |
 | Windows 11 (x86-64, built with MSYS2) | tested with the German 1.51 |
 | macOS (Apple Silicon, native ARM64) | tested with the German 1.51 |
+| Android (arm64 and x86-64) | early test: the launcher and the game run in the emulator, with touch gestures; on a phone not tried yet |
 
 Supported executables, all version 1.51 of the Gold Edition:
 
@@ -190,7 +193,8 @@ there and compiles the result when it starts.
 build/resettlered-tcc
 ```
 
-Started without `-g`, it opens the launcher window, in German or English.
+Started without `-g`, it opens the launcher window, in German or English
+(the language button at the top lists both).
 The first start asks for the folder Die Siedler II is installed in, offers
 to start with the original game's behaviour instead of ReSettlered II's
 improvements, copies the game into the data folder, takes the maps of a
@@ -198,9 +202,10 @@ Die Siedler DS cartridge image if you have one and translates `S2.EXE`.
 Afterwards the window looks like the game's main menu, on its own
 picture: Play, Maps (DS maps, importing maps into the game's "Eigene"
 list, opening that folder), Settings (fullscreen, scaling, music,
-language, the way to play, how much the log records) and Tools (another
-game folder, translating again, checking the copy, opening the saved
-games, the data folder and the log). It hides while the game runs and
+language, the way to play, how much the log records, the update channel)
+and Tools (another game folder, translating again, checking the copy,
+opening the saved games, the data folder and the log, looking for
+updates). It hides while the game runs and
 comes back when it ends; an error opens a window with the game's
 message. `--install DIR` copies a folder in without the window.
 

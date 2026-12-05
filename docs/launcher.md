@@ -154,8 +154,15 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
    - Done: the launcher window. `resettlered-tcc` started without `-g`,
      `--gen` and `--headless` opens it (`runtime/launcher.c`), 800x600
      design pixels (the game's 640x480 times 1.25) scaled to the display,
-     in German or English as the system is set or as chosen with its
-     language button. The first start, in a framed window on a dark stone
+     in German or English as the system is set or as chosen in its
+     language window (the button "Language: English" at the top of the
+     first start, or Einstellungen, Sprache, lists every language in its
+     own name). On a phone (`ui_compact`, Android) the design is 400
+     pixels high and as wide as the screen, buttons are 46 high (about
+     9 mm), the main page has its buttons on stone left of the whole
+     main menu picture, the pages below have two columns and Back in the
+     top left corner, and the buttons that do nothing there (fullscreen,
+     updates, opening folders and the log) are left out. The first start, in a framed window on a dark stone
      backdrop, asks for the game folder, has the tick "ReSettlered-II-
      Verbesserungen einschalten" (on by default; off, the game starts as
      the original: keyboard camera, grabbing the map with the middle and

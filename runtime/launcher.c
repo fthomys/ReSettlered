@@ -255,8 +255,11 @@ static void load_pictures(void)
     backdrop_now = -1;
 }
 
+static void place_backdrop(Picture *p);
+
 static void set_backdrop(Picture *p)
 {
+    place_backdrop(p);
     int which = p == &pic_main ? 1 : p == &pic_options ? 2 : 0;
     if (which == backdrop_now)
         return;
@@ -791,27 +794,110 @@ static bool busy(void)
     return work.thread || dialog.open;
 }
 
-/* The first start's window: the logo and name above, a framed window below
- * as the game frames its own. */
-#define WIN_X 60.f
-#define WIN_Y 132.f
-#define WIN_W 680.f
-#define WIN_H 440.f
-#define IN_X (WIN_X + 30)
-#define IN_W (WIN_W - 60)
-#define BTN_Y (WIN_Y + WIN_H - 30 - 36)
+/* Two layouts: a computer's window of UI_W x UI_H, and a phone's screen
+ * (ui_compact), twice as wide as high, where a finger has to hit the
+ * buttons: those are 46 design pixels high there, about 9 mm. */
+static struct {
+    bool phone;
+    float w, h, btn;
+    float win_x, win_y, win_w, win_h;   /* the first start's framed window */
+    float panel;                        /* the phone's main menu, left of the picture */
+} L;
 
+static void layout(void)
+{
+    L.phone = ui_compact();
+    L.w = ui_width();
+    L.h = ui_height();
+    if (L.phone) {
+        L.btn = 46;
+        L.win_x = 24;
+        L.win_y = 12;
+        L.win_w = L.w - 48;
+        L.win_h = L.h - 24;
+        L.panel = SDL_max(300.f, L.w - L.h * 4 / 3);
+    } else {
+        L.btn = 36;
+        L.win_x = 60;
+        L.win_y = 132;
+        L.win_w = 680;
+        L.win_h = 440;
+        L.panel = 0;
+    }
+}
+
+#define IN_X (L.win_x + 30)
+#define IN_W (L.win_w - 60)
+#define BTN_Y (L.win_y + L.win_h - 30 - L.btn)
+
+/* the game's pictures are 4:3: on a phone the main menu's stands right
+ * of the buttons, whole, and the options picture fills the screen */
+static void place_backdrop(Picture *p)
+{
+    if (!L.phone) {
+        ui_backdrop_at(0, 0, UI_W, UI_H);
+    } else if (p == &pic_main) {
+        ui_backdrop_at(L.w - L.h * 4 / 3, 0, L.h * 4 / 3, L.h);
+    } else {
+        float w = L.w, h = L.w * 3 / 4;
+        if (h < L.h) {
+            h = L.h;
+            w = h * 4 / 3;
+        }
+        ui_backdrop_at((L.w - w) / 2, (L.h - h) / 2, w, h);
+    }
+}
+
+/* the languages, each in its own name, and SET_LANGUAGE's value for it */
+static const struct {
+    const char *name;
+    int setting;
+} languages[] = {{"English", 0}, {"Deutsch", 1}};
+static bool language_open;
+
+static void language_button(float x, float y, float w, float h)
+{
+    if (ui_button(x, y, w, h, tr(T_SET_LANGUAGE), BUTTON_GREEN) && !busy())
+        language_open = true;
+}
+
+/* the window with the languages, above the page like an error */
+static void draw_languages(void)
+{
+    ui_dim();
+    ui_block(false);
+    int n = (int)(sizeof languages / sizeof languages[0]);
+    float pw = L.phone ? L.w : UI_W, ph = L.phone ? L.h : UI_H;
+    float bh = L.phone ? L.btn : 34, step = bh + 10, w = L.phone ? 420 : 340;
+    float h = 70 + n * step + 10 + bh + 30;
+    float x = (pw - w) / 2, y0 = (ph - h) / 2;
+    float y = ui_frame(x, y0, w, h, tr(T_LANGUAGE_TITLE)) + 10;
+    bool de = texts == launcher_de;
+    for (int i = 0; i < n; i++, y += step) {
+        char label[80];
+        /* the language in use is marked */
+        bool now = languages[i].setting == (de ? 1 : 0);
+        snprintf(label, sizeof label, now ? "> %s <" : "%s", languages[i].name);
+        if (ui_button(x + 30, y, w - 60, bh, label, BUTTON_GREEN)) {
+            settings_set(SET_LANGUAGE, languages[i].setting);
+            choose_language();
+            language_open = false;
+        }
+    }
+    if (ui_button(x + 30, y0 + h - 30 - bh, w - 60, bh, tr(T_BACK), BUTTON_RED) ||
+        ui_key(SDLK_ESCAPE))
+        language_open = false;
+}
+
+/* the first start's logo and name above its window; a phone has no room */
 static void header(void)
 {
+    if (L.phone)
+        return;
     ui_logo(40, 22, 88);
     ui_title(138, 22, "ReSettlered II");
     ui_text(FONT_BODY, 144, 90, UI_MUTED, tr(T_SUBTITLE));
-    /* the other language, in its own name */
-    bool de = texts == launcher_de;
-    if (ui_button(UI_W - 40 - 120, 34, 120, 30, de ? "English" : "Deutsch", BUTTON_GREEN)) {
-        settings_set(SET_LANGUAGE, !de);
-        choose_language();
-    }
+    language_button(UI_W - 40 - 190, 34, 190, 30);
 }
 
 static void show_status(float x, float y, float w)
@@ -823,16 +909,18 @@ static void show_status(float x, float y, float w)
 static void page_welcome(bool *quit)
 {
     header();
-    float y = ui_frame(WIN_X, WIN_Y, WIN_W, WIN_H, tr(T_WELCOME_TITLE));
+    float y = ui_frame(L.win_x, L.win_y, L.win_w, L.win_h, tr(T_WELCOME_TITLE));
     y += 12 + ui_paragraph(FONT_BODY, IN_X, y, IN_W, UI_TEXT, tr(T_WELCOME_TEXT));
     y += 18 + ui_paragraph(FONT_BODY, IN_X, y, IN_W, UI_TEXT, tr(T_WELCOME_COPY));
     ui_checkbox(IN_X, y, IN_W, tr(T_IMPROVEMENTS), &improvements);
     y += 30;
     ui_paragraph(FONT_SMALL, IN_X + 30, y, IN_W - 30, UI_MUTED, tr(T_IMPROVEMENTS_HINT));
     bool b = busy();
-    if (ui_button(IN_X, BTN_Y, 180, 36, tr(T_QUIT), BUTTON_RED) || ui_key(SDLK_ESCAPE))
+    if (ui_button(IN_X, BTN_Y, 180, L.btn, tr(T_QUIT), BUTTON_RED) || ui_key(SDLK_ESCAPE))
         *quit = true;
-    if ((ui_button(IN_X + IN_W - 260, BTN_Y, 260, 36, tr(T_CHOOSE_FOLDER), BUTTON_GREEN) ||
+    if (L.phone)
+        language_button(IN_X + 200, BTN_Y, 240, L.btn);
+    if ((ui_button(IN_X + IN_W - 260, BTN_Y, 260, L.btn, tr(T_CHOOSE_FOLDER), BUTTON_GREEN) ||
          ui_key(SDLK_RETURN)) && !b)
         open_dialog(JOB_INSTALL);
 }
@@ -840,7 +928,7 @@ static void page_welcome(bool *quit)
 static void page_copy(void)
 {
     header();
-    float y = ui_frame(WIN_X, WIN_Y, WIN_W, WIN_H, tr(T_COPY_TITLE));
+    float y = ui_frame(L.win_x, L.win_y, L.win_w, L.win_h, tr(T_COPY_TITLE));
     char line[2400];
     snprintf(line, sizeof line, tr(T_COPY_FROM), work.arg);
     y += 16 + ui_paragraph(FONT_BODY, IN_X, y, IN_W, UI_MUTED, line);
@@ -855,35 +943,43 @@ static void page_copy(void)
 static void page_ds(void)
 {
     header();
-    float y = ui_frame(WIN_X, WIN_Y, WIN_W, WIN_H, tr(T_DS_TITLE));
+    float y = ui_frame(L.win_x, L.win_y, L.win_w, L.win_h, tr(T_DS_TITLE));
     y += 14 + ui_paragraph(FONT_BODY, IN_X, y, IN_W, UI_TEXT, tr(T_DS_TEXT));
     show_status(IN_X, y, IN_W);
     bool b = busy();
     if (b)
         ui_progress(IN_X, BTN_Y - 40, IN_W, 16, -1);
-    if ((ui_button(IN_X + IN_W - 480, BTN_Y, 200, 36, tr(T_SKIP), BUTTON_GREEN) || ui_key(SDLK_ESCAPE)) && !b) {
+    if ((ui_button(IN_X + IN_W - 480, BTN_Y, 200, L.btn, tr(T_SKIP), BUTTON_GREEN) || ui_key(SDLK_ESCAPE)) && !b) {
         status[0] = 0;
         translate(false, PAGE_MAIN);
     }
-    if ((ui_button(IN_X + IN_W - 260, BTN_Y, 260, 36, tr(T_DS_CHOOSE), BUTTON_GREEN) ||
+    if ((ui_button(IN_X + IN_W - 260, BTN_Y, 260, L.btn, tr(T_DS_CHOOSE), BUTTON_GREEN) ||
          ui_key(SDLK_RETURN)) && !b)
         open_dialog(JOB_DS);
+}
+
+/* a window over the main menu's picture while something runs */
+static float busy_window(Text title, const char *text)
+{
+    float x = L.phone ? 60 : 130, w = L.phone ? L.w - 120 : UI_W - 260;
+    float y = ui_frame(x, L.phone ? (L.h - 220) / 2 : 190, w, 220, tr(title));
+    return y + 10 + ui_paragraph(FONT_BODY, x + 30, y, w - 60, UI_TEXT, text);
 }
 
 static void page_translate(void)
 {
     if (first_start) {
         header();
-        float y = ui_frame(WIN_X, WIN_Y, WIN_W, WIN_H, tr(T_TRANSLATE_TITLE));
+        float y = ui_frame(L.win_x, L.win_y, L.win_w, L.win_h, tr(T_TRANSLATE_TITLE));
         y += 14 + ui_paragraph(FONT_BODY, IN_X, y, IN_W, UI_TEXT, tr(T_TRANSLATE_TEXT));
         ui_progress(IN_X, y + 16, IN_W, 28, -1);
         return;
     }
     /* later, over the game's picture */
     set_backdrop(&pic_main);
-    float y = ui_frame(130, 190, UI_W - 260, 220, tr(T_TRANSLATE_TITLE));
-    y += 10 + ui_paragraph(FONT_BODY, 160, y, UI_W - 320, UI_TEXT, tr(T_TRANSLATE_TEXT));
-    ui_progress(160, y + 6, UI_W - 320, 22, -1);
+    float y = busy_window(T_TRANSLATE_TITLE, tr(T_TRANSLATE_TEXT));
+    float x = L.phone ? 90 : 160;
+    ui_progress(x, y + 6, (L.phone ? L.w : UI_W) - 2 * x, 22, -1);
 }
 
 static void page_update(void)
@@ -891,34 +987,42 @@ static void page_update(void)
     set_backdrop(&pic_main);
     char text[400];
     snprintf(text, sizeof text, tr(T_UPDATE_TEXT), update_version());
-    float y = ui_frame(130, 190, UI_W - 260, 220, tr(T_UPDATE_TITLE));
-    y += 10 + ui_paragraph(FONT_BODY, 160, y, UI_W - 320, UI_TEXT, text);
-    ui_progress(160, y + 6, UI_W - 320, 22, update_progress());
+    float y = busy_window(T_UPDATE_TITLE, text);
+    float x = L.phone ? 90 : 160;
+    ui_progress(x, y + 6, (L.phone ? L.w : UI_W) - 2 * x, 22, update_progress());
 }
 
 /* The game's main menu: buttons 200 by 20 from 60,140, 30 apart, the red
- * one at 380 (docs/game-notes.md), here in design pixels. */
-#define COL_X (60 * UI_GAME)
-#define COL_Y (140 * UI_GAME)
-#define COL_W (200 * UI_GAME)
-#define COL_H (21 * UI_GAME)
-#define COL_STEP (30 * UI_GAME)
-#define COL_QUIT (380 * UI_GAME)
+ * one at 380 (docs/game-notes.md), here in design pixels. A phone has the
+ * column on stone left of the picture, with larger buttons. */
+#define COL_X (L.phone ? 28 : 60 * UI_GAME)
+#define COL_Y (L.phone ? 86 : 140 * UI_GAME)
+#define COL_W (L.phone ? L.panel - 56 : 200 * UI_GAME)
+#define COL_H (L.phone ? L.btn : 21 * UI_GAME)
+#define COL_STEP (L.phone ? L.btn + 8 : 30 * UI_GAME)
+#define COL_QUIT (L.phone ? COL_Y + 4 * COL_STEP : 380 * UI_GAME)
 
 static void bottom_lines(void)
 {
     char v[160];
     snprintf(v, sizeof v, "ReSettlered II - %s %s - %s", rt_platform, rt_arch, rt_revision);
-    ui_gold(FONT_SMALL, COL_X, 448 * UI_GAME, v);
-    ui_gold(FONT_SMALL, COL_X, 464 * UI_GAME, edition());
+    float y = L.phone ? L.h - 46 : 448 * UI_GAME, step = L.phone ? 20 : 16 * UI_GAME;
+    ui_gold(FONT_SMALL, COL_X, y, v);
+    ui_gold(FONT_SMALL, COL_X, y + step, edition());
 }
 
 static void page_main(bool *quit)
 {
     set_backdrop(&pic_main);
+    float px = L.phone ? L.w - L.h * 4 / 3 : 0;
+    if (L.phone) {
+        /* the logo beside it would push the name into the picture */
+        ui_title(COL_X, 8, "ReSettlered II");
+    }
     /* the English pictures leave the title to the game, which writes it */
     if (strcmp(config, "s2_v151.json"))
-        ui_gold(FONT_PAGE, 48 * UI_GAME, 46 * UI_GAME, "The Settlers II Gold Edition");
+        ui_gold(FONT_PAGE, px + (L.phone ? 30 : 48 * UI_GAME), L.phone ? 20 : 46 * UI_GAME,
+                "The Settlers II Gold Edition");
     bool b = busy();
     if ((ui_button(COL_X, COL_Y, COL_W, COL_H, tr(T_PLAY), BUTTON_GREEN) || ui_key(SDLK_RETURN)) && !b)
         play();
@@ -936,46 +1040,83 @@ static void page_main(bool *quit)
     }
     if ((ui_button(COL_X, COL_QUIT, COL_W, COL_H, tr(T_QUIT), BUTTON_RED) || ui_key(SDLK_ESCAPE)) && !b)
         *quit = true;
-    float sy = COL_Y + 4 * COL_STEP + 16;
+    /* on a phone the news goes over the picture, below its title */
+    float sx = L.phone ? L.panel + 24 : COL_X;
+    float sy = L.phone ? COL_Y : COL_Y + 4 * COL_STEP + 16;
+    float sw = L.phone ? L.w - L.panel - 48 : 330;
     if (update_state() == UPD_AVAILABLE) {
         char line[200];
         snprintf(line, sizeof line, tr(T_UPDATE_AVAILABLE), update_version());
-        ui_gold(FONT_BODY, COL_X, sy, line);
-        if (ui_button(COL_X, sy + 30, COL_W, COL_H, tr(T_UPDATE_BUTTON), BUTTON_GREEN) && !b) {
+        ui_gold(FONT_BODY, sx, sy, line);
+        if (ui_button(sx, sy + 30, SDL_min(COL_W, sw), COL_H, tr(T_UPDATE_BUTTON), BUTTON_GREEN) && !b) {
             status[0] = 0;
             update_start();
             page = PAGE_UPDATE;
         }
         sy += 30 + COL_H + 14;
     }
-    show_status(COL_X, sy, 330);
+    show_status(sx, sy, sw);
     bottom_lines();
 }
 
 /* The pages below, as the game's options page: its picture, the title on
- * top, a column of buttons in the middle and the red Zurück at the foot. */
+ * top, a column of buttons in the middle and the red Zurück at the foot.
+ * A phone has two columns below the text and Back in the top left
+ * corner, where its apps have it. */
 #define SUB_X 240.f
 #define SUB_W 320.f
 #define SUB_Y 222.f
 #define SUB_STEP (30 * UI_GAME)
 
+static struct {
+    int row;                    /* buttons drawn so far on this page */
+    float top;                  /* where the phone's buttons start */
+} sub;
+
 static float sub_page(Text title, const char *text)
 {
     set_backdrop(&pic_options);
     const char *t = tr(title);
-    ui_gold(FONT_PAGE, (UI_W - ui_text_width(FONT_PAGE, t)) / 2, 24, t);
-    return 92 + ui_paragraph(FONT_BODY, 130, 92, UI_W - 260, UI_TEXT, text);
+    float w = L.phone ? L.w : UI_W;
+    ui_gold(FONT_PAGE, (w - ui_text_width(FONT_PAGE, t)) / 2, L.phone ? 18 : 24, t);
+    sub.row = 0;
+    float x = L.phone ? 40 : 130, y = L.phone ? 76 : 92;
+    sub.top = y + ui_paragraph(FONT_BODY, x, y, w - 2 * x, UI_TEXT, text) + 14;
+    return sub.top - 14;
 }
 
-static bool sub_button(int row, const char *label)
+static SDL_FRect sub_place(int i)
 {
-    return ui_button(SUB_X, SUB_Y + row * SUB_STEP, SUB_W, COL_H, label, BUTTON_GREEN) && !busy();
+    if (!L.phone)
+        return (SDL_FRect){SUB_X, SUB_Y + i * SUB_STEP, SUB_W, COL_H};
+    float w = SDL_min(380.f, (L.w - 96) / 2);
+    float x = (L.w - 2 * w - 16) / 2 + (i % 2) * (w + 16);
+    return (SDL_FRect){x, sub.top + (i / 2) * (L.btn + 8), w, L.btn};
+}
+
+/* below the last button */
+static float sub_end(void)
+{
+    if (!L.phone)
+        return SUB_Y + sub.row * SUB_STEP;
+    return sub.top + (sub.row + 1) / 2 * (L.btn + 8);
+}
+
+static bool sub_button(const char *label)
+{
+    SDL_FRect r = sub_place(sub.row++);
+    return ui_button(r.x, r.y, r.w, r.h, label, BUTTON_GREEN) && !busy();
 }
 
 static void sub_back(void)
 {
-    show_status(130, SUB_Y + 7 * SUB_STEP + 4, UI_W - 260);
-    if ((ui_button(275, 440 * UI_GAME, 250, COL_H, tr(T_BACK), BUTTON_RED) || ui_key(SDLK_ESCAPE)) && !busy()) {
+    if (L.phone)
+        show_status(40, sub_end(), L.w - 80);
+    else
+        show_status(130, SUB_Y + 7 * SUB_STEP + 4, UI_W - 260);
+    bool hit = L.phone ? ui_button(24, 14, 160, L.btn, tr(T_BACK), BUTTON_RED)
+                       : ui_button(275, 440 * UI_GAME, 250, COL_H, tr(T_BACK), BUTTON_RED);
+    if ((hit || ui_key(SDLK_ESCAPE)) && !busy()) {
         status[0] = 0;
         page = PAGE_MAIN;
     }
@@ -986,18 +1127,25 @@ static void page_maps(void)
     char counts[160];
     snprintf(counts, sizeof counts, tr(T_MAPS_COUNT), own_count, ds_count);
     float y = sub_page(T_MAPS, tr(T_MAPS_TEXT));
-    ui_gold(FONT_BODY, 130, y + 8, counts);
-    if (sub_button(0, tr(T_DS_IMPORT)))
+    ui_gold(FONT_BODY, L.phone ? 40 : 130, y + 8, counts);
+    if (L.phone)
+        sub.top = y + 8 + ui_line_height(FONT_BODY) + 14;
+    if (sub_button(tr(T_DS_IMPORT)))
         open_dialog(JOB_DS);
-    if (sub_button(1, tr(T_MAP_IMPORT)))
+    if (sub_button(tr(T_MAP_IMPORT)))
         open_dialog(JOB_MAP);
-    if (sub_button(2, tr(T_MAPS_OPEN))) {
+#ifndef __ANDROID__
+    /* Android shows no file manager for an app's own folders */
+    if (sub_button(tr(T_MAPS_OPEN))) {
         char worlds[1300];
         worlds_dir(worlds, sizeof worlds);
         open_path(worlds);
     }
-    if (work.thread)
-        ui_progress(SUB_X, SUB_Y + 3 * SUB_STEP + 6, SUB_W, 14, -1);
+#endif
+    if (work.thread) {
+        SDL_FRect r = sub_place(0);
+        ui_progress(r.x, sub_end() + 6, L.phone ? L.w - 2 * r.x : SUB_W, 14, -1);
+    }
     sub_back();
 }
 
@@ -1005,48 +1153,52 @@ static void page_settings(void)
 {
     sub_page(T_SETTINGS, tr(T_SETTINGS_TEXT));
     char label[160];
+#ifndef __ANDROID__
+    /* an Android app is always on the whole screen */
     int fullscreen = settings_get("fullscreen", 0);
     snprintf(label, sizeof label, tr(T_SET_FULLSCREEN), tr(fullscreen ? T_ON : T_OFF));
-    if (sub_button(0, label))
+    if (sub_button(label))
         settings_set("fullscreen", !fullscreen);
+#endif
     int smooth = settings_get("smooth", 0);
     snprintf(label, sizeof label, tr(T_SET_SCALING), tr(smooth ? T_SMOOTH : T_SHARP));
-    if (sub_button(1, label))
+    if (sub_button(label))
         settings_set("smooth", !smooth);
     static const Text music[] = {T_MUSIC_AUTO, T_MUSIC_FM, T_MUSIC_GM, T_OFF};
     int m = settings_get("music", MUSIC_AUTO);
     if (m < MUSIC_AUTO || m > MUSIC_OFF)
         m = MUSIC_AUTO;
     snprintf(label, sizeof label, tr(T_SET_MUSIC), tr(music[m]));
-    if (sub_button(2, label))
+    if (sub_button(label))
         settings_set("music", (m + 1) % 4);
-    if (sub_button(3, tr(T_SET_LANGUAGE))) {
-        settings_set(SET_LANGUAGE, texts != launcher_de);
-        choose_language();
-    }
+    if (sub_button(tr(T_SET_LANGUAGE)))
+        language_open = true;
     int style = settings_get(SET_STYLE, 1);
     snprintf(label, sizeof label, tr(T_SET_STYLE), tr(style ? T_STYLE_RS : T_STYLE_ORIGINAL));
-    if (sub_button(4, label))
+    if (sub_button(label))
         apply_style(!style);
     static const Text logs[] = {T_LOG_NORMAL, T_LOG_DEBUG, T_LOG_TRACE};
     int log = settings_get(SET_LOG, 0);
     if (log < 0 || log > 2)
         log = 0;
     snprintf(label, sizeof label, tr(T_SET_LOG), tr(logs[log]));
-    if (sub_button(5, label))
+    if (sub_button(label))
         settings_set(SET_LOG, (log + 1) % 3);
+#ifndef __ANDROID__
+    /* the APK updates through the system's installer, not by itself */
     static const Text channels[] = {T_OFF, T_UPD_STABLE, T_UPD_NIGHTLY};
     int ch = settings_get(SET_UPDATES, UPDATE_DEFAULT);
     if (ch < UPDATE_OFF || ch > UPDATE_NIGHTLY)
         ch = UPDATE_DEFAULT;
     snprintf(label, sizeof label, tr(T_SET_UPDATES), tr(channels[ch]));
-    if (sub_button(6, label)) {
+    if (sub_button(label)) {
         /* stable, nightly, off; another channel may offer another version */
         ch = ch == UPDATE_STABLE ? UPDATE_NIGHTLY : ch == UPDATE_NIGHTLY ? UPDATE_OFF : UPDATE_STABLE;
         settings_set(SET_UPDATES, ch);
         if (update_possible())
             update_check(ch, data_dir);
     }
+#endif
     sub_back();
 }
 
@@ -1069,22 +1221,23 @@ static void check_copy(void)
 static void page_tools(void)
 {
     sub_page(T_TOOLS, tr(T_TOOLS_TEXT));
-    char path[1400];
-    if (sub_button(0, tr(T_CHANGE_FOLDER)))
+    if (sub_button(tr(T_CHANGE_FOLDER)))
         open_dialog(JOB_INSTALL);
-    if (sub_button(1, tr(T_RETRANSLATE)))
+    if (sub_button(tr(T_RETRANSLATE)))
         translate(false, PAGE_TOOLS);
-    if (sub_button(2, tr(T_CHECK)))
+    if (sub_button(tr(T_CHECK)))
         check_copy();
-    if (sub_button(3, tr(T_OPEN_SAVES))) {
+#ifndef __ANDROID__
+    char path[1400];
+    if (sub_button(tr(T_OPEN_SAVES))) {
         saves_dir(path, sizeof path);
         open_path(path);
     }
-    if (sub_button(4, tr(T_OPEN_DATA)))
+    if (sub_button(tr(T_OPEN_DATA)))
         open_path(data_dir);
-    if (sub_button(5, tr(T_OPEN_LOG)))
+    if (sub_button(tr(T_OPEN_LOG)))
         open_path(rt_log_path());
-    if (sub_button(6, tr(T_CHECK_UPDATES))) {
+    if (sub_button(tr(T_CHECK_UPDATES))) {
         if (update_possible()) {
             int ch = settings_get(SET_UPDATES, UPDATE_DEFAULT);
             update_check(ch == UPDATE_OFF ? UPDATE_STABLE : ch, data_dir);
@@ -1094,6 +1247,7 @@ static void page_tools(void)
             say("%s", tr(T_UPDATE_SELF_BUILT));
         }
     }
+#endif
     sub_back();
 }
 
@@ -1102,20 +1256,23 @@ static void draw_modal(void)
 {
     ui_dim();
     ui_block(false);
-    const float x = 130, w = UI_W - 260;
-    float h = 150 + ui_paragraph_height(FONT_BODY, w - 60, modal.text) +
+    float pw = L.phone ? L.w : UI_W, ph = L.phone ? L.h : UI_H;
+    float x = L.phone ? 60 : 130, w = pw - 2 * x, bh = L.phone ? L.btn : 34;
+    float h = 116 + bh + ui_paragraph_height(FONT_BODY, w - 60, modal.text) +
               (modal.detail[0] ? ui_paragraph_height(FONT_SMALL, w - 60, modal.detail) + 10 : 0);
-    if (h > UI_H - 80)
-        h = UI_H - 80;
-    float y0 = (UI_H - h) / 2;
+    if (h > ph - (L.phone ? 24 : 80))
+        h = ph - (L.phone ? 24 : 80);
+    float y0 = (ph - h) / 2;
     float y = ui_frame(x, y0, w, h, tr(T_ERROR));
     y += 6 + ui_paragraph(FONT_BODY, x + 30, y, w - 60, UI_ERROR, modal.text);
     if (modal.detail[0])
         ui_paragraph(FONT_SMALL, x + 30, y + 4, w - 60, UI_TEXT, modal.detail);
-    float by = y0 + h - 30 - 34;
-    if (ui_button(x + 30, by, 200, 34, tr(T_OPEN_LOG), BUTTON_GREEN))
+    float by = y0 + h - 30 - bh;
+#ifndef __ANDROID__
+    if (ui_button(x + 30, by, 200, bh, tr(T_OPEN_LOG), BUTTON_GREEN))
         open_path(rt_log_path());
-    if (ui_button(x + w - 30 - 140, by, 140, 34, tr(T_OK), BUTTON_GREEN) ||
+#endif
+    if (ui_button(x + w - 30 - 140, by, 140, bh, tr(T_OK), BUTTON_GREEN) ||
         ui_key(SDLK_RETURN) || ui_key(SDLK_ESCAPE))
         modal.open = false;
 }
@@ -1170,9 +1327,10 @@ int launcher_run(int argc, char **argv)
         if (child.proc)
             continue;           /* hidden while the game runs */
         ui_begin();
+        layout();
         if (page <= PAGE_DS || (page == PAGE_TRANSLATE && first_start))
             set_backdrop(NULL);
-        ui_block(modal.open);
+        ui_block(modal.open || language_open);
         switch (page) {
         case PAGE_WELCOME: page_welcome(&quit); break;
         case PAGE_COPY: page_copy(); break;
@@ -1184,6 +1342,8 @@ int launcher_run(int argc, char **argv)
         case PAGE_TOOLS: page_tools(); break;
         case PAGE_UPDATE: page_update(); break;
         }
+        if (language_open && !modal.open)
+            draw_languages();
         if (modal.open)
             draw_modal();
         again = ui_end();

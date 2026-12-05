@@ -8,33 +8,33 @@ const char *const launcher_de[T_COUNT] = {
     [T_OK] = "OK",
     [T_ERROR] = "Fehler",
     [T_WELCOME_TITLE] = "Willkommen",
-    [T_WELCOME_TEXT] = "ReSettlered II spielt Die Siedler II Gold auf diesem Rechner, ohne "
-        "DOSBox. Das Spiel selbst bringt es nicht mit, es braucht Ihre Kopie: "
-        "die deutsche oder die englische Gold Edition 1.51 oder die Fassung von "
-        "GOG.",
-    [T_WELCOME_COPY] = "Wählen Sie den Ordner, in dem Die Siedler II installiert ist (er "
-        "enthält S2.EXE). ReSettlered II kopiert die Spieldateien in seinen "
-        "Datenordner und braucht den Ordner danach nicht mehr.",
+    [T_WELCOME_TEXT] = "Mit ReSettlered II spielen Sie Die Siedler II Gold Edition als "
+        "natives Programm, ohne DOSBox. Das Spiel ist nicht enthalten. Sie brauchen Ihre "
+        "eigene Kopie: die deutsche oder englische Gold Edition 1.51 oder die "
+        "GOG-Fassung.",
+    [T_WELCOME_COPY] = "Wählen Sie den Ordner, in dem Die Siedler II installiert ist "
+        "(mit der S2.EXE darin). Die Spieldateien werden in den Datenordner von "
+        "ReSettlered II kopiert, der Ordner wird danach nicht mehr gebraucht.",
     [T_IMPROVEMENTS] = "ReSettlered-II-Verbesserungen einschalten",
-    [T_IMPROVEMENTS_HINT] = "Karte mit Tasten bewegen, mit der mittleren oder rechten Maustaste "
-        "greifen, mit dem Mausrad zoomen, Discord-Status. Ohne Haken startet das Spiel wie das "
-        "Original; jede Verbesserung lässt sich dann im Spiel unter Optionen, "
-        "ReSettlered II einzeln einschalten.",
+    [T_IMPROVEMENTS_HINT] = "Karte mit Tasten bewegen, mit der mittleren oder rechten "
+        "Maustaste ziehen, mit dem Mausrad zoomen, das Spiel in Discord anzeigen. Ohne "
+        "Haken startet das Spiel wie das Original, und Sie können jede Verbesserung "
+        "später im Spiel unter Optionen, ReSettlered II einschalten.",
     [T_CHOOSE_FOLDER] = "Spielordner wählen…",
     [T_COPY_TITLE] = "Die Spieldateien werden kopiert",
     [T_COPY_FROM] = "aus %s",
     [T_COPY_AMOUNT] = "%d von %d MB",
     [T_DS_TITLE] = "Karten von Die Siedler DS",
-    [T_DS_TEXT] = "Die Siedler DS hat über hundert Karten für das freie Spiel, die es auf "
-        "dem PC nie gab. Mit einem Abbild Ihres Moduls (einer .nds-Datei) "
-        "übernimmt ReSettlered II sie, und die Kartenauswahl im Spiel bekommt "
-        "dafür den Knopf „Siedler DS“. Das geht auch später unter Karten.",
+    [T_DS_TEXT] = "Die Siedler DS hat über hundert Karten für das freie Spiel, die es "
+        "für den PC nie gab. Wählen Sie ein Abbild Ihres Moduls (eine .nds-Datei), um sie "
+        "zu übernehmen. Die Kartenauswahl im Spiel zeigt sie dann unter „Siedler DS“. Das "
+        "geht auch später unter Karten.",
     [T_DS_CHOOSE] = "Abbild wählen…",
     [T_SKIP] = "Überspringen",
     [T_TRANSLATE_TITLE] = "Das Spiel wird übersetzt",
-    [T_TRANSLATE_TEXT] = "ReSettlered II übersetzt S2.EXE in Code für diesen Rechner. Das dauert "
-        "ein paar Sekunden und geschieht wieder, wenn ReSettlered II oder das "
-        "Spiel sich ändert.",
+    [T_TRANSLATE_TEXT] = "S2.EXE wird in Code für dieses Gerät übersetzt. Das dauert "
+        "ein paar Sekunden und passiert erneut, wenn sich ReSettlered II oder das Spiel "
+        "ändert.",
     [T_PLAY] = "Spielen",
     [T_MAPS] = "Karten",
     [T_SETTINGS] = "Einstellungen",
@@ -52,8 +52,8 @@ const char *const launcher_de[T_COUNT] = {
     [T_MAPS_OPEN] = "Ordner „Eigene“ öffnen",
     [T_DS_DONE] = "%d Karten von Siedler DS übernommen.",
     [T_MAP_DONE] = "Karte übernommen als %s.",
-    [T_SETTINGS_TEXT] = "Gilt ab dem nächsten Spielstart. Alles Weitere stellt das Spiel selbst "
-        "unter Optionen ein.",
+    [T_SETTINGS_TEXT] = "Gilt ab dem nächsten Spielstart. Alle anderen Einstellungen "
+        "finden Sie im Spiel unter Optionen.",
     [T_SET_FULLSCREEN] = "Vollbild: %s",
     [T_SET_SCALING] = "Skalierung: %s",
     [T_SET_MUSIC] = "Musik: %s",
@@ -72,8 +72,8 @@ const char *const launcher_de[T_COUNT] = {
     [T_LOG_NORMAL] = "normal",
     [T_LOG_DEBUG] = "ausführlich",
     [T_LOG_TRACE] = "alles",
-    [T_TOOLS_TEXT] = "Für den Fall, dass etwas nicht läuft. Der Log hilft bei einer "
-        "Fehlermeldung auf GitHub.",
+    [T_TOOLS_TEXT] = "Hilfe, wenn etwas nicht funktioniert. Hängen Sie den Log an eine "
+        "Fehlermeldung auf GitHub an.",
     [T_CHANGE_FOLDER] = "Spielordner wechseln…",
     [T_RETRANSLATE] = "Neu übersetzen",
     [T_CHECK] = "Spielkopie prüfen",
@@ -95,19 +95,20 @@ const char *const launcher_de[T_COUNT] = {
     [T_GAME_FAILED] = "Das Spiel wurde mit einem Fehler beendet:",
     [T_GAME_CRASHED] = "Das Spiel wurde unerwartet beendet (Code %d).",
     [T_SEE_LOG] = "Einzelheiten stehen im Log.",
-    [T_UPDATE_AVAILABLE] = "ReSettlered II %s ist da.",
+    [T_UPDATE_AVAILABLE] = "ReSettlered II %s ist verfügbar.",
     [T_UPDATE_BUTTON] = "Aktualisieren",
     [T_UPDATE_TITLE] = "ReSettlered II wird aktualisiert",
-    [T_UPDATE_TEXT] = "Version %s wird geladen und installiert. Danach startet ReSettlered II "
-        "neu.",
+    [T_UPDATE_TEXT] = "Version %s wird heruntergeladen und installiert. Danach startet "
+        "ReSettlered II neu.",
     [T_UPDATE_FAILED] = "Das Update ist fehlgeschlagen.",
     [T_SET_UPDATES] = "Updates: %s",
     [T_UPD_STABLE] = "stabil",
     [T_UPD_NIGHTLY] = "Nightly",
     [T_CHECK_UPDATES] = "Nach Updates suchen",
     [T_UPDATE_NONE] = "ReSettlered II ist auf dem neuesten Stand.",
-    [T_UPDATE_CHECK_FAILED] = "GitHub war für die Suche nach Updates nicht erreichbar; "
-        "Einzelheiten stehen im Log.",
-    [T_UPDATE_SELF_BUILT] = "Dieses Programm ist selbst gebaut und aktualisiert sich nicht; "
-        "git pull holt die neue Version.",
+    [T_UPDATE_CHECK_FAILED] = "GitHub war nicht erreichbar, die Suche nach Updates ist "
+        "fehlgeschlagen. Einzelheiten stehen im Log.",
+    [T_UPDATE_SELF_BUILT] = "Diese Kopie ist selbst gebaut und aktualisiert sich nicht. "
+        "Die neue Version holen Sie mit git pull.",
+    [T_LANGUAGE_TITLE] = "Sprache",
 };

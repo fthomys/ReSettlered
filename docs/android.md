@@ -74,6 +74,11 @@ the next one goes on.
   finger still is a right click, dragging one finger scrolls the map
   (the right-drag of the game), and pinching zooms (the wheel).
 - **Back** is Escape, in the launcher and in the game.
+- **The launcher's layout** fills the screen: its design is 400 pixels
+  high and as wide as the screen (`ui_compact` in `runtime/ui.c`), with
+  buttons about 9 mm high, the main menu on stone left of the game's
+  picture and two columns of buttons on the pages below. Fullscreen,
+  updates and opening folders or the log are left out.
 - **Background.** When the app leaves the screen the game thread stops
   (`rt_pause`) and runs on when it comes back, so no time passes in the
   game meanwhile.
@@ -106,5 +111,8 @@ runs while the phone is locked: SDL waits for a surface.
 - The `.nds` and map dialogs: SDL answers with `content://` addresses,
   which the DS and map import have not been tried with
 - The copy in the cache stays after the import until Android clears it
-- The launcher's layout for small phone screens
+- The log on the phone is only readable with adb (`run-as`); the
+  launcher cannot share it yet
+- Larger windows and buttons in the game itself, and controls made for
+  touch
 - A release build with its own signing key

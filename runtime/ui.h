@@ -17,6 +17,8 @@
 
 #define UI_W 800
 #define UI_H 600
+/* the design's height on a phone (ui_compact), its width the screen's */
+#define UI_COMPACT_H 400
 /* a pixel of the game's 640x480 in design pixels */
 #define UI_GAME 1.25f
 
@@ -50,6 +52,10 @@ typedef enum {
 bool ui_open(const char *title);
 void ui_close(void);
 SDL_Window *ui_window(void);
+/* the phone's layout, and the design's size: UI_W x UI_H on a computer */
+bool ui_compact(void);
+float ui_width(void);
+float ui_height(void);
 
 /* every event goes here before the frame that reacts to it */
 void ui_event(const SDL_Event *e);
@@ -68,6 +74,8 @@ void ui_shot(const char *path);
 /* The picture behind the page: a picture of the game (w x h ARGB, copied),
  * or NULL for the dark stone the launcher has before the game is there. */
 void ui_backdrop(const uint32_t *argb, int w, int h);
+/* where the picture goes, in design pixels; the stone shows around it */
+void ui_backdrop_at(float x, float y, float w, float h);
 /* Darkens what is drawn so far, for a window above the page; buttons drawn
  * while ui_block is on do nothing and take no focus. */
 void ui_dim(void);

@@ -122,6 +122,7 @@ typedef enum {
     T_UPDATE_NONE,
     T_UPDATE_CHECK_FAILED,
     T_UPDATE_SELF_BUILT,
+    T_LANGUAGE_TITLE,
     T_COUNT
 } Text;
 

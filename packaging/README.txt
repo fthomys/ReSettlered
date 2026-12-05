@@ -1,9 +1,9 @@
 ReSettlered II @VERSION@
 =====================
 
-ReSettlered II plays The Settlers II Gold Edition 1.51 (German, English or the
-one from GOG) natively on this computer, without DOSBox. The game is not
-included: on the first start ReSettlered II asks for the folder your copy is
+With ReSettlered II you play The Settlers II Gold Edition 1.51 (German,
+English or GOG) as a native program, without DOSBox. The game is not
+included. On the first start ReSettlered II asks for the folder your copy is
 installed in, copies the game files into its data folder and translates
 S2.EXE there.
 
@@ -30,11 +30,11 @@ those of the libraries in it are in the folder "licenses".
 Deutsch
 -------
 
-ReSettlered II spielt Die Siedler II Gold Edition 1.51 (deutsch, englisch
-oder die Fassung von GOG) nativ auf diesem Rechner, ohne DOSBox. Das Spiel
-ist nicht dabei: Beim ersten Start fragt ReSettlered II nach dem Ordner, in
-dem Ihre Kopie installiert ist, kopiert die Spieldateien in seinen
-Datenordner und übersetzt dort S2.EXE.
+Mit ReSettlered II spielen Sie Die Siedler II Gold Edition 1.51 (deutsch,
+englisch oder GOG) als natives Programm, ohne DOSBox. Das Spiel ist nicht
+enthalten. Beim ersten Start fragt ReSettlered II nach dem Ordner, in dem
+Ihre Kopie installiert ist, kopiert die Spieldateien in seinen Datenordner
+und übersetzt dort S2.EXE.
 
 Starten
   Windows  ReSettlered2.exe oder der Eintrag im Startmenü. Das Programm ist
