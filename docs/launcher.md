@@ -110,7 +110,8 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
    recompiler byte for byte (44 files, 18 MB for the German 1.51) for
    all three versions, in 0.5 s instead of 3.9 s. The build uses it, and
    the Python version is gone; `tools/le.py` stays for `addrmap.py`.
-   `tools/pngtoc.py` (window icon) is the last Python the build runs.
+   The window icon comes from `tools/pngtoc.c`, so the build runs no
+   Python at all.
 4. **Launcher**: first-start wizard, main page, log file, error window,
    DS maps (`tools/dsmaps.py` in C).
 5. **Packages and CI**: `.app` zip, AppImage, Windows zip, built by

@@ -2,8 +2,8 @@
 
 ## Setup
 
-You need GNU make, a C compiler (GCC or Clang), SDL3, Python 3 (standard
-library only, for the window icon), and your own
+You need GNU make, a C compiler (GCC or Clang), SDL3, Python 3 for the
+developer tools and tests (standard library only), and your own
 copy of the game with `S2.EXE` (version 1.51, German or English; the sha256
 values are in `config/`). Put the game anywhere; the repository never holds
 game files. On Windows all of it comes from MSYS2 and the commands run in
@@ -59,7 +59,7 @@ from the `+` the version label shows when the working tree had changes.
 | Path | Contents |
 |---|---|
 | `recomp/` | The recompiler in C, which the build runs and the launcher will carry |
-| `tools/` | Developer tools in Python: `addrmap.py` (with `le.py`), `peek.py`, `dsmaps.py`, `logo.py`, and `pngtoc.py`, which the build runs |
+| `tools/` | Developer tools in Python: `addrmap.py` (with `le.py`), `peek.py`, `dsmaps.py`, `logo.py`; and `pngtoc.c`, which the build compiles and runs for the window icon |
 | `runtime/` | The native runtime (C) |
 | `config/` | One JSON file per supported executable |
 | `patches/s2/` | Fixes and features for `S2.EXE`, written against `runtime/mod.h`; `<version>/addr.h` has the addresses for each version |

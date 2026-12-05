@@ -55,8 +55,7 @@ for the German, English and GOG 1.51, so the Python recompiler, `make
 recomp-check` and the venv are gone; `tools/le.py` stays for
 `addrmap.py`.
 
-4. `tools/pngtoc.py` (window icon) is the last Python in the build: port
-   it to C.
+4. Done: `tools/pngtoc.c` replaces `pngtoc.py`; the build runs no Python.
 5. Step 4, the launcher:
    - First-start wizard: SDL3 folder dialog for the game files and the
      optional DS cartridge image, version by SHA-256, copy the files into

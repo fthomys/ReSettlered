@@ -51,7 +51,7 @@ main thread, which macOS requires.
 ## Windows with MSYS2
 
 1. Install MSYS2 (`winget install MSYS2.MSYS2`) and open the UCRT64 shell.
-2. `pacman -S make diffutils git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-sdl3 mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-python`
+2. `pacman -S make diffutils git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-sdl3 mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-python` (Python only for the developer tools, the DS maps and the Discord test)
 3. `make -j GAME=/c/Games/Siedler2` and run the checks from
    [development.md](development.md#before-committing).
 
@@ -74,7 +74,8 @@ Alt+Enter.
 ## macOS
 
 1. Install the Xcode command line tools (`xcode-select --install`) and
-   Homebrew, then `brew install sdl3 pkgconf python`.
+   Homebrew, then `brew install sdl3 pkgconf`. The Python 3 of the
+   command line tools runs the developer tools and the Discord test.
 2. `make -j GAME=~/Games/Siedler2`.
 
 Apple's make 3.81 builds it; the Makefile matches mod directories with

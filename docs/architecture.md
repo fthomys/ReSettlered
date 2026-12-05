@@ -33,14 +33,14 @@ tested with the code they produce; comments in `an.c` mark them.
 | `json.c`, `sha256.c`, `util.c` | Reads the configs, hashes the executable; memory, strings, hash maps and files. |
 
 The developer tools in `tools/` are Python 3 with the standard library
-unless noted; only `pngtoc.py` runs in the build.
+unless noted; only `pngtoc.c` is part of the build.
 
 | File | Job |
 |---|---|
 | `le.py` | The loader of `recomp/le.c` in Python, for `addrmap.py`; the two must relocate alike. |
 | `peek.py` | Prints bytes or strings of the relocated image at a guest address, for reading the game's tables. |
 | `logo.py` | Draws the logo and the window icons in `assets/` from the font in `third_party/unifrakturcook`. Needs Pillow; not part of the build. |
-| `pngtoc.py` | Turns `assets/icon-*.png` into `build/icon.c` for the window icon; run by the build. |
+| `pngtoc.c` | Turns `assets/icon-*.png` into `build/icon.c` for the window icon. C with its own inflate, so the build needs no Python; the runtime cannot decode PNGs with SDL itself, since `SDL_LoadPNG_IO` is new in SDL 3.4 and the program also runs on 3.2. |
 | `dsmaps.py` | Copies the free-game maps of Die Siedler DS from the player's cartridge image into the data folder, with DOS names and repaired headers. Not part of the build. |
 | `addrmap.py` | Finds the addresses of one build of the game in another (German and English 1.51, for example) by pairing their relocation records, and checks each result against the bytes. Not part of the build. |
 

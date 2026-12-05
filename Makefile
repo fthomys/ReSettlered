@@ -15,9 +15,6 @@ GEN ?= gen
 BUILD ?= build
 BIN := $(BUILD)/resettlered
 
-# Python runs tools/pngtoc.py for the window icon.
-PYTHON ?= python3
-
 CC ?= cc
 OPT ?= -O2
 CFLAGS ?= $(OPT) -g
@@ -106,6 +103,7 @@ SOUNDFONT_URL := https://github.com/mrbumpy409/GeneralUser-GS/raw/main/GeneralUs
 # The window icon: the pictures tools/logo.py drew, as C data in the program
 ICON_PNGS := $(wildcard assets/icon-*.png)
 ICON_OBJ := $(BUILD)/icon.o
+PNGTOC := $(BUILD)/pngtoc$(EXE)
 
 # Maps that come with ReSettlered go next to the program (patches/s2/maps.c)
 MAP_SRCS := $(wildcard maps/*.SWD)
@@ -181,9 +179,13 @@ $(VERSION_H): FORCE
 $(BUILD)/rt/version.o: $(VERSION_H)
 $(BUILD)/rt/version.o: CFLAGS += -I$(BUILD)
 
-$(BUILD)/icon.c: $(ICON_PNGS) tools/pngtoc.py
+# runs on the build machine, like the recompiler
+$(PNGTOC): tools/pngtoc.c
 	@mkdir -p $(BUILD)
-	$(PYTHON) tools/pngtoc.py $(ICON_PNGS) > $@
+	$(CC) $(CFLAGS) $(WARN) -o $@ $<
+
+$(BUILD)/icon.c: $(ICON_PNGS) $(PNGTOC)
+	$(PNGTOC) $(ICON_PNGS) > $@.tmp && mv $@.tmp $@
 
 $(ICON_OBJ): $(BUILD)/icon.c
 	$(CC) $(CFLAGS) $(WARN) -c -o $@ $<

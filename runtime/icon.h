@@ -1,5 +1,5 @@
 /* The window icon, in several sizes: assets/icon-*.png, which
- * tools/pngtoc.py turns into build/icon.c. The largest comes first. */
+ * tools/pngtoc.c turns into build/icon.c. The largest comes first. */
 #ifndef S2R_ICON_H
 #define S2R_ICON_H
 

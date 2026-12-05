@@ -48,9 +48,9 @@ and address table, see [Adding a game version](#adding-a-game-version).
 ## Build
 
 Requirements: GNU make (macOS's own 3.81 is enough), a C compiler (gcc or
-clang), SDL3 (the runtime library; headers are bundled in
-`third_party/`) and Python 3 with nothing but its standard library, which
-turns the icon pictures into C.
+clang) and SDL3 (the runtime library; headers are bundled in
+`third_party/`). Python 3 is needed only to add the maps of Die Siedler DS
+([below](#maps-from-die-siedler-ds)).
 
 ```
 make GAME=/path/to/settlers2
@@ -75,11 +75,12 @@ build/en/resettlered -g /path/to/english/settlers2
 ### Windows
 
 Build in the UCRT64 shell of [MSYS2](https://www.msys2.org/), which
-brings GNU make, gcc, SDL3 and Python:
+brings GNU make, gcc and SDL3 (add `mingw-w64-ucrt-x86_64-python` for the
+DS maps):
 
 ```
 pacman -S make diffutils git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-sdl3 \
-    mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-python
+    mingw-w64-ucrt-x86_64-pkgconf
 make -j GAME=/c/Games/Siedler2
 build/resettlered.exe -g /c/Games/Siedler2
 ```
@@ -98,7 +99,7 @@ With the Xcode command line tools (`xcode-select --install`) and
 [Homebrew](https://brew.sh/):
 
 ```
-brew install sdl3 pkgconf python
+brew install sdl3 pkgconf
 make -j GAME=~/Games/Siedler2
 build/resettlered -g ~/Games/Siedler2
 ```
