@@ -171,10 +171,12 @@ jobs:
           path: dist/ReSettlered2-${{ needs.version.outputs.version }}-windows-x86_64-setup.exe
           archive: false
           if-no-files-found: error
+      # packed like any artifact: one uploaded unpacked is a zip itself, and
+      # download-artifact would unpack the program folder out of it
       - uses: actions/upload-artifact@v7
         with:
+          name: ReSettlered2-${{ needs.version.outputs.version }}-windows-x86_64.zip
           path: dist/ReSettlered2-${{ needs.version.outputs.version }}-windows-x86_64.zip
-          archive: false
           if-no-files-found: error
 
   release:
@@ -201,7 +203,7 @@ jobs:
           { cat packaging/release-notes.md; echo
             echo "<!-- resettlered-build sha=${GITHUB_SHA::7} time=$(git log -1 --format=%ct) version=$VERSION -->"
           } > notes.md
-          gh release create "$VERSION" dist/* --title "ReSettlered II $VERSION" \
+          gh release create "$VERSION" dist/*.{AppImage,dmg,exe,zip} --title "ReSettlered II $VERSION" \
             --notes-file notes.md --generate-notes "${pre[@]}"
 
   # the launcher's nightly channel: one pre-release, replaced by every push
@@ -229,5 +231,5 @@ jobs:
             echo "<!-- resettlered-build sha=${GITHUB_SHA::7} time=$(git log -1 --format=%ct) version=$VERSION -->"
           } > notes.md
           gh release delete nightly --yes --cleanup-tag || true
-          gh release create nightly dist/* --prerelease --latest=false --target "$GITHUB_SHA" \
+          gh release create nightly dist/*.{AppImage,dmg,exe,zip} --prerelease --latest=false --target "$GITHUB_SHA" \
             --title "ReSettlered II nightly" --notes-file notes.md
