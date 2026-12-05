@@ -123,11 +123,16 @@ not readable by the app. For the picker, `adb push orig
 /sdcard/Download/S2GOLD` puts the game where it can be chosen. Nothing
 runs while the phone is locked: SDL waits for a surface.
 
+- **The `.nds` and map dialogs** answer with a `content://` address,
+  which `fopen` cannot open. The launcher's worker copies it with
+  `SDL_IOFromFile` (Android's ContentResolver) into `import/` in the data
+  folder, under the name at the end of the address, imports that copy
+  and deletes it. Tried in the emulator with the DS image: 106 maps and
+  the two music pieces.
+
 ## Open
 
 - The game on an arm64 phone
-- The `.nds` and map dialogs: SDL answers with `content://` addresses,
-  which the DS and map import have not been tried with
 - The copy in the cache stays after the import until Android clears it
 - The log on the phone is only readable with adb (`run-as`); the
   launcher cannot share it yet

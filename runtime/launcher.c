@@ -179,7 +179,9 @@ static void user_data_dirs(char *out, size_t n, char *save_name, size_t save_n)
     snprintf(save_name, save_n, "%s", save);
 }
 
-/* where the version keeps its saved games */
+#ifndef __ANDROID__
+/* where the version keeps its saved games; Android has no file manager
+ * for an app's own folders */
 static void saves_dir(char *out, size_t n)
 {
     char dir[1100], save[64];
@@ -187,6 +189,7 @@ static void saves_dir(char *out, size_t n)
     snprintf(out, n, "%s/%s", dir, save);
     SDL_CreateDirectory(out);
 }
+#endif
 
 /* The game writes the heap's blocks into HEAP.LOG when it runs out; the
  * player sends resettlered.log, so its lines go there too. A HEAP.LOG
@@ -267,6 +270,7 @@ static void set_backdrop(Picture *p)
     ui_backdrop(p && p->argb ? p->argb : NULL, p ? p->w : 0, p ? p->h : 0);
 }
 
+#ifndef __ANDROID__
 /* in the system's file manager or viewer */
 static void open_path(const char *path)
 {
@@ -293,6 +297,7 @@ static void open_path(const char *path)
     if (!SDL_OpenURL(url))
         WARN("cannot open %s: %s", url, SDL_GetError());
 }
+#endif
 
 /* ---- the way to play ---- */
 
@@ -337,25 +342,90 @@ static struct {
     Page back;                  /* the page after translating */
 } work;
 
+#ifdef __ANDROID__
+/* Android's file picker answers with a content:// URI, which fopen cannot
+ * open; SDL can, through the ContentResolver. The file is copied into the
+ * data folder under its own name, the last part of the URI (Download%2F
+ * X.SWD), since map_import makes the DOS name from it. */
+static const char *local_copy(const char *uri, char *out, size_t outsz, char *err, size_t errsz)
+{
+    if (strncmp(uri, "content://", 10))
+        return uri;
+    char name[256] = "";
+    const char *s = strrchr(uri, '/');
+    size_t n = 0;
+    for (s = s ? s + 1 : uri; *s && n + 1 < sizeof name; s++) {
+        int c = (unsigned char)*s;
+        if (c == '%' && s[1] && s[2]) {
+            char hex[3] = {s[1], s[2], 0};
+            c = (int)strtol(hex, NULL, 16);
+            s += 2;
+        }
+        name[n++] = (char)c;
+        if (c == '/' || c == ':')
+            n = 0;
+    }
+    name[n] = 0;
+    if (!*name)
+        snprintf(name, sizeof name, "import.bin");
+    snprintf(out, outsz, "%simport", data_dir);
+    SDL_CreateDirectory(out);
+    snprintf(out, outsz, "%simport/%s", data_dir, name);
+    SDL_IOStream *in = SDL_IOFromFile(uri, "rb");
+    SDL_IOStream *to = in ? SDL_IOFromFile(out, "wb") : NULL;
+    bool ok = in && to;
+    char buf[65536];
+    size_t got;
+    while (ok && (got = SDL_ReadIO(in, buf, sizeof buf)) > 0)
+        ok = SDL_WriteIO(to, buf, got) == got;
+    if (in)
+        SDL_CloseIO(in);
+    if (to && !SDL_CloseIO(to))
+        ok = false;
+    if (!ok) {
+        snprintf(err, errsz, "cannot read %s: %s", uri, SDL_GetError());
+        SDL_RemovePath(out);
+        return NULL;
+    }
+    return out;
+}
+#endif
+
 static int SDLCALL worker(void *data)
 {
     (void)data;
     char worlds[1300];
+    const char *arg = work.arg;
+#ifdef __ANDROID__
+    char copy[1400];
+    if (work.job == JOB_DS || work.job == JOB_MAP) {
+        arg = local_copy(work.arg, copy, sizeof copy, work.err, sizeof work.err);
+        if (!arg) {
+            work.result = work.job == JOB_DS ? LAUNCH_NOT_DS : LAUNCH_NOT_MAP;
+            SDL_SetAtomicInt(&work.finished, 1);
+            return 0;
+        }
+    }
+#endif
     switch (work.job) {
     case JOB_INSTALL:
         work.result = module_install(work.arg, &work.progress, work.err, sizeof work.err);
         break;
     case JOB_DS:
-        work.result = dsmaps_import(work.arg, ds_path, work.err, sizeof work.err);
+        work.result = dsmaps_import(arg, ds_path, work.err, sizeof work.err);
         break;
     case JOB_MAP:
         worlds_dir(worlds, sizeof worlds);
-        work.result = map_import(work.arg, worlds, work.name, sizeof work.name, work.err, sizeof work.err);
+        work.result = map_import(arg, worlds, work.name, sizeof work.name, work.err, sizeof work.err);
         break;
     case JOB_TRANSLATE:
         work.result = module_translate(game_path, gen_path, work.err, sizeof work.err) ? 0 : -1;
         break;
     }
+#ifdef __ANDROID__
+    if (arg != work.arg)
+        SDL_RemovePath(arg);
+#endif
     SDL_SetAtomicInt(&work.finished, 1);
     return 0;
 }
@@ -1040,9 +1110,10 @@ static void page_main(bool *quit)
     }
     if ((ui_button(COL_X, COL_QUIT, COL_W, COL_H, tr(T_QUIT), BUTTON_RED) || ui_key(SDLK_ESCAPE)) && !b)
         *quit = true;
-    /* on a phone the news goes over the picture, below its title */
+    /* on a phone the news goes over the picture, below its title, which
+     * reaches down to about 95 design pixels */
     float sx = L.phone ? L.panel + 24 : COL_X;
-    float sy = L.phone ? COL_Y : COL_Y + 4 * COL_STEP + 16;
+    float sy = L.phone ? 112 : COL_Y + 4 * COL_STEP + 16;
     float sw = L.phone ? L.w - L.panel - 48 : 330;
     if (update_state() == UPD_AVAILABLE) {
         char line[200];

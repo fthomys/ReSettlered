@@ -126,8 +126,9 @@ Still open:
 
 0. The music of Die Siedler DS (`--music ds`, runtime/dsmusic.c) follows
    menu and game, the game's music switch and its volume (measured on
-   Windows). Not tried on the phone yet, nor the .nds import through the
-   Android picker (the owner has the image in Download/S2GOLD).
+   Windows). The .nds import through the Android picker works in the
+   emulator (content:// copied first); not tried on the phone yet (the
+   owner has the image in Download/S2GOLD).
 1. Whatever the checks above turn up. Android (docs/android.md, "Open"):
    the launcher has its phone layout and the game Speed and Pause
    buttons in the top right corner (the owner dropped the side bar: the
