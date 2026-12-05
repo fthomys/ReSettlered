@@ -56,7 +56,7 @@ builds instead, or not look at all.
 | Discord status ("Rich Presence"): menu or game, kind of game, map, time | works; on by default, can be switched off on the ReSettlered II page |
 | Window and task bar icon | works; the R of the ReSettlered II logo |
 | Maps from Die Siedler DS | works; `--ds-maps` takes them from your own cartridge image, the chooser lists them under "Siedler DS" |
-| Music from Die Siedler DS | works, without following the game's music volume; `--ds-maps` takes it along, the music setting "Siedler DS" plays it |
+| Music from Die Siedler DS | works; `--ds-maps` takes it along, the music setting "Siedler DS" plays it with the game's music switch and volume |
 | Launcher window (`make tcc`): first start with your game folder and DS image, copies the game in, translates `S2.EXE` itself, starts the game | works on Linux, Windows and Android; on macOS not tried yet |
 | Launcher updates from GitHub (stable or nightly) | built; tried on Windows against a stand-in, not yet with a real release |
 | Packages: Windows installer and zip, macOS DMG, Linux AppImage, Android APK, built by GitHub Actions | built for every push to `main` and every tag `v*`; the AppImage passes the launcher test, the DMG is not tried yet |
@@ -276,8 +276,8 @@ data folder.
 The DS version has two pieces of its own, recorded: one for the menus
 (1:46) and one for the game (2:19). With `ds` the first plays in the menus
 and the second in a game, each in a loop. The game's own music keeps
-running unheard, so switching the music off in the game still fades the
-DS piece out; the game's music volume does not change it yet.
+running unheard, so its music switch and "Midi Lautstärke" in the options
+window work on the DS piece as they would on the game's music.
 
 ### Modern resolutions and scaling
 

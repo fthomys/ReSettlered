@@ -440,6 +440,17 @@ pieces, `menu.wav` (1:46) and `game.wav` (2:19), RIFF WAV with plain PCM,
 11025 Hz, mono, 16 bit. `data/sounddat/SOUND.LST` holds the sound effects;
 there are no songs in XMIDI.
 
+## Music volume
+
+"Midi Lautstärke" in the in-game options window is AIL's sequence volume:
+every channel's volume (controller 7) goes out again as the song's value
+times the volume / 127, for all channels at once. One click of the arrow
+is 8 steps (127, 119, 111, ...). Each of the 14 songs (SNG_0001 to
+SNG_0014) has a channel at 127, so the loudest channel of such a burst is
+the volume itself; songs that fade a channel of their own send one
+controller at a time. runtime/music.c reads the volume this way for the DS
+music.
+
 ## The English build
 
 `S2.EXE` English (UK) 1.51, sha256 `38ad44d1...`, is built from the same

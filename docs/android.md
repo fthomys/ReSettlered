@@ -90,7 +90,7 @@ the next one goes on.
   another phone or with the old touch bar leaves no bars. The width is
   rounded down to 8 pixels; the few pixels left over are a stretch of
   the picture, not a border. The game's own three sizes are 4:3 and
-  leave black sides; only the 640x480 menus get blurred ones.
+  leave stone at the sides; only the 640x480 menus get blurred ones.
 - **Back** is Escape, in the launcher and in the game.
 - **The launcher's layout** fills the screen: its design is 400 pixels
   high and as wide as the screen (`ui_compact` in `runtime/ui.c`), with

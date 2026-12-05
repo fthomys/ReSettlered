@@ -11,7 +11,8 @@
  * The game's own sequencer keeps running and sends its MIDI here instead
  * of to a synthesizer (music.c), so its music switch still works: while
  * notes arrive the DS piece plays, and when they stop for a while, because
- * the player turned the music off in the game, it fades out. */
+ * the player turned the music off in the game, it fades out. Its volume
+ * is the game's music volume, which music.c reads from the MIDI. */
 #include <SDL3/SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -44,6 +45,7 @@ static Wav *wav;                    /* --wav: what is played, for tests */
 /* read by the audio thread, written by the game's thread */
 static SDL_AtomicInt want;          /* the scene's piece, or -1 */
 static SDL_AtomicInt last_note_ms;  /* host time of the last note-on */
+static SDL_AtomicInt volume;        /* the game's, 0-127 as MIDI controller 7 */
 
 /* owned by the audio thread */
 static int playing = -1;
@@ -128,6 +130,10 @@ static void SDLCALL render(void *user, SDL_AudioStream *s, int need, int total)
     int quiet_ms = (int)(host_time_us() / 1000) - SDL_GetAtomicInt(&last_note_ms);
     bool sounding = quiet_ms >= 0 && quiet_ms < SILENT_US / 1000;
     float step = 1.f / (FADE_S * pieces[PIECE_MENU].rate);
+    /* General MIDI makes controller 7 a square law, so the DS piece gets
+     * as loud as the game's music would */
+    float v = SDL_GetAtomicInt(&volume) / 127.f;
+    v *= v;
     int16_t buf[1024];
     while (need > 0) {
         int frames = need / 2;
@@ -150,7 +156,7 @@ static void SDLCALL render(void *user, SDL_AudioStream *s, int need, int total)
             int16_t x = 0;
             if (playing >= 0 && pieces[playing].pcm) {
                 const Piece *p = &pieces[playing];
-                x = (int16_t)(p->pcm[pos] * gain);
+                x = (int16_t)(p->pcm[pos] * gain * v);
                 if (++pos >= p->frames)
                     pos = 0;
             }
@@ -170,6 +176,7 @@ bool dsmusic_open(void)
     opened = true;
     SDL_SetAtomicInt(&want, -1);
     SDL_SetAtomicInt(&last_note_ms, -SILENT_US);
+    SDL_SetAtomicInt(&volume, 127);
     if (!load(PIECE_MENU) || !load(PIECE_GAME)) {
         WARN("the music of Die Siedler DS is not in the data folder; import the "
              "cartridge image again in the launcher (Maps)");
@@ -201,6 +208,13 @@ void dsmusic_scene(int scene)
         DEBUG("DS music: scene %d", scene);
     last = scene;
     SDL_SetAtomicInt(&want, scene == DSMUSIC_MENUS ? PIECE_MENU : scene == DSMUSIC_GAME ? PIECE_GAME : -1);
+}
+
+void dsmusic_volume(int cc7)
+{
+    if (SDL_GetAtomicInt(&volume) != cc7)
+        DEBUG("DS music: volume %d", cc7);
+    SDL_SetAtomicInt(&volume, cc7);
 }
 
 void dsmusic_note(void)

@@ -241,6 +241,7 @@ bool dsmusic_open(void);
 void dsmusic_close(void);
 void dsmusic_scene(int scene);
 void dsmusic_note(void);
+void dsmusic_volume(int cc7);
 bool opl_port_in(uint16_t port, uint8_t *v);
 bool opl_port_out(uint16_t port, uint8_t v);
 

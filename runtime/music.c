@@ -18,6 +18,7 @@
 #include "../third_party/tsf/tsf.h"
 #pragma GCC diagnostic pop
 
+#include "host.h"
 #include "rt.h"
 #include "wav.h"
 
@@ -195,11 +196,41 @@ void music_shutdown(void)
     SDL_UnlockAudioStream(stream);
 }
 
+/* The game's music volume, for the DS pieces. AIL scales every channel's
+ * volume (controller 7) by it: a song's channel at 127 arrives as the
+ * volume itself, and every one of the 14 songs has such a channel. The
+ * slider and the start of a song send all channels at once, while a song
+ * fading one of its own channels sends one; so only a burst over several
+ * channels counts, and its loudest value is the volume. */
+#define BURST_US 2000
+#define BURST_CHANNELS 3
+
+static void ds_volume(int ch, int value)
+{
+    static uint64_t last;
+    static uint16_t seen;
+    static int count, loudest;
+    uint64_t now = host_time_us();
+    if (now - last > BURST_US || (seen & 1u << ch)) {
+        seen = 0;
+        count = loudest = 0;
+    }
+    last = now;
+    seen |= (uint16_t)(1u << ch);
+    count++;
+    if (value > loudest)
+        loudest = value;
+    if (count >= BURST_CHANNELS)
+        dsmusic_volume(loudest);
+}
+
 void music_message(const uint8_t *msg, int len)
 {
     if (opt_music == MUSIC_DS) {
         if (len == 3 && (msg[0] & 0xF0) == 0x90 && msg[2])
             dsmusic_note();
+        if (len == 3 && (msg[0] & 0xF0) == 0xB0 && msg[1] == 7)
+            ds_volume(msg[0] & 0x0F, msg[2]);
         return;
     }
     if (!synth || len < 2)

@@ -124,12 +124,10 @@ Still open:
 
 ## Next, in this order
 
-0. The music of Die Siedler DS (`--music ds`, runtime/dsmusic.c) plays
-   and follows menu and game, but not the game's music volume. The owner
-   finds that not good enough: it has to behave like the game's own
-   music. Find how the game applies its music volume (AIL sequence volume,
-   so CC7 per channel, or a variable) and follow it. Not tried on the
-   phone yet, nor the .nds import through the Android picker.
+0. The music of Die Siedler DS (`--music ds`, runtime/dsmusic.c) follows
+   menu and game, the game's music switch and its volume (measured on
+   Windows). Not tried on the phone yet, nor the .nds import through the
+   Android picker (the owner has the image in Download/S2GOLD).
 1. Whatever the checks above turn up. Android (docs/android.md, "Open"):
    the launcher has its phone layout and the game Speed and Pause
    buttons in the top right corner (the owner dropped the side bar: the
