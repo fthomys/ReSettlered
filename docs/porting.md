@@ -62,10 +62,10 @@ needs no Capstone package.
 
 MSYS2's `pkg-config --libs sdl3` adds `-mwindows`, so the program is a
 GUI program: no console window opens. Started from an MSYS2 shell it
-still logs there, because the shell hands it a pipe; started from
-Explorer or a shortcut the log goes nowhere, and a fatal error vanishes
-without a message. Writing the log to a file in the data folder (or
-showing fatal errors with `SDL_ShowSimpleMessageBox`) would fix that.
+still logs there, because the shell hands it a pipe. Started from
+Explorer or a shortcut it has no console, so the log also goes to
+`resettlered.log` in the data folder, and a fatal error opens a message
+box that names the log.
 
 Not tried on Windows yet: the English and GOG builds, `tools/dsmaps.py`
 with a cartridge image, a General MIDI SoundFont, and fullscreen with

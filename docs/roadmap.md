@@ -103,8 +103,9 @@ What is open, roughly in the order the owner asked for it.
   test scripts, sound, a custom resolution, a window and Discord. The
   English and GOG builds are not tried on Windows yet. It is a GUI
   program (SDL3's pkg-config adds `-mwindows`), so started from a
-  shortcut its log and fatal errors are lost. Next: the log in a file,
-  fatal errors in a message box.
+  shortcut it has no console; the log goes to `resettlered.log` in the
+  data folder and fatal errors open a message box (not tried on
+  Windows yet).
 - **macOS build**: done, native ARM64 with Homebrew's SDL3 and the system
   clang. Tested on an M4 with macOS 27 and the German 1.51: the test
   scripts, sound, Discord through the stand-in, played in a window on a Retina

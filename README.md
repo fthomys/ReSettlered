@@ -150,6 +150,8 @@ in the player's data folder: `~/.local/share/ReSettlered/` on Linux,
 | `s2_v151_en/`, `s2_v151_gog/` | the same for the English and GOG builds |
 | `s2_v151/REMAP.DAT`, `HEAP.LOG`, `SYSTEM.LOG` | a colour table the game rebuilds at every start, and its error logs |
 | `dsmaps/` | maps taken from Die Siedler DS (see below) |
+| `resettlered.log` | what happened at the last start, for bug reports; the start before is in `resettlered-previous.log` |
+| `gen/` | the launcher build's translation of `S2.EXE` (`resettlered-tcc`) |
 
 On the first start of a version its `SAVE` folder is filled from the game
 directory's (for GOG from `__support/save/SAVE`), so saved games and

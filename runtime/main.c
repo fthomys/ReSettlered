@@ -7,6 +7,8 @@
 #include <strings.h>
 #include <unistd.h>
 
+#include <SDL3/SDL_messagebox.h>
+
 #include "host.h"
 #include "module.h"
 #include "rt.h"
@@ -27,44 +29,112 @@ double opt_quit_after;
 static int guest_argc;
 static char **guest_argv;
 
+/* The log goes to stderr and, once the data folder is known, to
+ * resettlered.log in it, with at least the info lines: started from a
+ * desktop icon, and on Windows always, there is no terminal, and a player
+ * reporting a problem can send the file. */
+static FILE *log_file;
+static char log_path[1100];
+
+static void log_open(void)
+{
+    const char *dir = user_dir();
+    if (!dir)
+        return;
+    char prev[1100];
+    snprintf(log_path, sizeof log_path, "%sresettlered.log", dir);
+    snprintf(prev, sizeof prev, "%sresettlered-previous.log", dir);
+    /* the last start's log stays, in case that one went wrong */
+    remove(prev);
+    rename(log_path, prev);
+    log_file = fopen(log_path, "w");
+    if (!log_file) {
+        WARN("cannot write %s", log_path);
+        return;
+    }
+    INFO("ReSettlered %s, %s %s, game directory %s", rt_revision, rt_platform, rt_arch, game_dir);
+}
+
+static void log_line(FILE *f, const char *tag, const char *msg)
+{
+    /* one call per line, so lines from different threads do not mix */
+    fprintf(f, "[%s] %s\n", tag, msg);
+    if (f == log_file)
+        fflush(f);
+}
+
 void rt_log(int level, const char *fmt, ...)
 {
-    if (level > log_level)
+    bool to_err = level <= log_level;
+    bool to_file = log_file && (level <= LOG_INFO || level <= log_level);
+    if (!to_err && !to_file)
         return;
     static const char *tag[] = {"error", "warn", "info", "debug", "trace"};
+    char msg[2048];
     va_list ap;
     va_start(ap, fmt);
-    fprintf(stderr, "[%s] ", tag[level]);
-    vfprintf(stderr, fmt, ap);
-    fputc('\n', stderr);
+    vsnprintf(msg, sizeof msg, fmt, ap);
     va_end(ap);
+    if (to_err)
+        log_line(stderr, tag[level], msg);
+    if (to_file)
+        log_line(log_file, tag[level], msg);
 }
 
 static volatile bool guest_started;
 
 /* The shadow stack holds the return address of every active guest call,
  * which makes it an exact backtrace. */
-static void backtrace_guest(void)
+static void backtrace_guest(FILE *f)
 {
-    fprintf(stderr, "        guest call stack (innermost first):");
+    fprintf(f, "        guest call stack (innermost first):");
     unsigned n = 0;
     for (uint32_t i = rt_shadow_top; i-- > 0 && n < 24; n++)
-        fprintf(stderr, " %08x", rt_shadow[i]);
-    fputc('\n', stderr);
+        fprintf(f, " %08x", rt_shadow[i]);
+    fputc('\n', f);
 }
 
+static void guest_state(FILE *f)
+{
+    fprintf(f, "        eax=%08x ebx=%08x ecx=%08x edx=%08x esi=%08x edi=%08x ebp=%08x esp=%08x\n",
+            EAX, EBX, ECX, EDX, ESI, EDI, EBP, ESP);
+    backtrace_guest(f);
+}
+
+/* Started without a terminal, the player would see the program vanish, so
+ * a window says what went wrong and where the log is. The message stays in
+ * English like the log: it is meant for a bug report as much as for the
+ * player. */
 void fatal(const char *fmt, ...)
 {
+    static volatile int entered;
+    if (__sync_lock_test_and_set(&entered, 1)) {
+        /* another thread is already reporting; let it finish */
+        for (;;)
+            host_sleep_us(1000000);
+    }
+    char msg[2048];
     va_list ap;
     va_start(ap, fmt);
-    fprintf(stderr, "[fatal] ");
-    vfprintf(stderr, fmt, ap);
-    fputc('\n', stderr);
+    vsnprintf(msg, sizeof msg, fmt, ap);
     va_end(ap);
+    log_line(stderr, "fatal", msg);
+    if (log_file)
+        log_line(log_file, "fatal", msg);
     if (guest_started) {
-        fprintf(stderr, "        eax=%08x ebx=%08x ecx=%08x edx=%08x esi=%08x edi=%08x ebp=%08x esp=%08x\n",
-                EAX, EBX, ECX, EDX, ESI, EDI, EBP, ESP);
-        backtrace_guest();
+        guest_state(stderr);
+        if (log_file) {
+            guest_state(log_file);
+            fflush(log_file);
+        }
+    }
+    if (!opt_headless) {
+        char text[3300];
+        if (log_file)
+            snprintf(text, sizeof text, "%s\n\nThe log is in %s", msg, log_path);
+        else
+            snprintf(text, sizeof text, "%s", msg);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "ReSettlered", text, NULL);
     }
     _exit(1);
 }
@@ -76,7 +146,7 @@ void rt_exit(int code)
     INFO("game exited with code %d", code);
     sound_shutdown();
     if (log_level >= LOG_DEBUG)
-        backtrace_guest();
+        backtrace_guest(stderr);
     fflush(stdout);
     _exit(code);
 }
@@ -263,6 +333,7 @@ int main(int argc, char **argv)
     guest_argv = args;
     if (getenv("S2R_LOG"))
         log_level = atoi(getenv("S2R_LOG"));
+    log_open();
 
     game = module_load(opt_gen_dir);
     check_game_exe();

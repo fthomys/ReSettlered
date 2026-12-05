@@ -99,7 +99,7 @@ Add to it whenever you find something.
 
 | Option | Use |
 |---|---|
-| `-v`, `-v -v`, `-v -v -v` | info, debug, trace logging; `S2R_LOG=N` does the same |
+| `-v`, `-v -v`, `-v -v -v` | info, debug, trace logging on stderr; `S2R_LOG=N` does the same. `resettlered.log` in the data folder always gets the info lines, more with `-v -v`; the start before stays in `resettlered-previous.log`. A fatal error also opens a message box, except headless |
 | `--headless` | no window; with `--shots DIR` and `--script FILE` for tests |
 | `--shots DIR` | where screenshots go (PrintScreen, script `shot`, `--shot-ms`) |
 | `--shot-ms N` | headless: a screenshot every N ms |

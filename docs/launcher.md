@@ -114,6 +114,11 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
    Python at all.
 4. **Launcher** (in progress): first-start wizard, main page, log file,
    error window, DS maps (`tools/dsmaps.py` in C).
+   - Done: the log goes to `resettlered.log` in the data folder too
+     (with at least the info lines, the start before in
+     `resettlered-previous.log`), and a fatal error opens a message box
+     with the message and the log's path, except headless. Both
+     programs have it; it matters most for the Windows GUI program.
    - Done: `build/resettlered-tcc -g DIR` translates the `S2.EXE` in
      `DIR` itself, into `gen/` in the data folder, and compiles that. The
      recompiler is linked into the program, which starts itself again as

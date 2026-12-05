@@ -63,7 +63,9 @@ recomp-check` and the venv are gone; `tools/le.py` stays for
    - Done: recompiler and TinyCC in the same program. The translation
      runs in a child process of the program (`--translate`), see
      `docs/launcher.md` step 4 for why.
-   - Log file and an error window.
+   - Done: log file (`resettlered.log` in the data folder) and an error
+     window for fatal errors. The window was not looked at yet: run a
+     windowed build against a folder with a wrong `S2.EXE` to see it.
    - DS maps: `tools/dsmaps.py` in C.
    - Main page: play, settings, DS maps, change folder, log.
    - Configs, headers and patches embedded in the program.
