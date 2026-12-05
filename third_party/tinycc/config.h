@@ -1,7 +1,8 @@
 /* ReSettlered: libtcc for the system it runs on, compiling into memory
  * only (runtime/module_tcc.c). Replaces the file TinyCC's configure
  * writes. Sources: TinyCC mob 79ba990875c3 (2026-11-27), trimmed to the
- * x86-64 and ARM64 targets; include/ holds TinyCC's own headers. */
+ * x86-64 and ARM64 targets; include/ holds TinyCC's own headers, lib/ its
+ * helper functions, chkstk.S from its win32/lib for Windows. */
 #define TCC_VERSION "0.9.28rc"
 
 #if defined(__aarch64__)

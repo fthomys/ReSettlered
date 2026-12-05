@@ -128,8 +128,15 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
    - Constructors (patch and mod registration) run through a small
      function compiled with the module; TinyCC names its constructor
      table with one underscore less on macOS.
-   - Not yet tried: Windows. There `tcc_add_symbol` goes through PE
-     imports and the constructor table may differ.
+   - Windows: TinyCC links the game code like a program that takes the
+     runtime's functions and variables from a DLL (`tccpe.c`). Functions
+     get a jump through the import table by themselves; variables have
+     to be declared `__declspec(dllimport)`, which `RT_DATA` in
+     `runtime/cpu.h` does for TinyCC on Windows only. TinyCC also calls
+     its own `__chkstk` for stack frames of 4 KiB and more, so
+     `lib/chkstk.S` from its `win32/lib` comes along. The first try on
+     Windows failed for want of both (13 variables, starting with
+     `cpu`); whether the game plays now is not tried yet.
 3. **Recompiler in C** (done): `recomp/`, 4,400 lines with Capstone
    5.0.7 in `third_party/capstone`, wrote the same `gen/` as the Python
    recompiler byte for byte (44 files, 18 MB for the German 1.51) for
@@ -235,9 +242,11 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      (`packaging/windows/installer.iss`) that installs for the current
      user, adds a Start menu entry and leaves the data folder when it
      uninstalls. The program has the logo as its icon
-     (`packaging/windows/resettlered.rc`). The TinyCC program has not run
-     on Windows yet: TinyCC's PE target and the constructor table there
-     are untried.
+     (`packaging/windows/resettlered.rc`). Installing and the launcher
+     work on Windows 11; linking the game code did not (see step 2). The
+     runner's git checked out with CRLF, which MSYS2's git took for
+     changes, so the program carried a `+` in its revision and
+     translated at every start; the CI turns `core.autocrlf` off.
    - Every package carries the licenses of ReSettlered and of what is
      built into it (`licenses/`) and a short README for players
      (`packaging/README.txt`). `make dist` makes the package of the

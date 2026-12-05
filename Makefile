@@ -78,7 +78,7 @@ TCC_OBJS := $(filter-out $(BUILD)/rt/module_static.o,$(RT_OBJS)) $(LAUNCHER_SRCS
 TCC_DIR := $(BUILD)/tcc
 TCC_STAMP := $(TCC_DIR)/.stamp
 TCC_FILES := $(wildcard third_party/tinycc/include/*.h runtime/tcclibc/*.h runtime/*.h \
-    third_party/tinycc/lib/*.c config/*.json) $(shell find patches -name '*.[ch]')
+    third_party/tinycc/lib/*.c third_party/tinycc/lib/*.S config/*.json) $(shell find patches -name '*.[ch]')
 # Nuked OPL3 (LGPL 2.1), the FM synthesizer
 OPL_OBJ := $(BUILD)/third_party/opl3.o
 
@@ -185,7 +185,7 @@ $(TCC_STAMP): $(TCC_FILES)
 	cp config/*.json $(TCC_DIR)/config/
 	cp third_party/tinycc/include/*.h runtime/tcclibc/*.h $(TCC_DIR)/include/
 	cp runtime/*.h $(TCC_DIR)/runtime/
-	cp third_party/tinycc/lib/*.c $(TCC_DIR)/lib/
+	cp third_party/tinycc/lib/*.c third_party/tinycc/lib/*.S $(TCC_DIR)/lib/
 	cp -R patches $(TCC_DIR)/
 	touch $@
 

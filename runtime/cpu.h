@@ -10,6 +10,17 @@
 #include <stdint.h>
 #include <string.h>
 
+/* The runtime's variables the game code uses. On Windows TinyCC links the
+ * game code like a program that takes them from a DLL (tccpe.c), and such
+ * variables have to be declared as imports there; it then reads them
+ * through a table, as it does through the GOT on Linux and macOS. Empty for
+ * the runtime itself and for the build with make. */
+#if defined(__TINYC__) && defined(_WIN32)
+#define RT_DATA __declspec(dllimport)
+#else
+#define RT_DATA
+#endif
+
 #define MEMBASE 0x100000000000ULL
 #define MEM ((uint8_t *)MEMBASE)
 
@@ -44,7 +55,7 @@ typedef struct CPU {
     uint16_t fcw, fsw, ftw;
 } CPU;
 
-extern CPU cpu;
+extern RT_DATA CPU cpu;
 
 #define EAX cpu.r[0].d
 #define ECX cpu.r[1].d
@@ -117,7 +128,7 @@ void rt_out16(uint16_t port, uint16_t v);
 void rt_out32(uint16_t port, uint32_t v);
 uint32_t rt_special(uint32_t site, const char *what, uint32_t arg);
 
-extern volatile int rt_irq_pending;
+extern RT_DATA volatile int rt_irq_pending;
 void rt_service_irq(void);
 #define IRQ_CHECK() do { if (__builtin_expect(rt_irq_pending, 0)) rt_service_irq(); } while (0)
 
@@ -127,8 +138,8 @@ void rt_service_irq(void);
  * rt_ret_mismatch() either runs the code at that address as a
  * continuation or tells the caller to return so an outer frame can take
  * over. */
-extern uint32_t rt_shadow[];
-extern uint32_t rt_shadow_top;
+extern RT_DATA uint32_t rt_shadow[];
+extern RT_DATA uint32_t rt_shadow_top;
 #define SHADOW_MAX (1u << 20)
 int rt_ret_mismatch(uint32_t expected, uint32_t site);
 static inline void SHADOW_PUSH(uint32_t r) {

@@ -275,6 +275,13 @@ const GameModule *module_load(const char *gen_dir)
     snprintf(path, sizeof path, "%s/lib/libtcc1.c", base);
     add_file(s, path);
 #endif
+#ifdef _WIN32
+    /* On Windows TinyCC calls __chkstk to set up stack frames of 4 KiB and
+     * more, page by page; its own version builds the frame as well, so the
+     * C library's would not do */
+    snprintf(path, sizeof path, "%s/lib/chkstk.S", base);
+    add_file(s, path);
+#endif
     /* TinyCC's linker names the constructor table as in its runmain.c:
      * with one underscore less where C names get a leading one (macOS) */
     if (tcc_compile_string(s,

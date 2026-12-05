@@ -128,6 +128,12 @@ jobs:
       run:
         shell: msys2 {0}
     steps:
+      # The runner's git checks out with CRLF and MSYS2's git then sees every
+      # file as changed: the program's revision got a "+" and translated
+      # S2.EXE again at every start.
+      - name: Line endings
+        shell: pwsh
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@v7
       - uses: msys2/setup-msys2@v2
         with:

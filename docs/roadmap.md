@@ -99,6 +99,10 @@ What is open, roughly in the order the owner asked for it.
   cartridge, translates `S2.EXE` with a built-in recompiler and TinyCC
   and starts the game; no make, Python or MSYS2 for players. In
   progress, plan and state in [launcher.md](launcher.md).
+- **Updates** (planned, after the launcher's stages): the launcher looks
+  for a newer version on GitHub and offers it, with a channel to choose:
+  the releases, or the nightly builds of `main`. How it updates on each
+  system (installer, DMG, AppImage) is still to be worked out.
 - **Windows build**: done, with MSYS2 UCRT64 (gcc and SDL3 from
   pacman). Tested on Windows 11 with the German 1.51: the
   test scripts, sound, a custom resolution, a window and Discord. The

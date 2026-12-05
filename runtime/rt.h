@@ -72,7 +72,7 @@ static inline void set_ah(Regs *r, uint8_t v) { r->eax = (r->eax & 0xFFFF00FFu) 
 uint32_t regs_lin(const Regs *r, uint16_t seg, uint32_t off);
 
 /* logging */
-extern int log_level;
+extern RT_DATA int log_level;
 void rt_log(int level, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
 #define LOG_ERR 0
 #define LOG_WARN 1
@@ -92,7 +92,7 @@ void settings_set(const char *key, int value);
 extern int opt_fullscreen;          /* -1 remembered choice, 0 window, 1 fullscreen */
 
 /* version.c: git revision of the build ("+" if it had changes), OS, CPU */
-extern const char rt_revision[], rt_platform[], rt_arch[];
+extern RT_DATA const char rt_revision[], rt_platform[], rt_arch[];
 
 /* mod.c: checks the mods' replacements and runs their init hooks */
 void mods_start(void);
@@ -193,9 +193,9 @@ void video_port_out(uint16_t port, uint8_t v);
 void video_frame_tick(void);
 void video_vbe_window_fn(void);
 int video_width(void);
-extern uint32_t video_custom_w, video_custom_h;
-extern bool opt_res;                /* --res given: start in that size */
-extern int desktop_w, desktop_h;    /* 0 when unknown (headless) */
+extern RT_DATA uint32_t video_custom_w, video_custom_h;
+extern RT_DATA bool opt_res;                /* --res given: start in that size */
+extern RT_DATA int desktop_w, desktop_h;    /* 0 when unknown (headless) */
 int video_height(void);
 
 /* input.c */
@@ -260,7 +260,7 @@ int input_mouse_buttons(void);
 void input_push_wheel(int steps);
 int input_take_wheel(void);
 /* Percentage applied to right-drag map scrolling, for zoom */
-extern int input_drag_percent;
+extern RT_DATA int input_drag_percent;
 extern int opt_scroll_speed;   /* 0 if unknown for this version */
 
 #endif
