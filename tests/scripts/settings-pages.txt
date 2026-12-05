@@ -19,8 +19,8 @@
 15.0 mouse 320 150
 15.5 click 320 150
 16.5 shot controls
-17.0 mouse 320 214
-17.5 click 320 214
+17.0 mouse 320 242
+17.5 click 320 242
 18.5 shot keys
 19.0 mouse 320 450
 19.5 click 320 450

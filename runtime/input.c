@@ -82,6 +82,24 @@ int input_mouse_buttons(void)
     return mbuttons;
 }
 
+/* The host pointer in screen pixels as the guest thread last took it in,
+ * -1 before the first event and while the pointer is captured */
+static int last_px = -1, last_py = -1;
+
+int input_host_pointer(int *x, int *y)
+{
+    if (last_px < 0)
+        return 0;
+    *x = last_px;
+    *y = last_py;
+    return 1;
+}
+
+bool input_drag_board(void)
+{
+    return settings_get("drag_board", settings_get("playstyle", 1)) != 0;
+}
+
 void input_push_mouse(int x, int y, int buttons)
 {
     qpush((Event){1, x, y, buttons});
@@ -260,7 +278,6 @@ void input_service(void)
              * pointer, which keeps both in the same place. While a button
              * is held the game may pin its pointer (right-drag scrolling),
              * so only the real movement is sent. */
-            static int last_px = -1, last_py = -1;
             int w = mx_max - mx_min + 1, h = my_max - my_min + 1;
             int sw = video_width(), sh = video_height();
             int nx = mx_min + (sw > 0 ? e.a * w / sw : e.a);
@@ -276,6 +293,7 @@ void input_service(void)
             mouse_update(clampi(nx, mx_min, mx_max), clampi(ny, my_min, my_max), e.c, dmx, dmy);
         } else {
             /* relative motion (pointer captured while dragging) */
+            last_px = last_py = -1;
             mouse_update(clampi(mx + e.a, mx_min, mx_max), clampi(my + e.b, my_min, my_max), e.c, e.a, e.b);
         }
     }

@@ -262,6 +262,7 @@ the mickeys; `--scroll-speed 33` makes it 1:1.
 |---|---|
 | 0x443ffc | Keys in the game window: EAX the window, EDX the event. Key code at +0xa (set 1 scan codes, bit 7 on release; the arrows arrive as 0x66 up, 0x68 left, 0x69 right, 0x6b down), modifiers at +0xb (the cheat's speed keys need a bit of 0x30, presumably Alt). Jump table 0x443e54 indexed by code - 2. Always returns 0 after 0x486f40. |
 | 0x4491ac | Scrolls the map view in EAX by EDX, EBX map pixels; right-drag and the arrow keys (96 pixels per press) use it |
+| map window +0x23 | Right-drag flag: event type 4 (right button down) of 0x448cd0 sets it after 0x449490, type 5 clears it; while it is set the game scrolls by the mickeys. The game holds its pointer still while the right button is down, with the flag cleared too. `zoom.c` clears it after type 4 when the map is grabbed instead, and `camera.c` follows the host pointer. |
 | game window +0xd9 | Its map view |
 
 Keys the game window uses: 1 to 6 with Alt (speed, with the cheat), Q,

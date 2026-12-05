@@ -27,6 +27,11 @@ static int pending_smooth = -1;
 
 static int mouse_buttons;
 static bool captured;            /* relative mode while right-dragging */
+/* Relative motion arrives in fractions of a game pixel once SDL has scaled
+ * it to the frame (a 2560 pixel wide screen showing 1280 pixels gives
+ * halves). Rounding each event alone dropped them unevenly per axis, so
+ * diagonal drags went in steps; the rest is carried to the next event. */
+static float rel_rest_x, rel_rest_y;
 
 int desktop_w, desktop_h;
 
@@ -462,10 +467,15 @@ void platform_run(void)
                 break;
             }
             case SDL_EVENT_MOUSE_MOTION:
-                if (captured)
-                    input_push_mouse_rel((int)SDL_roundf(ev.motion.xrel), (int)SDL_roundf(ev.motion.yrel),
-                                         mouse_buttons);
-                else
+                if (captured) {
+                    rel_rest_x += ev.motion.xrel;
+                    rel_rest_y += ev.motion.yrel;
+                    int dx = (int)rel_rest_x, dy = (int)rel_rest_y;
+                    rel_rest_x -= (float)dx;
+                    rel_rest_y -= (float)dy;
+                    if (dx || dy)
+                        input_push_mouse_rel(dx, dy, mouse_buttons);
+                } else
                     input_push_mouse((int)ev.motion.x, (int)ev.motion.y, mouse_buttons);
                 break;
             case SDL_EVENT_MOUSE_BUTTON_DOWN:
@@ -481,11 +491,13 @@ void platform_run(void)
                     input_push_mouse_rel(0, 0, mouse_buttons);
                 else
                     input_push_mouse((int)ev.button.x, (int)ev.button.y, mouse_buttons);
-                /* Right-drag scrolls the map. Capture the pointer like a DOS
-                 * mouse driver so dragging can continue past the window
-                 * edge, and put the host cursor back on the game's pointer
-                 * afterwards. */
-                if (bit == 2 && ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !captured) {
+                /* The game's right-drag scrolls the map. Capture the pointer
+                 * like a DOS mouse driver so dragging can continue past the
+                 * window edge, and put the host cursor back on the game's
+                 * pointer afterwards. Grabbing the map instead keeps the
+                 * pointer free: it stays on the spot it holds. */
+                if (bit == 2 && ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !captured && !input_drag_board()) {
+                    rel_rest_x = rel_rest_y = 0;
                     captured = SDL_SetWindowRelativeMouseMode(window, true);
                 } else if (bit == 2 && ev.type == SDL_EVENT_MOUSE_BUTTON_UP && captured) {
                     SDL_SetWindowRelativeMouseMode(window, false);

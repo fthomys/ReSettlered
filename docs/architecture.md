@@ -298,7 +298,7 @@ The patches:
 | `resolution.c` | Modern sizes in the resolution menu |
 | `frame.c` | The map frame at any size |
 | `zoom.c` | Wheel zoom of the map view |
-| `camera.c`, `keys.c` | Keyboard scrolling and middle-button dragging; `keys.c` owns the game window's key handler |
+| `camera.c`, `keys.c` | Keyboard scrolling, and grabbing the map with the middle button and, with `drag_board` on, the right one (`zoom.c` then stops the game's own right-drag); `keys.c` owns the game window's key handler |
 | `speed.c` | Game speed |
 | `seafaring.c` | Harbours and ships in free games: ship pictures always, the shipyard's button on maps with harbour sites, generated harbour sites when switched on |
 | `cdfiles.c` | A picture of the game's own for the credits picture the German and English (UK) versions leave on the CD |

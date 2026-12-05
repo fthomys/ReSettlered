@@ -16,8 +16,8 @@ const char *const launcher_en[T_COUNT] = {
         "ReSettlered copies the game files into its data folder and does not "
         "need that folder afterwards.",
     [T_IMPROVEMENTS] = "Turn on the ReSettlered improvements",
-    [T_IMPROVEMENTS_HINT] = "Moving the map with the keys, dragging it with the middle button, "
-        "zooming with the wheel, the Discord status. Without the tick the game "
+    [T_IMPROVEMENTS_HINT] = "Moving the map with the keys, grabbing it with the middle or the "
+        "right button, zooming with the wheel, the Discord status. Without the tick the game "
         "starts as the original; each improvement can then be turned on in the "
         "game under Options, ReSettlered.",
     [T_CHOOSE_FOLDER] = "Choose game folder…",

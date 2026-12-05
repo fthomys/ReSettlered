@@ -371,8 +371,11 @@ void recomp_run(const char *game_dir, const char *out_dir, const char *config_di
             vars[nv++] = ri->items[i]->str;
     }
     qsort(vars, nv, sizeof *vars, cmp_str);
+    /* RT_DATA (cpu.h): TinyCC on Windows reaches the runtime's variables
+     * only through dllimport; without it the game code read the address
+     * of the import entry as the custom screen size */
     for (size_t i = 0; i < nv; i++)
-        buf_addf(&b, "extern uint32_t %s;\n", vars[i]);
+        buf_addf(&b, "extern RT_DATA uint32_t %s;\n", vars[i]);
     free(vars);
     for (size_t i = 0; i < nfuncs; i++)
         buf_addf(&b, "void f_%08x(void);\n", funcs[i]);

@@ -99,12 +99,14 @@ What is open, roughly in the order the owner asked for it.
   cartridge, translates `S2.EXE` with a built-in recompiler and TinyCC
   and starts the game; no make, Python or MSYS2 for players. In
   progress, plan and state in [launcher.md](launcher.md).
-- **Camera drag** (next): with the right button held, the map moves the
-  way the game moves its camera; modern games drag the board instead, so
-  the direction is the other way round. Decided: an option for it, on by
-  default with the ReSettlered improvements and off for the original
-  way of playing. Also diagonal right-dragging in fullscreen on Windows,
-  which moves unevenly.
+- **Camera drag**: done. "Rechts ziehen" on the ReSettlered page (and the
+  launcher's way of playing) picks between grabbing the map, the default
+  with the ReSettlered improvements, and the original camera direction
+  (setting `drag_board`, `camera.c`, `zoom.c`). The game's right-drag
+  moved unevenly on diagonals in Windows fullscreen: SDL scales relative
+  motion to the frame, and each event's fraction was rounded away on its
+  own axis; the fractions now carry over (`platform_sdl.c`). To confirm
+  on Windows.
 - **Map editor** (planned, after the updates): translating `S2EDIT.EXE`
   as well, so the launcher can start the editor from its tools page.
 - **The unofficial patch** (later): making the community's unofficial
@@ -112,7 +114,12 @@ What is open, roughly in the order the owner asked for it.
 - **Game heap at 2560x1440**: on Windows the game ran out of heap
   ("HEAP: Out of memory") right after switching the display to
   2560x1440 for a game, although `HEAP_MAX_SIZE` is sized for 3840x2160
-  (`runtime/main.c`). The same steps on Linux (menu, resolution, free
+  (`runtime/main.c`). A second try ended with a memory fault in the
+  game's banked screen fill (0x49e95e) with a negative length. Cause,
+  found from that: `gen/funcs.h` declared `video_custom_w/h` without
+  `RT_DATA`, so TinyCC on Windows read the import entry's address as the
+  custom size (only mode 0x107 reads them). Fixed in the recompiler; to
+  confirm on Windows. The same steps on Linux (menu, resolution, free
   game or the first Roman chapter, with sound) use 14.5 MB of the
   133 MB heap at most, with the 64-bit and the 80-bit x87 registers
   alike, so it is something of the Windows build. To find it: the log

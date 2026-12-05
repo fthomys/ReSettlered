@@ -5,7 +5,11 @@
  * game window's map view at +0xd9. Here the arrow keys and W, A, S, D move
  * the map smoothly while they are held, at the speed chosen on the
  * ReSettlered page, and dragging with the middle button moves the map with
- * the pointer as if grabbing it. Right-drag stays as the game has it.
+ * the pointer as if grabbing it. The right button does the same while the
+ * setting drag_board is on (input_drag_board, the default with the
+ * ReSettlered improvements); then zoom.c keeps the game's own right-drag,
+ * which moves the camera the way the pointer goes, from starting. With the
+ * setting off, right-drag is the game's.
  *
  * While keyboard scrolling is on, S and the arrows no longer reach the
  * game's own handler (S does nothing visible there). W, A and D still do,
@@ -100,10 +104,9 @@ void camera_frame(uint32_t window, int percent, bool inside)
         }
     }
 
-    int px, py;
-    bool middle = (input_mouse_buttons() & 4) && settings_get("middle_drag", 1)
-                  && input_game_pointer(&px, &py);
-    if (!middle) {
+    int px, py, buttons = input_mouse_buttons();
+    bool grab = ((buttons & 4) && settings_get("middle_drag", 1)) || ((buttons & 2) && input_drag_board());
+    if (!grab || !input_host_pointer(&px, &py)) {
         drag = false;
     } else if (!drag) {
         if (inside) {

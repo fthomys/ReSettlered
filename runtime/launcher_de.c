@@ -16,8 +16,8 @@ const char *const launcher_de[T_COUNT] = {
         "enthält S2.EXE). ReSettlered kopiert die Spieldateien in seinen "
         "Datenordner und braucht den Ordner danach nicht mehr.",
     [T_IMPROVEMENTS] = "ReSettlered-Verbesserungen einschalten",
-    [T_IMPROVEMENTS_HINT] = "Karte mit Tasten bewegen, mit der mittleren Maustaste ziehen, mit dem "
-        "Mausrad zoomen, Discord-Status. Ohne Haken startet das Spiel wie das "
+    [T_IMPROVEMENTS_HINT] = "Karte mit Tasten bewegen, mit der mittleren oder rechten Maustaste "
+        "greifen, mit dem Mausrad zoomen, Discord-Status. Ohne Haken startet das Spiel wie das "
         "Original; jede Verbesserung lässt sich dann im Spiel unter Optionen, "
         "ReSettlered einzeln einschalten.",
     [T_CHOOSE_FOLDER] = "Spielordner wählen…",

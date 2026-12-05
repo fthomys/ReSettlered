@@ -294,6 +294,7 @@ and "Zurück" goes back up one level:
 | Controls / Steuerung | Move the map with keys / Karte mit Tasten bewegen | arrow keys and W, A, S, D scroll smoothly while held |
 | | Key scrolling speed / Tempo der Tasten | slow, normal, fast |
 | | Middle button drags the map / Mittlere Maustaste zieht Karte | drag the map with the middle button |
+| | Right-drag / Rechts ziehen | grabs the map (it follows the pointer, as in today's games; the default with the ReSettlered improvements) or as in the original (the camera moves the way the pointer goes) |
 | | Wheel zoom / Mausrad-Zoom | on, off |
 | Game / Spiel | Game speed / Spieltempo | 1x, 2x, 4x |
 | | Seafaring in free games / Seefahrt im freien Spiel | off (default), on; see below |

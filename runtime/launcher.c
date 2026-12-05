@@ -296,7 +296,8 @@ static const struct {
     const char *key;
     int resettlered, original;
 } style_keys[] = {
-    {"camera_keys", 1, 0}, {"middle_drag", 1, 0}, {"wheel_zoom", 1, 0}, {"discord", 1, 0},
+    {"camera_keys", 1, 0}, {"middle_drag", 1, 0}, {"drag_board", 1, 0}, {"wheel_zoom", 1, 0},
+    {"discord", 1, 0},
 };
 
 static void apply_style(bool resettlered)

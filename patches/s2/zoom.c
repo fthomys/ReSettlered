@@ -272,12 +272,20 @@ MOD_REPLACE(FN_RENDER_MAP)
 }
 
 /* Map view events: EAX window, ECX event, BX type. Types 1, 2 and 8 carry
- * the pointer's screen position at +0x11/+0x13. */
+ * the pointer's screen position at +0x11/+0x13; 4 is the right button's
+ * press, which starts the game's drag scrolling, 5 its release. */
 MOD_REPLACE(FN_MAP_EVENT)
 {
     View *v = find(EAX, false);
-    uint32_t ev = ECX;
+    uint32_t window = EAX, ev = ECX;
     int type = BX;
+    if (type == 4 && input_drag_board()) {
+        /* the press goes through (the window takes the pointer), but the
+         * scrolling it starts is left to camera.c's grab */
+        MOD_ORIGINAL(FN_MAP_EVENT);
+        WW(window + MAP_RIGHT_DRAG, 0);
+        return;
+    }
     if (!v || percent(v) == 100 || (type != 1 && type != 2 && type != 8)) {
         MOD_ORIGINAL(FN_MAP_EVENT);
         return;

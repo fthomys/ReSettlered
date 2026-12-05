@@ -258,9 +258,17 @@ void input_push_key(int scancode, bool down);
 void input_push_mouse(int x, int y, int buttons);
 void input_push_mouse_rel(int dx, int dy, int buttons);
 int input_game_pointer(int *x, int *y);
+/* Where the host pointer is, in the game's screen pixels. The game holds
+ * its own pointer still while the right button is down, so a grab of the
+ * map follows this one. */
+int input_host_pointer(int *x, int *y);
 /* Mouse wheel steps since the last call, positive away from the player */
 bool input_key_held(int scancode);
 int input_mouse_buttons(void);
+/* Right-drag grabs the map (patches/s2/camera.c) instead of the game's own
+ * camera scrolling: the setting drag_board, which follows the way of
+ * playing chosen in the launcher until it is set itself */
+bool input_drag_board(void);
 void input_push_wheel(int steps);
 int input_take_wheel(void);
 /* Percentage applied to right-drag map scrolling, for zoom */

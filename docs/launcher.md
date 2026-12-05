@@ -136,7 +136,12 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      its own `__chkstk` for stack frames of 4 KiB and more, so
      `lib/chkstk.S` from its `win32/lib` comes along. The first try on
      Windows failed for want of both (13 variables, starting with
-     `cpu`); whether the game plays now is not tried yet.
+     `cpu`). The recompiler declares the variables of `runtime_imm`
+     (`video_custom_w/h`) in `gen/funcs.h` with `RT_DATA` too: without
+     it TinyCC linked without a word, but the game code read the
+     address of the import entry as the screen size, so a custom
+     resolution on Windows ended with the heap full or a fill of
+     negative length right after the mode switch.
 3. **Recompiler in C** (done): `recomp/`, 4,400 lines with Capstone
    5.0.7 in `third_party/capstone`, wrote the same `gen/` as the Python
    recompiler byte for byte (44 files, 18 MB for the German 1.51) for
@@ -153,7 +158,9 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      language button. The first start, in a framed window on a dark stone
      backdrop, asks for the game folder, has the tick "ReSettlered-
      Verbesserungen einschalten" (on by default; off, the game starts as
-     the original: keyboard camera, middle-button drag, wheel zoom and the
+     the original: keyboard camera, grabbing the map with the middle and
+     the right button (`drag_board`; off, right-drag moves the camera as
+     in 1996), wheel zoom and the
      Discord status off, speed 1x, seafaring off, each one switchable on
      the game's ReSettlered page), copies the game with a progress bar,
      offers the Die Siedler DS image and translates `S2.EXE`.
@@ -205,8 +212,8 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      `choose PATH`. Tested on Linux with the German, English and GOG
      copies; the system's dialogs and opening the log need a desktop and
      are not tried yet, nor are Windows and macOS.
-   - Next: the game's heap at 2560x1440 (out of memory after switching
-     there from the menu on Windows; docs/roadmap.md). When the game ends
+   - Fixed, to be confirmed on Windows: the game's heap at 2560x1440
+     (step 2: `video_custom_w/h` without `RT_DATA`; docs/roadmap.md). When the game ends
      with a heap error, the window copies the game's `HEAP.LOG` (the
      heap's blocks at that moment) into `resettlered.log`, so the log
      alone tells what happened.

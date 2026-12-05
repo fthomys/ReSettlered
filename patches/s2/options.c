@@ -60,7 +60,11 @@ static void apply_smooth(int on)
 }
 
 enum { OPT_SPEED, OPT_FULLSCREEN, OPT_SCALING, OPT_CAMERA_KEYS, OPT_CAMERA_SPEED,
-       OPT_MIDDLE_DRAG, OPT_WHEEL_ZOOM, OPT_MUSIC, OPT_SEAFARING, OPT_DISCORD, NOPTIONS };
+       OPT_MIDDLE_DRAG, OPT_RIGHT_DRAG, OPT_WHEEL_ZOOM, OPT_MUSIC, OPT_SEAFARING, OPT_DISCORD, NOPTIONS };
+
+/* a fallback that is the way of playing chosen in the launcher (1 with the
+ * ReSettlered improvements, 0 as the original) */
+#define FOLLOW_STYLE -1
 
 static const Option options[NOPTIONS] = {
     [OPT_SPEED] = {L_SPEED, "speed", 1, 3, {1, 2, 4}, {L_SPEED_1, L_SPEED_2, L_SPEED_4}, speed_apply},
@@ -70,6 +74,8 @@ static const Option options[NOPTIONS] = {
     [OPT_CAMERA_SPEED] = {L_CAMERA_SPEED, "camera_speed", 2, 3, {1, 2, 3},
                           {L_SLOW, L_NORMAL, L_FAST}, NULL},
     [OPT_MIDDLE_DRAG] = {L_MIDDLE_DRAG, "middle_drag", 1, 2, {1, 0}, {L_ON, L_OFF}, NULL},
+    [OPT_RIGHT_DRAG] = {L_RIGHT_DRAG, "drag_board", FOLLOW_STYLE, 2, {1, 0},
+                        {L_DRAG_BOARD, L_DRAG_ORIGINAL}, NULL},
     [OPT_WHEEL_ZOOM] = {L_WHEEL_ZOOM, "wheel_zoom", 1, 2, {1, 0}, {L_ON, L_OFF}, NULL},
     [OPT_MUSIC] = {L_MUSIC, "music", 0, 4, {0, 1, 2, 3},
                    {L_MUSIC_AUTO, L_MUSIC_FM, L_MUSIC_GM, L_OFF}, NULL},
@@ -88,7 +94,7 @@ typedef struct {
 
 static const Category categories[] = {
     {L_CAT_DISPLAY, 2, {OPT_FULLSCREEN, OPT_SCALING}, false},
-    {L_CAT_CONTROLS, 4, {OPT_CAMERA_KEYS, OPT_CAMERA_SPEED, OPT_MIDDLE_DRAG, OPT_WHEEL_ZOOM}, true},
+    {L_CAT_CONTROLS, 5, {OPT_CAMERA_KEYS, OPT_CAMERA_SPEED, OPT_MIDDLE_DRAG, OPT_RIGHT_DRAG, OPT_WHEEL_ZOOM}, true},
     {L_CAT_GAME, 2, {OPT_SPEED, OPT_SEAFARING}, false},
     {L_CAT_SOUND, 1, {OPT_MUSIC}, false},
     {L_CAT_DISCORD, 1, {OPT_DISCORD}, false},
@@ -109,7 +115,8 @@ static int cat_buttons[NCATEGORIES];
 
 static int current(const Option *o)
 {
-    int v = settings_get(o->key, o->fallback);
+    int fallback = o->fallback == FOLLOW_STYLE ? settings_get("playstyle", 1) : o->fallback;
+    int v = settings_get(o->key, fallback);
     for (int i = 0; i < o->count; i++)
         if (o->values[i] == v)
             return i;
