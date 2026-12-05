@@ -19,6 +19,7 @@ bool opt_res;
 int opt_fullscreen = -1;
 const char *game_dir = ".";
 static const char *opt_gen_dir;
+static const char *opt_ds_maps;
 const GameModule *game;
 bool opt_sound = true;
 bool opt_headless;
@@ -228,7 +229,9 @@ static void usage(const char *prog)
             "  --script F  timed input script (see runtime/platform_sdl.c)\n"
             "  --quit-after S  exit after S seconds\n"
             "  --gen DIR   (resettlered-tcc) compile the game code in DIR instead of\n"
-            "              translating S2.EXE into the data folder\n", prog);
+            "              translating S2.EXE into the data folder\n"
+            "  --ds-maps F copy the maps of a Die Siedler DS cartridge image F into\n"
+            "              the data folder and exit\n", prog);
     exit(2);
 }
 
@@ -305,6 +308,7 @@ int main(int argc, char **argv)
         }
         else if (!strcmp(argv[i], "--headless")) opt_headless = true;
         else if (!strcmp(argv[i], "--gen") && i + 1 < argc) opt_gen_dir = argv[++i];
+        else if (!strcmp(argv[i], "--ds-maps") && i + 1 < argc) opt_ds_maps = argv[++i];
         else if (!strcmp(argv[i], "--user-dir") && i + 1 < argc) opt_user_dir = argv[++i];
         else if (!strcmp(argv[i], "--shots") && i + 1 < argc) opt_shot_dir = argv[++i];
         else if (!strcmp(argv[i], "--shot-ms") && i + 1 < argc) opt_shot_ms = atoi(argv[++i]);
@@ -334,6 +338,16 @@ int main(int argc, char **argv)
     if (getenv("S2R_LOG"))
         log_level = atoi(getenv("S2R_LOG"));
     log_open();
+    if (opt_ds_maps) {
+        const char *dir = user_dir();
+        if (!dir)
+            fatal("no data folder for the DS maps: give --user-dir DIR");
+        char out[1100], err[1200];
+        snprintf(out, sizeof out, "%sdsmaps", dir);
+        if (dsmaps_import(opt_ds_maps, out, err, sizeof err) < 0)
+            fatal("%s", err);
+        exit(0);
+    }
 
     game = module_load(opt_gen_dir);
     check_game_exe();

@@ -26,7 +26,7 @@ The repository holds no game files. You need your own copy.
 | ReSettlered maps in the map chooser | works; `maps/` holds them, the chooser lists them under "ReSettlered" |
 | Discord status ("Rich Presence"): menu or game, kind of game, map, time | works; on by default, can be switched off on the ReSettlered page |
 | Window and task bar icon | works; the R of the ReSettlered logo |
-| Maps from Die Siedler DS | works; `tools/dsmaps.py` takes them from your own cartridge image, the chooser lists them under "Siedler DS" |
+| Maps from Die Siedler DS | works; `--ds-maps` takes them from your own cartridge image, the chooser lists them under "Siedler DS" |
 | Mods (C code that replaces or wraps game functions) | works, see [mods/README.md](mods/README.md) |
 | Map editor (S2EDIT.EXE) | not supported |
 | Linux | tested |
@@ -49,8 +49,7 @@ and address table, see [Adding a game version](#adding-a-game-version).
 
 Requirements: GNU make (macOS's own 3.81 is enough), a C compiler (gcc or
 clang) and SDL3 (the runtime library; headers are bundled in
-`third_party/`). Python 3 is needed only to add the maps of Die Siedler DS
-([below](#maps-from-die-siedler-ds)).
+`third_party/`). Python is not needed; it runs only the developer tools.
 
 ```
 make GAME=/path/to/settlers2
@@ -75,8 +74,7 @@ build/en/resettlered -g /path/to/english/settlers2
 ### Windows
 
 Build in the UCRT64 shell of [MSYS2](https://www.msys2.org/), which
-brings GNU make, gcc and SDL3 (add `mingw-w64-ucrt-x86_64-python` for the
-DS maps):
+brings GNU make, gcc and SDL3:
 
 ```
 pacman -S make diffutils git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-sdl3 \
@@ -305,22 +303,20 @@ harbour sites.
 
 The Nintendo DS version brings 107 maps for the free game that no PC
 version has, in the PC format. With a cartridge image of your own
-(`.nds`), `tools/dsmaps.py` copies them into `dsmaps/` in the data folder,
-and the map chooser gets a fifth button, "Siedler DS" ("Settlers DS" in
-the English game), that lists them:
+(`.nds`), `--ds-maps` copies them into `dsmaps/` in the data folder and
+exits, and the map chooser gets a fifth button, "Siedler DS" ("Settlers
+DS" in the English game), that lists them:
 
 ```
-python3 tools/dsmaps.py ~/Games/settlers-ds.nds
+build/resettlered --ds-maps ~/Games/settlers-ds.nds
 ```
 
-The tool needs only Python 3.9 or newer. It reads the image without
-changing it, gives the one map with a name too long for DOS a shorter one
-(`4FUERSTEN.SWD` becomes `4FUERSTN.SWD`), repairs one map header that
-gives the wrong width and writes a map that is on the cartridge twice
-only once, so 106 maps arrive. `--out` picks another folder, for example
-the `dsmaps/` of a `--user-dir`. The maps are the cartridge owner's: the
-tool does not write into the source checkout, and none of them is in the
-repository. None of them has harbour sites; with "Seafaring in free
+It reads the image without changing it, gives the one map with a name too
+long for DOS a shorter one (`4FUERSTEN.SWD` becomes `4FUERSTN.SWD`),
+repairs one map header that gives the wrong width and writes a map that
+is on the cartridge twice only once, so 106 maps arrive. With
+`--user-dir` they go into that folder's `dsmaps/`. The maps are the
+cartridge owner's, and none of them is in the repository. None of them has harbour sites; with "Seafaring in free
 games" on, most get some. Only the European cartridge (AUZP) has been
 tried.
 

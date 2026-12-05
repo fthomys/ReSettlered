@@ -41,7 +41,6 @@ unless noted; only `pngtoc.c` is part of the build.
 | `peek.py` | Prints bytes or strings of the relocated image at a guest address, for reading the game's tables. |
 | `logo.py` | Draws the logo and the window icons in `assets/` from the font in `third_party/unifrakturcook`. Needs Pillow; not part of the build. |
 | `pngtoc.c` | Turns `assets/icon-*.png` into `build/icon.c` for the window icon. C with its own inflate, so the build needs no Python; the runtime cannot decode PNGs with SDL itself, since `SDL_LoadPNG_IO` is new in SDL 3.4 and the program also runs on 3.2. |
-| `dsmaps.py` | Copies the free-game maps of Die Siedler DS from the player's cartridge image into the data folder, with DOS names and repaired headers. Not part of the build. |
 | `addrmap.py` | Finds the addresses of one build of the game in another (German and English 1.51, for example) by pairing their relocation records, and checks each result against the bytes. Not part of the build. |
 
 ### Finding code
@@ -166,6 +165,7 @@ original file embedded, registered in `gen/drivers.c`. Helpers are in
 | `mod.c`, `mod.h` | Mod and patch interface |
 | `platform_sdl.c` | Window, presenting frames (pixel art or smooth scaling), fullscreen, screenshots, input capture, headless mode, input scripts |
 | `png.c` | Screenshots |
+| `dsmaps.c` | `--ds-maps`: the maps of a Die Siedler DS cartridge image into `dsmaps/` in the data folder, with 8.3 names, repaired headers and no map twice |
 | `host.h`, `host_posix.c`, `host_win32.c` | Operating system services: address space, threads, faults, time; POSIX for Linux and macOS, Win32 for Windows |
 | `cpu.h`, `fpu.h` | CPU state and helpers used by the generated code |
 | `rt.h`, `image.h` | Shared declarations, memory map |
@@ -283,7 +283,7 @@ The patches:
 | `camera.c`, `keys.c` | Keyboard scrolling and middle-button dragging; `keys.c` owns the game window's key handler |
 | `speed.c` | Game speed |
 | `seafaring.c` | Harbours and ships in free games: ship pictures always, the shipyard's button on maps with harbour sites, generated harbour sites when switched on |
-| `maps.c` | The map chooser's "ReSettlered" section, listing `maps/`, and "Siedler DS", listing the maps `tools/dsmaps.py` put into the data folder |
+| `maps.c` | The map chooser's "ReSettlered" section, listing `maps/`, and "Siedler DS", listing the maps `--ds-maps` (`runtime/dsmaps.c`) put into the data folder |
 | `discord.c` | What the Discord status says: main menu, or kind of game, map title and start time; switched on the ReSettlered page |
 | `features.h` | What these files call in each other |
 

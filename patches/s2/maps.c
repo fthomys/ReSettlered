@@ -15,9 +15,9 @@
  * - "ReSettlered" lists maps/ next to the program, the maps that ship
  *   with it.
  * - "Siedler DS" lists dsmaps/ in the player's data folder, where
- *   tools/dsmaps.py puts the maps it takes from the player's DS cartridge
- *   image. Those maps belong to the player, so the button only appears
- *   when that folder holds some.
+ *   --ds-maps (runtime/dsmaps.c) puts the maps it takes from the
+ *   player's DS cartridge image. Those maps belong to the player, so the
+ *   button only appears when that folder holds some.
  *
  * All of them are .swd files like the own maps; maps that bring harbour
  * sites get ships (see seafaring.c). */

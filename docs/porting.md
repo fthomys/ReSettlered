@@ -51,7 +51,7 @@ main thread, which macOS requires.
 ## Windows with MSYS2
 
 1. Install MSYS2 (`winget install MSYS2.MSYS2`) and open the UCRT64 shell.
-2. `pacman -S make diffutils git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-sdl3 mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-python` (Python only for the developer tools, the DS maps and the Discord test)
+2. `pacman -S make diffutils git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-sdl3 mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-python` (Python only for the developer tools and the Discord test)
 3. `make -j GAME=/c/Games/Siedler2` and run the checks from
    [development.md](development.md#before-committing).
 
@@ -67,7 +67,7 @@ Explorer or a shortcut it has no console, so the log also goes to
 `resettlered.log` in the data folder, and a fatal error opens a message
 box that names the log.
 
-Not tried on Windows yet: the English and GOG builds, `tools/dsmaps.py`
+Not tried on Windows yet: the English and GOG builds, `--ds-maps`
 with a cartridge image, a General MIDI SoundFont, and fullscreen with
 Alt+Enter.
 
@@ -102,7 +102,7 @@ S2R_DISCORD_DIR="$DC" build/resettlered -g $GAME --headless --nosound \
 
 Tested on an M4 (macOS 27) with the German 1.51. Not tried yet: the
 English and GOG builds, fullscreen, a General MIDI SoundFont, the real
-Discord client, `tools/dsmaps.py`, and Intel Macs (x86-64 with 80-bit
+Discord client, `--ds-maps`, and Intel Macs (x86-64 with 80-bit
 `long double`, so that build takes the Linux paths apart from the window
 flag). There is no `.app` bundle; a release for players would need one,
 signed or with instructions for Gatekeeper.

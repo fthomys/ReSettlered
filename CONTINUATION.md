@@ -66,7 +66,7 @@ recomp-check` and the venv are gone; `tools/le.py` stays for
    - Done: log file (`resettlered.log` in the data folder) and an error
      window for fatal errors. The window was not looked at yet: run a
      windowed build against a folder with a wrong `S2.EXE` to see it.
-   - DS maps: `tools/dsmaps.py` in C.
+   - Done: DS maps in C (`--ds-maps`, `runtime/dsmaps.c`).
    - Main page: play, settings, DS maps, change folder, log.
    - Configs, headers and patches embedded in the program.
 6. Step 5: `.app` zip, AppImage with `.desktop`, Windows zip, GitHub

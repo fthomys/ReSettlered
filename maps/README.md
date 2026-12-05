@@ -15,6 +15,6 @@ harbours work on it without the "Seafaring in free games" switch.
 
 A map added here must be free to share: made for the project, or under a
 license that allows it. Maps from the game itself never go here, and
-neither do the maps of Die Siedler DS: `tools/dsmaps.py` takes those from
+neither do the maps of Die Siedler DS: `--ds-maps` takes those from
 the player's own cartridge image into the data folder. Names
 follow DOS rules (8.3, the game lists them that way).

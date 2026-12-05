@@ -372,8 +372,8 @@ and one a header that disagrees with its data (see above); none has
 harbour sites. With "Seafaring in free games" on, 90 of them get sites;
 that count comes from the map files with the rule from
 [Seafaring](#seafaring), and the game computes the castle sites again at
-the start, so in play a few may differ. `tools/dsmaps.py` takes the maps
-from a cartridge image.
+the start, so in play a few may differ. `--ds-maps` (`runtime/dsmaps.c`)
+takes the maps from a cartridge image.
 
 ## The English build
 

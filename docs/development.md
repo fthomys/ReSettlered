@@ -62,7 +62,7 @@ from the `+` the version label shows when the working tree had changes.
 | Path | Contents |
 |---|---|
 | `recomp/` | The recompiler in C, which the build runs and the launcher will carry |
-| `tools/` | Developer tools in Python: `addrmap.py` (with `le.py`), `peek.py`, `dsmaps.py`, `logo.py`; and `pngtoc.c`, which the build compiles and runs for the window icon |
+| `tools/` | Developer tools in Python: `addrmap.py` (with `le.py`), `peek.py`, `logo.py`; and `pngtoc.c`, which the build compiles and runs for the window icon |
 | `runtime/` | The native runtime (C) |
 | `config/` | One JSON file per supported executable |
 | `patches/s2/` | Fixes and features for `S2.EXE`, written against `runtime/mod.h`; `<version>/addr.h` has the addresses for each version |
@@ -142,7 +142,7 @@ the game's own scale; `tests/scripts/seafaring.txt` (also 1360x768, with
 `tests/scripts/resettlered-maps.txt` (1360x768) starts a free game on the
 first map of the "ReSettlered" section; `tests/scripts/ds-maps.txt`
 (1360x768) does the same in "Siedler DS" and needs a `--user-dir` whose
-`dsmaps/` `tools/dsmaps.py` filled from a cartridge image;
+`dsmaps/` `--ds-maps` filled from a cartridge image;
 `tests/scripts/settings-pages.txt` opens every page of the ReSettlered
 settings and goes back up each level (use a scratch `--user-dir`, it
 switches the scaling);

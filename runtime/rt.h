@@ -138,6 +138,13 @@ void dos_mount(const char *path, const char *host);
 /* Files in the DOS directory `dir` matching the 8.3 pattern, as the
  * game's own search would find them */
 int dos_count(const char *dir, const char *pattern);
+/* n bytes of DOS text (code page 437) as UTF-8, cut to fit outsz */
+void dos_text_utf8(const uint8_t *p, size_t n, char *out, size_t outsz);
+
+/* runtime/dsmaps.c: copies the maps of a Die Siedler DS cartridge image
+ * into out_dir and lists them on stdout and in the log. Returns how many
+ * it wrote, or -1 with the reason in err. */
+int dsmaps_import(const char *nds, const char *out_dir, char *err, size_t errsz);
 
 /* runtime/userdata.c: the player's data folder for ReSettlered, ending in
  * a slash (SDL's pref path, or --user-dir); NULL when headless without

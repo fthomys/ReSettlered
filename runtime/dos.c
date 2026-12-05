@@ -51,25 +51,47 @@ static const uint16_t cp437_hi[128] = {
     0x00b0, 0x2219, 0x00b7, 0x221a, 0x207f, 0x00b2, 0x25a0, 0x00a0,
 };
 
+/* one character as UTF-8 into out (room for 3 bytes), returns the length */
+static int cp437_utf8(uint8_t b, char *out)
+{
+    uint32_t c = b < 0x80 ? b : cp437_hi[b - 0x80];
+    if (c < 0x80) {
+        out[0] = (char)c;
+        return 1;
+    }
+    if (c < 0x800) {
+        out[0] = (char)(0xC0 | (c >> 6));
+        out[1] = (char)(0x80 | (c & 0x3F));
+        return 2;
+    }
+    out[0] = (char)(0xE0 | (c >> 12));
+    out[1] = (char)(0x80 | ((c >> 6) & 0x3F));
+    out[2] = (char)(0x80 | (c & 0x3F));
+    return 3;
+}
+
 static void console_write(FILE *f, const uint8_t *p, size_t n)
 {
     for (size_t i = 0; i < n; i++) {
-        uint32_t c = p[i];
-        if (c < 0x80) {
-            fputc((int)c, f);
-            continue;
-        }
-        c = cp437_hi[c - 0x80];
-        if (c < 0x800) {
-            fputc(0xC0 | (c >> 6), f);
-            fputc(0x80 | (c & 0x3F), f);
-        } else {
-            fputc(0xE0 | (c >> 12), f);
-            fputc(0x80 | ((c >> 6) & 0x3F), f);
-            fputc(0x80 | (c & 0x3F), f);
-        }
+        char u[3];
+        fwrite(u, 1, (size_t)cp437_utf8(p[i], u), f);
     }
     fflush(f);
+}
+
+void dos_text_utf8(const uint8_t *p, size_t n, char *out, size_t outsz)
+{
+    size_t k = 0;
+    for (size_t i = 0; i < n; i++) {
+        char u[3];
+        int len = cp437_utf8(p[i], u);
+        if (k + (size_t)len >= outsz)
+            break;
+        memcpy(out + k, u, (size_t)len);
+        k += (size_t)len;
+    }
+    if (outsz)
+        out[k] = 0;
 }
 
 /* Path translation */

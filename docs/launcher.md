@@ -113,7 +113,11 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
    The window icon comes from `tools/pngtoc.c`, so the build runs no
    Python at all.
 4. **Launcher** (in progress): first-start wizard, main page, log file,
-   error window, DS maps (`tools/dsmaps.py` in C).
+   error window, DS maps in C.
+   - Done: `--ds-maps FILE` (`runtime/dsmaps.c`, in both programs)
+     copies the maps of a Die Siedler DS cartridge image into `dsmaps/`
+     in the data folder and exits; it writes the same 106 files as the
+     Python tool it replaces. The wizard will call the same function.
    - Done: the log goes to `resettlered.log` in the data folder too
      (with at least the info lines, the start before in
      `resettlered-previous.log`), and a fatal error opens a message box

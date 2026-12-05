@@ -2,7 +2,7 @@
 # first map, confirm and start. Screenshots: the chooser with the
 # section, the setup page with the map, the game with its building sites.
 # Run with --res 1360x768 and a --user-dir whose dsmaps/ holds the maps
-# tools/dsmaps.py took from a cartridge image.
+# --ds-maps took from a cartridge image.
 3.0 mouse 320 240
 3.5 click 320 240
 5.5 mouse 160 270
