@@ -47,28 +47,11 @@ takes 0.2 s.
 
 ## Next on Linux
 
-1. Build and run as usual (`make -j GAME=orig`); this already runs the C
-   recompiler instead of Python.
-2. TinyCC variant, never tried on Linux:
-   ```
-   make tcc GAME=orig
-   build/resettlered-tcc --gen gen -g orig --headless --nosound \
-       --script tests/scripts/free-game.txt --user-dir $SCRATCH/user
-   ```
-   Then the other scripts in `tests/scripts/` (observation-window,
-   seafaring, resettlered-maps, resolution-menu, settings-pages) and a
-   run with `--wav` for sound.
-   Likely problems:
-   - x86-64 Linux has 80-bit `long double` (`FPREG_80`), the Mac does
-     not. TinyCC may call helpers such as `__fixunsxfdi`. On "undefined
-     symbol", add `lib/libtcc1.c` next to `lib/builtin.c` in
-     `runtime/module_tcc.c` (around line 169).
-   - The constructor table: on ELF it is `__init_array_start` (the
-     `_()` macro in `module_tcc.c` handles the underscore). If the
-     "ReSettlered" log line is missing at start, the constructors did
-     not run.
-   - `third_party/tinycc/config.h` sets no target format on Linux, so
-     TinyCC uses ELF (its default).
+Done on Linux (2026-12-05): the normal build with the C recompiler, and
+the TinyCC variant with every test script and a `--wav` run. TinyCC
+needed `lib/libtcc1.c` on x86-64 (`__floatundidf`, `__fixxfdi`); the
+constructors run as they are.
+
 3. The owner postponed `make recomp-check` for the English and GOG
    builds. Once it reports "identical" for both, remove
    `tools/recomp.py`, `codegen.py`, `x86an.py` and `le.py`.

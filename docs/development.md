@@ -42,7 +42,7 @@ still need the check on a machine that has them.
 
 `make tcc` builds `build/resettlered-tcc`, the program the launcher grows
 from ([launcher.md](launcher.md)): it links no game code and compiles a
-`gen/` directory with TinyCC when it starts, in about 0.2 s. The files
+`gen/` directory with TinyCC when it starts, in under a second. The files
 TinyCC reads are copied to `build/tcc/`. It takes the same options and
 tests as `build/resettlered`:
 
@@ -51,6 +51,13 @@ make tcc GAME=orig
 build/resettlered-tcc --gen gen -g orig --headless --nosound --shots /tmp/shots \
     --script tests/scripts/free-game.txt
 ```
+
+Headless runs follow the real clock, and the game animates trees, water
+and flags by its timer. A screenshot of a game scene therefore catches
+whatever animation step the game reached by then, which depends on how
+fast the code runs: the two programs, and even two TinyCC runs, give
+different pictures there. Menu screenshots match pixel for pixel, apart
+from the `+` the version label shows when the working tree had changes.
 
 ## Repository layout
 

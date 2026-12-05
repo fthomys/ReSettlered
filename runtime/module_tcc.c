@@ -168,6 +168,13 @@ const GameModule *module_load(const char *gen_dir)
     }
     snprintf(path, sizeof path, "%s/lib/builtin.c", base);
     add_file(s, path);
+#ifdef __x86_64__
+    /* x86-64 has no instruction for unsigned 64-bit to double or for 80-bit
+     * long double to 64-bit integer, so TinyCC calls helpers for them
+     * (__floatundidf, __fixxfdi); ARM64 converts in hardware */
+    snprintf(path, sizeof path, "%s/lib/libtcc1.c", base);
+    add_file(s, path);
+#endif
     /* TinyCC's linker names the constructor table as in its runmain.c:
      * with one underscore less where C names get a leading one (macOS) */
     if (tcc_compile_string(s,

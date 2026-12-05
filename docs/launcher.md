@@ -70,6 +70,13 @@ Apple M4):
 | Work per frame at 1920x1080 | 1.8 ms | 3.4 ms |
 | Work per frame at 3840x2160 | 2.5 ms | 4.5 ms |
 
+On Linux x86-64 (Intel Core Ultra 5 125U) the measurement was rougher:
+the CPU time of a whole `free-game.txt` run at 1920x1080 (17 s, menus
+included) was 4.8 s with the GCC `-O2` program and 7.7 s with the TinyCC
+one, not counting its 0.6 s of compiling. Both times include the
+runtime, which GCC built in both programs, so the game code alone
+differs by more than the factor of 1.6.
+
 A frame may take 16.7 ms. TinyCC does not inline `static inline`
 functions, so every `RD`/`WD` in the generated code is a call; emitting
 those as macros is the first thing to try if a slower machine needs it.
@@ -81,21 +88,24 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
 1. **Runtime and game code apart** (done): the runtime takes everything
    from `gen/` through `GameModule` (`runtime/module.h`); x87 registers
    are `fpreg`, the same type in the runtime and in TinyCC's code.
-2. **libtcc in the runtime** (done on macOS ARM64): `make tcc` builds
-   `build/resettlered-tcc` (1 MB, no game code), which compiles the
-   `gen/` named by `--gen DIR` and the patches at start, in 0.2 s, and
-   passes every test script. Details:
+2. **libtcc in the runtime** (done on macOS ARM64 and Linux x86-64):
+   `make tcc` builds `build/resettlered-tcc` (1 MB, no game code), which
+   compiles the `gen/` named by `--gen DIR` and the patches at start, in
+   0.2 s on an M4 and 0.6 s on a Core Ultra 5 125U, and passes every
+   test script. Details:
    - TinyCC sees only headers that come with the program
      (`runtime/tcclibc/`, TinyCC's own `include/`), so the player needs
      no C headers. Runtime and C library functions reach the game code
      through `tcc_add_symbol` (`exports` in `module_tcc.c`).
    - `lib/builtin.c` from TinyCC supplies `__builtin_parity`, `ctz` and
-     `clz`.
+     `clz`. On x86-64 `lib/libtcc1.c` adds the helpers for conversions
+     the processor has no instruction for (`__floatundidf`, `__fixxfdi`);
+     ARM64 converts in hardware and does not need it.
    - Constructors (patch and mod registration) run through a small
      function compiled with the module; TinyCC names its constructor
      table with one underscore less on macOS.
-   - Not yet tried: Linux and Windows. On Windows, `tcc_add_symbol` goes
-     through PE imports and the constructor table may differ.
+   - Not yet tried: Windows. There `tcc_add_symbol` goes through PE
+     imports and the constructor table may differ.
 3. **Recompiler in C** (done for the German 1.51): `recomp/`, 4,400
    lines with Capstone 5.0.7 in `third_party/capstone`, writes the same
    `gen/` as `recomp.py` byte for byte (44 files, 18 MB) in 0.5 s instead
