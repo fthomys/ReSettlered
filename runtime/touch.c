@@ -1,6 +1,6 @@
 /* Touch screens: fingers become the mouse the game knows.
  *
- *   tap                   left click, or right after the touch bar's Right
+ *   tap                   left click
  *   hold still            right click (closes windows, cancels)
  *   tap two fingers       right click, between them
  *   drag one finger       right-drag, which scrolls the map (or grabs it,
@@ -40,7 +40,6 @@ static struct {
     float pinch_ref;
     uint64_t pinch_t0;
     bool pinch_moved;           /* zoomed, or already tapped */
-    bool armed;                 /* the touch bar's Right */
     int held;                   /* button of a click not yet released */
     int hx, hy;
     uint64_t held_until;
@@ -53,16 +52,6 @@ static void click(int x, int y, int button)
     t.hx = x;
     t.hy = y;
     t.held_until = host_time_us() + CLICK_US;
-}
-
-void touch_arm_right(bool on)
-{
-    t.armed = on;
-}
-
-bool touch_right_armed(void)
-{
-    return t.armed;
 }
 
 static float finger_distance(void)
@@ -159,8 +148,7 @@ void touch_event(const union SDL_Event *e)
         if (f->fingerID != t.id)
             break;
         if (t.state == PENDING && e->type == SDL_EVENT_FINGER_UP) {
-            click((int)t.x0, (int)t.y0, t.armed ? 2 : 1);
-            t.armed = false;
+            click((int)t.x0, (int)t.y0, 1);
         }
         release_drag();
         t.state = IDLE;

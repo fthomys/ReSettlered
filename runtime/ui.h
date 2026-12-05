@@ -51,7 +51,7 @@ typedef enum {
 
 bool ui_open(const char *title);
 /* the kit on a window and renderer of someone else: the game's, for the
- * phone's touch bar (hud.c) */
+ * phone's buttons over the game (hud.c) */
 void ui_attach(SDL_Window *w, SDL_Renderer *r);
 void ui_close(void);
 SDL_Window *ui_window(void);

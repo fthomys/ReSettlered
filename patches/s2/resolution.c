@@ -12,7 +12,8 @@
  * With the screen size known the buttons are the screen at 100% to 300%:
  * the game draws at the smaller size and the window scales it up, so a
  * large screen does not make everything tiny. Otherwise (headless) they
- * are common sizes. */
+ * are common sizes. A phone counts in lines instead, from the game's 480
+ * up, always as wide as the screen. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -39,6 +40,9 @@ static const Size common[] = {
     {1920, 1080, 0, 0}, {2560, 1440, 0, 0}, {3840, 2160, 0, 0},
 };
 static const int scales[] = {100, 125, 150, 200, 250, 300};
+#ifdef __ANDROID__
+static const int phone_lines[] = {480, 540, 600, 720, 900, 1080};
+#endif
 
 /* Up to 5 rows in two columns: the game's three buttons and 7 more */
 #define MAX_SIZES 7
@@ -185,13 +189,26 @@ static void init(void)
         load_size();
     }
 
+#ifdef __ANDROID__
+    if (screen) {
+        for (unsigned k = 0; k < sizeof phone_lines / sizeof phone_lines[0]; k++) {
+            int w, h;
+            if (phone_lines[k] > desktop_h)
+                break;
+            scaled(desktop_h * 100 / phone_lines[k], &w, &h);
+            add_size(w, h, 0);
+        }
+    }
+#else
     if (screen) {
         for (unsigned k = 0; k < sizeof scales / sizeof scales[0]; k++) {
             int w, h;
             scaled(scales[k], &w, &h);
             add_size(w, h, scales[k]);
         }
-    } else {
+    } else
+#endif
+    {
         for (unsigned k = 0; k < sizeof common / sizeof common[0]; k++)
             add_size(common[k].w, common[k].h, 0);
     }

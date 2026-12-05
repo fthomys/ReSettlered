@@ -74,14 +74,19 @@ the next one goes on.
   finger still or tapping with two fingers is a right click, dragging one
   finger scrolls the map (the right-drag of the game), and pinching zooms
   (the wheel).
-- **The touch bar** (`runtime/hud.c`): a column of buttons left of the
-  game, drawn with the launcher's kit (`ui_attach`), presses what the
-  game has keys for: Menü (M, the main selection), Bauhilfe (Space),
-  Rechts (the next tap is a right click; red while armed), Zoom + and -
-  (the wheel at the middle of the map), Tempo (V) and Pause (P). The
-  runtime tells the game the screen is that much narrower, so it keeps
-  its 480 lines, and draws the picture beside the bar without SDL's
-  logical size; `hud_event` turns finger positions into game pixels.
+- **Speed and Pause** (`runtime/hud.c`): the two keys a phone lacks
+  (V and P) are buttons in the top right corner, half transparent over
+  the map's frame, drawn with the launcher's kit (`ui_attach`) into a
+  layer of their own. Everything else is reached by touch, so the game
+  has the whole screen. `hud_event` turns finger positions into game
+  pixels, since the picture is drawn without SDL's logical size.
+- **Menus**: they are 640x480 pictures. They sit in the middle of the
+  screen, and the sides show the picture blurred and darkened instead of
+  black bars. The buttons are hidden there.
+- **Resolution**: by default the game gets 480 lines, as wide as the
+  screen. The resolution menu offers 480, 540, 600, 720, 900 and 1080
+  lines, always at the screen's shape; the game's own three sizes are
+  4:3 and leave blurred sides.
 - **Back** is Escape, in the launcher and in the game.
 - **The launcher's layout** fills the screen: its design is 400 pixels
   high and as wide as the screen (`ui_compact` in `runtime/ui.c`), with
@@ -123,6 +128,7 @@ runs while the phone is locked: SDL waits for a surface.
 - The log on the phone is only readable with adb (`run-as`); the
   launcher cannot share it yet
 - Tapping with two fingers is not tried yet: adb cannot touch with two
+  fingers
 - Building roads by dragging a finger, a magnifier under a held finger,
   a ring menu on building sites (the proposal's stages 2 and 3)
 - A release build with its own signing key

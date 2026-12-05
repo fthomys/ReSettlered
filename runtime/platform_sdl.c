@@ -125,10 +125,6 @@ void platform_init(void)
         desktop_w = (int)SDL_lroundf(dm->w * dm->pixel_density);
         desktop_h = (int)SDL_lroundf(dm->h * dm->pixel_density);
 #endif
-#ifdef __ANDROID__
-        /* the game's screen is what the touch bar leaves */
-        desktop_w -= hud_width(desktop_h);
-#endif
     }
 }
 
@@ -289,7 +285,7 @@ static void present(void)
                                         SDL_TEXTUREACCESS_STREAMING, frame_w, frame_h);
             set_scale_mode();
 #ifndef __ANDROID__
-            /* on a phone hud.c places the picture beside its touch bar */
+            /* on a phone hud.c places the picture and its buttons */
             SDL_SetRenderLogicalPresentation(renderer, frame_w, frame_h,
                                              SDL_LOGICAL_PRESENTATION_LETTERBOX);
 #endif

@@ -1,17 +1,13 @@
-/* The phone's touch bar: a column of buttons left of the game, drawn with
- * the launcher's kit (ui.c) so it has the look of the game's own buttons.
- * They press what the game has keys for, which a phone does not have:
+/* The phone's touch buttons: Speed (V, 1x, 2x, 4x, patches/s2/speed.c) and
+ * Pause (P), keys a phone does not have. Everything else the game reaches
+ * by touch (touch.c: tap, hold or two-finger tap for the right button,
+ * drag, pinch), so the game keeps the whole screen and the two buttons
+ * sit half transparent in its top right corner, over the map's frame.
+ * They are drawn with the launcher's kit (ui.c) into a layer of their own,
+ * which is then laid over the game with less alpha.
  *
- *   Menu      M, the game's main selection (map, statistics, options)
- *   Sites     Space, the building sites on the map
- *   Right     the next tap is a right click (closes a window, cancels)
- *   Zoom +/-  the wheel, around the middle of the map
- *   Speed     V, 1x, 2x, 4x (patches/s2/speed.c)
- *   Pause     P
- *
- * The bar takes the left edge, where a phone held sideways has its camera
- * and round corners; platform_sdl.c tells the game the screen is that much
- * narrower, so the game keeps its 480 lines. */
+ * The menus are 640x480 pictures: there the buttons are gone, and the
+ * sides of a wide screen show the picture itself, blurred and dark. */
 #ifdef __ANDROID__
 
 #include <math.h>
@@ -22,20 +18,22 @@
 #include "rt.h"
 #include "ui.h"
 
-/* in design pixels of ui.c's phone layout, about 15 mm on a phone */
-#define BAR_W 92.f
+/* in design pixels of ui.c's phone layout (400 high) */
+#define BTN_W 84.f
+#define BTN_H 40.f
+#define BTN_GAP 6.f
+#define BTN_TOP 10.f
+#define BTN_RIGHT 14.f
+#define BTN_ALPHA 0xb0
 
 static SDL_Window *window;
 static SDL_Renderer *renderer;
+static SDL_Texture *layer;
 static SDL_FRect game_at;           /* the game's picture, in window pixels */
 static int frame_w, frame_h;
-static SDL_FingerID bar_finger;
-static bool bar_held;
-
-int hud_width(int screen_h)
-{
-    return (int)(BAR_W * screen_h / UI_COMPACT_H);
-}
+static SDL_FingerID btn_finger;
+static bool btn_held;
+static bool btn_shown;
 
 void hud_init(SDL_Window *w, SDL_Renderer *r)
 {
@@ -50,56 +48,104 @@ static void press(int scancode)
     input_push_key(scancode, false);
 }
 
-static void zoom(int steps)
+/* the buttons' area in window pixels */
+static SDL_FRect buttons_at(void)
 {
-    /* the wheel zooms around the pointer (patches/s2/zoom.c) */
-    input_push_mouse(frame_w / 2, frame_h / 2, 0);
-    input_push_wheel(steps);
+    int pw, ph;
+    SDL_GetWindowSizeInPixels(window, &pw, &ph);
+    float s = ph / ui_height();
+    float w = (2 * BTN_W + BTN_GAP) * s;
+    return (SDL_FRect){pw - BTN_RIGHT * s - w, BTN_TOP * s, w, BTN_H * s};
 }
 
-static void draw_bar(void)
+static void draw_buttons(void)
 {
-    const float x = 6, w = BAR_W - 12, h = 46, step = 52;
-    float y = 8;
-    if (ui_button(x, y, w, h, tr(T_HUD_MENU), BUTTON_GREEN))
-        press(0x32);
-    y += step;
-    if (ui_button(x, y, w, h, tr(T_HUD_SITES), BUTTON_GREEN))
-        press(0x39);
-    y += step;
-    /* red while armed, like the game's buttons for leaving */
-    bool armed = touch_right_armed();
-    if (ui_button(x, y, w, h, tr(T_HUD_RIGHT), armed ? BUTTON_RED : BUTTON_GREEN))
-        touch_arm_right(!armed);
-    y += step;
-    if (ui_button(x, y, w, h, "Zoom +", BUTTON_GREEN))
-        zoom(1);
-    y += step;
-    if (ui_button(x, y, w, h, "Zoom -", BUTTON_GREEN))
-        zoom(-1);
-    y += step;
-    if (ui_button(x, y, w, h, tr(T_HUD_SPEED), BUTTON_GREEN))
+    int pw, ph;
+    SDL_GetWindowSizeInPixels(window, &pw, &ph);
+    if (layer && (layer->w != pw || layer->h != ph)) {
+        SDL_DestroyTexture(layer);
+        layer = NULL;
+    }
+    if (!layer) {
+        layer = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, pw, ph);
+        if (!layer)
+            return;
+        SDL_SetTextureBlendMode(layer, SDL_BLENDMODE_BLEND);
+        SDL_SetTextureAlphaMod(layer, BTN_ALPHA);
+    }
+    SDL_Texture *target = SDL_GetRenderTarget(renderer);
+    SDL_SetRenderTarget(renderer, layer);
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 0);
+    SDL_RenderClear(renderer);
+    float x = ui_width() - BTN_RIGHT - 2 * BTN_W - BTN_GAP;
+    if (ui_button(x, BTN_TOP, BTN_W, BTN_H, tr(T_HUD_SPEED), BUTTON_GREEN))
         press(0x2f);
-    y += step;
-    if (ui_button(x, y, w, h, tr(T_HUD_PAUSE), BUTTON_GREEN))
+    if (ui_button(x + BTN_W + BTN_GAP, BTN_TOP, BTN_W, BTN_H, tr(T_HUD_PAUSE), BUTTON_GREEN))
         press(0x19);
+    SDL_SetRenderTarget(renderer, target);
+    SDL_RenderTexture(renderer, layer, NULL, NULL);
+}
+
+/* The sides of a menu picture on a wide screen: the picture shrunk to
+ * 24x18 in two steps and stretched back with linear filtering, darkened,
+ * with a shadow along the picture's edges. */
+static void blurred_sides(SDL_Texture *tex, SDL_FRect area, SDL_FRect pic)
+{
+    static SDL_Texture *half, *tiny;
+    if (!half) {
+        half = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, 64, 48);
+        tiny = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, 24, 18);
+        if (!half || !tiny)
+            return;
+        SDL_SetTextureScaleMode(half, SDL_SCALEMODE_LINEAR);
+        SDL_SetTextureScaleMode(tiny, SDL_SCALEMODE_LINEAR);
+    }
+    if (!tiny)
+        return;
+    SDL_ScaleMode mode;
+    SDL_GetTextureScaleMode(tex, &mode);
+    SDL_SetTextureScaleMode(tex, SDL_SCALEMODE_LINEAR);
+    SDL_Texture *target = SDL_GetRenderTarget(renderer);
+    SDL_SetRenderTarget(renderer, half);
+    SDL_RenderTexture(renderer, tex, NULL, NULL);
+    SDL_SetRenderTarget(renderer, tiny);
+    SDL_RenderTexture(renderer, half, NULL, NULL);
+    SDL_SetRenderTarget(renderer, target);
+    SDL_SetTextureScaleMode(tex, mode);
+    /* as wide as the area, cut at the top and bottom */
+    float h = area.w * 3 / 4;
+    SDL_FRect at = {area.x, area.y + (area.h - h) / 2, area.w, h};
+    SDL_Rect clip = {(int)area.x, (int)area.y, (int)area.w, (int)area.h};
+    SDL_SetRenderClipRect(renderer, &clip);
+    SDL_RenderTexture(renderer, tiny, NULL, &at);
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 0x68);
+    SDL_RenderFillRect(renderer, &area);
+    float step = SDL_max(2.f, roundf(area.h / 320));
+    for (int i = 0; i < 8; i++) {
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, (Uint8)(0x60 - i * 0x0c));
+        SDL_RenderFillRect(renderer, &(SDL_FRect){pic.x - (i + 1) * step, pic.y, step, pic.h});
+        SDL_RenderFillRect(renderer, &(SDL_FRect){pic.x + pic.w + i * step, pic.y, step, pic.h});
+    }
+    SDL_SetRenderClipRect(renderer, NULL);
 }
 
 void hud_present(SDL_Texture *tex, int fw, int fh)
 {
     int pw, ph;
     SDL_GetWindowSizeInPixels(window, &pw, &ph);
-    float bar = (float)hud_width(ph);
+    btn_shown = !(fw == 640 && fh == 480);
     ui_begin();
     if (tex && fw > 0 && fh > 0) {
-        float s = SDL_min((pw - bar) / fw, (float)ph / fh);
-        game_at = (SDL_FRect){bar + floorf((pw - bar - fw * s) / 2), floorf((ph - fh * s) / 2),
-                              fw * s, fh * s};
+        float s = SDL_min((float)pw / fw, (float)ph / fh);
+        game_at = (SDL_FRect){floorf((pw - fw * s) / 2), floorf((ph - fh * s) / 2), fw * s, fh * s};
+        if (game_at.w < pw - 2)
+            blurred_sides(tex, (SDL_FRect){0, 0, (float)pw, (float)ph}, game_at);
         SDL_RenderTexture(renderer, tex, NULL, &game_at);
         frame_w = fw;
         frame_h = fh;
     }
-    draw_bar();
+    if (btn_shown)
+        draw_buttons();
     ui_end();
 }
 
@@ -133,16 +179,16 @@ bool hud_event(union SDL_Event *e)
         return false;
     /* in window pixels: platform_sdl.c draws without SDL's logical size here */
     float x = e->tfinger.x, y = e->tfinger.y;
-    int pw, ph;
-    SDL_GetWindowSizeInPixels(window, &pw, &ph);
-    if (e->type == SDL_EVENT_FINGER_DOWN && x < hud_width(ph) && !bar_held) {
-        bar_finger = e->tfinger.fingerID;
-        bar_held = true;
+    SDL_FRect b = buttons_at();
+    if (e->type == SDL_EVENT_FINGER_DOWN && btn_shown && !btn_held && x >= b.x && x < b.x + b.w &&
+        y >= b.y && y < b.y + b.h) {
+        btn_finger = e->tfinger.fingerID;
+        btn_held = true;
         as_mouse(SDL_EVENT_MOUSE_MOTION, x, y);
         as_mouse(SDL_EVENT_MOUSE_BUTTON_DOWN, x, y);
         return true;
     }
-    if (bar_held && e->tfinger.fingerID == bar_finger) {
+    if (btn_held && e->tfinger.fingerID == btn_finger) {
         if (e->type == SDL_EVENT_FINGER_MOTION) {
             as_mouse(SDL_EVENT_MOUSE_MOTION, x, y);
         } else {
@@ -151,7 +197,7 @@ bool hud_event(union SDL_Event *e)
                 x = y = -1000;
             as_mouse(SDL_EVENT_MOUSE_BUTTON_UP, x, y);
             as_mouse(SDL_EVENT_MOUSE_MOTION, -1000, -1000);
-            bar_held = false;
+            btn_held = false;
         }
         return true;
     }

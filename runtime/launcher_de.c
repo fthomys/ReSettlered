@@ -111,9 +111,6 @@ const char *const launcher_de[T_COUNT] = {
     [T_UPDATE_SELF_BUILT] = "Diese Kopie ist selbst gebaut und aktualisiert sich nicht. "
         "Die neue Version holen Sie mit git pull.",
     [T_LANGUAGE_TITLE] = "Sprache",
-    [T_HUD_MENU] = "Menü",
-    [T_HUD_SITES] = "Bauhilfe",
-    [T_HUD_RIGHT] = "Rechts",
     [T_HUD_SPEED] = "Tempo",
     [T_HUD_PAUSE] = "Pause",
 };
