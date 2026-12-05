@@ -80,7 +80,7 @@ git tag v0.1.0 && git push origin v0.1.0
 
 The artifacts are the package files themselves, not zips, so `gh run
 download` cannot unpack them; the run page offers them, or
-`gh api repos/fthomys/ReSettlered/actions/artifacts/ID/zip > FILE`.
+`gh api repos/fthomys/ReSettlered II/actions/artifacts/ID/zip > FILE`.
 
 Headless runs follow the real clock, and the game animates trees, water
 and flags by its timer. A screenshot of a game scene therefore catches
@@ -101,7 +101,7 @@ from the `+` the version label shows when the working tree had changes.
 | `config/` | One JSON file per supported executable |
 | `patches/s2/` | Fixes and features for `S2.EXE`, written against `runtime/mod.h`; `<version>/addr.h` has the addresses for each version |
 | `mods/` | The player's mods; `mods/README.md` is the guide |
-| `maps/` | Maps that come with ReSettlered, copied next to the program; `maps/README.md` |
+| `maps/` | Maps that come with ReSettlered II, copied next to the program; `maps/README.md` |
 | `examples/mods/` | Example mods |
 | `tests/scripts/` | Input scripts for headless test runs |
 | `third_party/` | SDL3 headers, TinySoundFont, Nuked OPL3, TinyCC, Capstone |
@@ -179,7 +179,7 @@ first map of the "ReSettlered" section; `tests/scripts/ds-maps.txt`
 `dsmaps/` `--ds-maps` filled from a cartridge image;
 `tests/scripts/launcher.txt` drives the launcher window instead of the
 game (see above);
-`tests/scripts/settings-pages.txt` opens every page of the ReSettlered
+`tests/scripts/settings-pages.txt` opens every page of the ReSettlered II
 settings and goes back up each level (use a scratch `--user-dir`, it
 switches the scaling);
 `tests/scripts/discord.txt` switches the Discord status off and on, run

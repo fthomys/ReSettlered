@@ -1,4 +1,4 @@
-# ReSettlered
+# ReSettlered II
 
 Static recompilation of *Die Siedler II Gold Edition* (*The Settlers II Gold
 Edition*, DOS, 1997) to native code. A recompiler (`recomp/`) translates the
@@ -8,19 +8,24 @@ emulator: the game code runs as compiled C.
 
 The repository holds no game files. You need your own copy.
 
+The project was called ReSettlered until December 2026; the II keeps the
+name free for other games of the series. Files and folders on disk are
+named `ReSettlered2` (`ReSettlered2.exe`, the data folder), and the old
+data folder moves to the new name on the first start.
+
 ## Download
 
-[Releases](https://github.com/fthomys/ReSettlered/releases) have a
+[Releases](https://github.com/fthomys/ReSettlered2/releases) have a
 package for each system; the newest build of `main` is under
-[Actions](https://github.com/fthomys/ReSettlered/actions/workflows/build.yml)
+[Actions](https://github.com/fthomys/ReSettlered2/actions/workflows/build.yml)
 (open the latest run, the files are at the bottom; a GitHub account is
 needed there):
 
 | System | Package |
 |---|---|
-| Windows 10 and 11, 64 bit | `ReSettlered-…-windows-x86_64-setup.exe`, an installer that needs no administrator rights, or the same as a `.zip` to unpack anywhere |
-| macOS 11 or later, Apple Silicon | `ReSettlered-…-macos-arm64.dmg`: drag ReSettlered into Applications |
-| Linux x86-64 | `ReSettlered-…-linux-x86_64.AppImage`: make it executable and start it |
+| Windows 10 and 11, 64 bit | `ReSettlered2-…-windows-x86_64-setup.exe`, an installer that needs no administrator rights, or the same as a `.zip` to unpack anywhere |
+| macOS 11 or later, Apple Silicon | `ReSettlered2-…-macos-arm64.dmg`: drag ReSettlered II into Applications |
+| Linux x86-64 | `ReSettlered2-…-linux-x86_64.AppImage`: make it executable and start it |
 
 They hold the launcher program, no game code. Its first start asks for
 the folder your Siedler II is installed in, copies the game from there and
@@ -43,11 +48,11 @@ The Windows package is built but not tried yet.
 | Music, General MIDI | works with a SoundFont (`make soundfont`) |
 | Music, FM synthesis (AdLib/Sound Blaster sound) | works; the drivers are recompiled from the game's `DRIVERS/` |
 | Map zoom with the mouse wheel (100% to 600%) | works |
-| ReSettlered page: game speed, smooth camera, display and music settings | works |
+| ReSettlered II page: game speed, smooth camera, display and music settings | works |
 | Harbours and ships in free games | can be switched on; the harbour is offered, ships and expeditions are not tested in play yet |
-| ReSettlered maps in the map chooser | works; `maps/` holds them, the chooser lists them under "ReSettlered" |
-| Discord status ("Rich Presence"): menu or game, kind of game, map, time | works; on by default, can be switched off on the ReSettlered page |
-| Window and task bar icon | works; the R of the ReSettlered logo |
+| ReSettlered II maps in the map chooser | works; `maps/` holds them, the chooser lists them under "ReSettlered" |
+| Discord status ("Rich Presence"): menu or game, kind of game, map, time | works; on by default, can be switched off on the ReSettlered II page |
+| Window and task bar icon | works; the R of the ReSettlered II logo |
 | Maps from Die Siedler DS | works; `--ds-maps` takes them from your own cartridge image, the chooser lists them under "Siedler DS" |
 | Launcher window (`make tcc`): first start with your game folder and DS image, copies the game in, translates `S2.EXE` itself, starts the game | works on Linux; the system's file and folder dialogs are not tested yet |
 | Packages: Windows installer and zip, macOS DMG, Linux AppImage, built by GitHub Actions | built for every push to `main` and every tag `v*`; the AppImage passes the launcher test, the DMG and the Windows packages are not tried yet |
@@ -67,7 +72,7 @@ Supported executables, all version 1.51 of the Gold Edition:
 | English (UK) | `38ad44d1d10313f5527771cdf7a11aab6cc7eaecc35e2753f3995f1fe9137613` | `config/s2_v151_en.json` |
 | English (US), GOG | `2ca89f363618ff012e29d21d064e39f5b0980b63c93306941ff5232c2cf066d5` | `config/s2_v151_gog.json` |
 
-Every feature works in all three, and the ReSettlered pages follow the
+Every feature works in all three, and the ReSettlered II pages follow the
 game's language (German or English). Other versions need their own config
 and address table, see [Adding a game version](#adding-a-game-version).
 
@@ -114,7 +119,7 @@ its own, outside MSYS2 too. `make soundfont` puts the SoundFont into
 `build/soundfonts/`, where the program looks for it.
 
 The GOG installer (unpacked with `innoextract`, for example) puts the
-game's `SAVE` folder under `__support/save/SAVE`; ReSettlered takes it
+game's `SAVE` folder under `__support/save/SAVE`; ReSettlered II takes it
 from there on the first start (see below).
 
 ### macOS
@@ -145,12 +150,12 @@ build/resettlered -g /path/to/settlers2
 | `--res WxH` | start in this resolution, e.g. `1920x1080`; the in-game menu offers modern sizes too |
 | `--scroll-speed P` | right-drag map scrolling in percent; 100 is the original, 33 moves the map with the mouse |
 | `--fullscreen`, `--window` | start in borderless fullscreen or in a window; Alt+Enter switches and the choice is remembered |
-| `--music M` | `auto` (default), `fm`, `gm` or `off`, see below; without it the choice on the ReSettlered page counts |
+| `--music M` | `auto` (default), `fm`, `gm` or `off`, see below; without it the choice on the ReSettlered II page counts |
 | `--soundfont FILE` | General MIDI SoundFont (.sf2) for the music |
 | `--nosound` | no sound effects and no music |
 | `--wav FILE` | record sound effects to FILE and music to FILE.music.wav |
 | `-v` | more log output; repeat for more (`-v -v -v`) |
-| `--shots DIR` | where PrintScreen saves PNG screenshots (default: `Pictures/ReSettlered`) |
+| `--shots DIR` | where PrintScreen saves PNG screenshots (default: `Pictures/ReSettlered2`) |
 | `--headless` | no window, for automated tests |
 | `--script FILE` | timed input (mouse, clicks, keys, screenshots); format in `runtime/platform_sdl.c` |
 | `--user-dir DIR` | data folder for saved games and settings instead of the platform's |
@@ -159,7 +164,7 @@ build/resettlered -g /path/to/settlers2
 
 Alt+Enter switches between a window and borderless fullscreen at the
 desktop resolution. PrintScreen saves a screenshot to
-`Pictures/ReSettlered/`.
+`Pictures/ReSettlered2/`.
 
 ### The launcher build
 
@@ -174,7 +179,7 @@ build/resettlered-tcc
 
 Started without `-g`, it opens the launcher window, in German or English.
 The first start asks for the folder Die Siedler II is installed in, offers
-to start with the original game's behaviour instead of ReSettlered's
+to start with the original game's behaviour instead of ReSettlered II's
 improvements, copies the game into the data folder, takes the maps of a
 Die Siedler DS cartridge image if you have one and translates `S2.EXE`.
 Afterwards the window looks like the game's main menu, on its own
@@ -188,14 +193,16 @@ message. `--install DIR` copies a folder in without the window.
 
 ### Saved games and settings
 
-ReSettlered only reads the game directory. Everything that changes lives
-in the player's data folder: `~/.local/share/ReSettlered/` on Linux,
-`~/Library/Application Support/ReSettlered/` on macOS,
-`%APPDATA%\ReSettlered\` on Windows (`--user-dir` picks another one):
+ReSettlered II only reads the game directory. Everything that changes lives
+in the player's data folder: `~/.local/share/ReSettlered2/` on Linux,
+`~/Library/Application Support/ReSettlered2/` on macOS,
+`%APPDATA%\ReSettlered2\` on Windows (`--user-dir` picks another one).
+A data folder named `ReSettlered` from before the II moves there on the
+first start, while the new one is still empty (`runtime/userdata.c`):
 
 | Path | What |
 |---|---|
-| `settings.ini` | the choices of the ReSettlered page, fullscreen, zoom level |
+| `settings.ini` | the choices of the ReSettlered II page, fullscreen, zoom level |
 | `s2_v151/SAVE/` | the German game's saved games, campaign progress and resolution |
 | `s2_v151_en/`, `s2_v151_gog/` | the same for the English and GOG builds |
 | `s2_v151/REMAP.DAT`, `HEAP.LOG`, `SYSTEM.LOG` | a colour table the game rebuilds at every start, and its error logs |
@@ -280,9 +287,9 @@ part is cut from that, so 100% is the farthest out
 Observation windows keep the game's own scale and magnifier; over them the
 wheel and the middle button leave the map alone.
 
-### The ReSettlered page
+### The ReSettlered II page
 
-The options menu has a green "ReSettlered" button that opens a page in the
+The options menu has a green "ReSettlered II" button that opens a page in the
 game's own style (`patches/s2/options.c`), in the game's language. It has
 one button per category; each opens a page with that category's settings,
 and "Zurück" goes back up one level:
@@ -294,7 +301,7 @@ and "Zurück" goes back up one level:
 | Controls / Steuerung | Move the map with keys / Karte mit Tasten bewegen | arrow keys and W, A, S, D scroll smoothly while held |
 | | Key scrolling speed / Tempo der Tasten | slow, normal, fast |
 | | Middle button drags the map / Mittlere Maustaste zieht Karte | drag the map with the middle button |
-| | Right-drag / Rechts ziehen | grabs the map (it follows the pointer, as in today's games; the default with the ReSettlered improvements) or as in the original (the camera moves the way the pointer goes) |
+| | Right-drag / Rechts ziehen | grabs the map (it follows the pointer, as in today's games; the default with the ReSettlered II improvements) or as in the original (the camera moves the way the pointer goes) |
 | | Wheel zoom / Mausrad-Zoom | on, off |
 | Game / Spiel | Game speed / Spieltempo | 1x, 2x, 4x |
 | | Seafaring in free games / Seefahrt im freien Spiel | off (default), on; see below |
@@ -320,14 +327,17 @@ and W, A, S, D scroll smoothly instead and S no longer reaches the game
 While Discord runs on the same computer, it shows under the player's name
 what they play: "In the main menu", or the kind of game ("Free game",
 "Roman campaign") with the map's title and the time since the game
-started or was loaded, in the game's language. ReSettlered talks to the
+started or was loaded, in the game's language. ReSettlered II talks to the
 Discord client over its local socket, on Windows its named pipe
 (`runtime/discord.c`), without Discord's SDK; the Flatpak and Snap
 versions of Discord work too. Without
 Discord nothing happens, and switching "Discord status" off on the
-ReSettlered page takes ReSettlered out of Discord at once. The picture next
-to it is the ReSettlered logo, `assets/logo.png`, uploaded as the art asset
-"logo" of the ReSettlered application in Discord's developer portal.
+ReSettlered II page takes ReSettlered II out of Discord at once. The picture next
+to it is the ReSettlered II logo, `assets/logo.png`, uploaded as the art asset
+"logo" of the ReSettlered II application in Discord's developer portal;
+resting the pointer on it shows "Static recompilation of The Settlers II"
+in the game's language. The name above the status ("Playing ...") is the
+application's name in the developer portal, not set by the program.
 
 ### Seafaring in free games
 
@@ -343,9 +353,9 @@ neighbours are land, with open sea two steps away, at least 10 nodes
 apart and at most 32. Maps without such coast (Afrika, Grönland, several
 of the Mission CD maps) get none.
 
-### ReSettlered maps
+### ReSettlered II maps
 
-Maps that come with ReSettlered live in `maps/` (see
+Maps that come with ReSettlered II live in `maps/` (see
 [maps/README.md](maps/README.md)); `make` copies them next to the
 program. The free game's map chooser has a fourth button, "ReSettlered",
 next to the game's "Eigene", "Alte" and "Neue" (`patches/s2/maps.c`).
@@ -404,7 +414,7 @@ services the game calls:
 
 | File | Replaces |
 |---|---|
-| `dos.c` | DOS (`int 21h`): files map case-insensitively to the game directory, plus directories that come with ReSettlered (`maps/`) and the data folder |
+| `dos.c` | DOS (`int 21h`): files map case-insensitively to the game directory, plus directories that come with ReSettlered II (`maps/`) and the data folder |
 | `dpmi.c` | DOS/4GW and DPMI (`int 31h`): selectors, memory, interrupt vectors |
 | `video.c` | VGA and VESA BIOS (`int 10h`), palette ports, retrace |
 | `input.c` | keyboard controller and mouse driver (`int 33h`) |
@@ -448,7 +458,7 @@ game's title lettering, not the lettering itself.
 
 ## License
 
-ReSettlered is free software under the GNU General Public License,
+ReSettlered II is free software under the GNU General Public License,
 version 3 or (at your option) any later version; see [LICENSE](LICENSE).
 The third-party code above keeps its own license. The game is not part of
 this project: its files, and a build made from them, stay under Blue

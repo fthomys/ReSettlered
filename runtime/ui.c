@@ -41,6 +41,7 @@ static Font fonts[FONT_COUNT] = {
     [FONT_BUTTON] = {font_alegreya_bold, 18},
     [FONT_PAGE] = {font_unifraktur, 34},
     [FONT_TITLE] = {font_unifraktur, 58},
+    [FONT_NUMERAL] = {font_alegreya_bold, 54},
 };
 
 static SDL_Window *window;
@@ -300,10 +301,10 @@ static void rescale(void)
 
 bool ui_open(const char *title)
 {
-    SDL_SetHint(SDL_HINT_APP_NAME, "ReSettlered");
+    SDL_SetHint(SDL_HINT_APP_NAME, "ReSettlered II");
     /* the name of the desktop file (packaging/linux), so desktops find
      * the icon and group the windows */
-    SDL_SetHint(SDL_HINT_APP_ID, "resettlered");
+    SDL_SetHint(SDL_HINT_APP_ID, "resettlered2");
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS)) {
         WARN("SDL_Init: %s", SDL_GetError());
         return false;
@@ -688,14 +689,29 @@ float ui_line_height(UiFont f)
 
 void ui_title(float x, float y, const char *s)
 {
-    Font *ft = &fonts[FONT_TITLE];
+    /* A Roman numeral at the end goes in FONT_NUMERAL, as the game's own
+     * title writes its II in plain capitals under the blackletter */
+    char head[96];
+    const char *num = strrchr(s, ' ');
+    if (num && num[1] && strspn(num + 1, "IVX") == strlen(num + 1))
+        num++;
+    else
+        num = NULL;
+    snprintf(head, sizeof head, "%.*s", num ? (int)(num - s) : (int)strlen(s), s);
+    Font *ft = &fonts[FONT_TITLE], *fn = &fonts[FONT_NUMERAL];
     float top = roundf(oy + y * scale), base = roundf(top + ft->ascent);
-    float sh = SDL_max(1.f, roundf(2 * scale));
+    float sh = SDL_max(1.f, roundf(2 * scale)), x0 = ox + x * scale;
     UiColor shadow = {0x34, 0x18, 0x04, 0xff};
-    run(ft, ox + x * scale + sh, base + sh, shadow, shadow, 0, 1, s, true);
     /* the logo's light gold at the top of the letters, its orange below */
-    run(ft, ox + x * scale, base, (UiColor){0xff, 0xe7, 0x72, 0xff}, (UiColor){0xd8, 0x7a, 0x10, 0xff},
-        base - ft->ascent * 0.62f, ft->ascent * 0.68f, s, true);
+    UiColor light = {0xff, 0xe7, 0x72, 0xff}, deep = {0xd8, 0x7a, 0x10, 0xff};
+    float g0 = base - ft->ascent * 0.62f, gh = ft->ascent * 0.68f;
+    run(ft, x0 + sh, base + sh, shadow, shadow, 0, 1, head, true);
+    run(ft, x0, base, light, deep, g0, gh, head, true);
+    if (num) {
+        float x1 = x0 + run(ft, 0, 0, light, light, 0, 1, head, false);
+        run(fn, x1 + sh, base + sh, shadow, shadow, 0, 1, num, true);
+        run(fn, x1, base, light, deep, g0, gh, num, true);
+    }
 }
 
 /* Breaks s into lines of at most w design pixels and draws them, or only

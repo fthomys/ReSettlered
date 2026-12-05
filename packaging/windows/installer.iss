@@ -1,11 +1,11 @@
 ; The Windows installer, built by Inno Setup in the CI from the folder
 ; tools/package.sh made:
-;   ISCC /DVersion=v0.1.0 /DSource=dist\ReSettlered /DOutput=dist installer.iss
+;   ISCC /DVersion=v0.1.0 /DSource=dist\ReSettlered2 /DOutput=dist installer.iss
 ; It installs for the current user without asking for administrator
 ; rights, in German or English after the Windows display language. Its
 ; pictures come from tools/logo.py and give it the launcher window's look:
 ; dark stone, a framed window, the gold logo. Uninstalling asks before it
-; deletes the data folder (%APPDATA%\ReSettlered), since that holds the
+; deletes the data folder (%APPDATA%\ReSettlered2), since that holds the
 ; saved games and the copy of the game.
 #if VER < EncodeVer(6, 7, 0)
   #error Inno Setup 6.7 or newer is needed: the background picture (WizardBackImageFile) came with it
@@ -14,7 +14,7 @@
   #define Version "dev"
 #endif
 #ifndef Source
-  #define Source "..\..\dist\ReSettlered"
+  #define Source "..\..\dist\ReSettlered2"
 #endif
 #ifndef Output
   #define Output "..\..\dist"
@@ -22,14 +22,14 @@
 
 [Setup]
 AppId={{6A9D706A-DBBB-45C2-901D-C884DAD800DC}
-AppName=ReSettlered
+AppName=ReSettlered II
 AppVersion={#Version}
-AppVerName=ReSettlered {#Version}
-AppPublisher=ReSettlered
-AppPublisherURL=https://github.com/fthomys/ReSettlered
-AppSupportURL=https://github.com/fthomys/ReSettlered/issues
-DefaultDirName={autopf}\ReSettlered
-DefaultGroupName=ReSettlered
+AppVerName=ReSettlered II {#Version}
+AppPublisher=ReSettlered II
+AppPublisherURL=https://github.com/fthomys/ReSettlered2
+AppSupportURL=https://github.com/fthomys/ReSettlered2/issues
+DefaultDirName={autopf}\ReSettlered2
+DefaultGroupName=ReSettlered II
 DisableProgramGroupPage=yes
 ; the welcome page says what the game needs; the summary before copying
 ; would only repeat the folder
@@ -42,9 +42,9 @@ ShowLanguageDialog=auto
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#Output}
-OutputBaseFilename=ReSettlered-{#Version}-windows-x86_64-setup
+OutputBaseFilename=ReSettlered2-{#Version}-windows-x86_64-setup
 SetupIconFile=..\..\assets\icon.ico
-UninstallDisplayIcon={app}\ReSettlered.exe
+UninstallDisplayIcon={app}\ReSettlered2.exe
 Compression=lzma2
 SolidCompression=yes
 ; dark like the launcher, whatever Windows is set to
@@ -61,14 +61,14 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 
 [Messages]
-en.WelcomeLabel2=This will install [name/ver] on your computer.%n%nReSettlered plays The Settlers II Gold Edition on today's Windows, without DOSBox. It does not come with the game: it needs your copy, the German or English Gold Edition 1.51 or the one from GOG. On its first start it asks for the folder the game is installed in.
-de.WelcomeLabel2=Dieser Assistent installiert [name/ver] auf Ihrem Computer.%n%nReSettlered spielt Die Siedler II Gold Edition unter aktuellem Windows, ohne DOSBox. Das Spiel selbst bringt es nicht mit, es braucht Ihre Kopie: die deutsche oder englische Gold Edition 1.51 oder die Fassung von GOG. Beim ersten Start fragt es nach dem Ordner, in dem das Spiel installiert ist.
-en.FinishedLabel=ReSettlered is installed. Start it from the Start menu or the desktop.
-de.FinishedLabel=ReSettlered ist installiert. Sie starten es über das Startmenü oder den Desktop.
+en.WelcomeLabel2=This will install [name/ver] on your computer.%n%nReSettlered II plays The Settlers II Gold Edition on today's Windows, without DOSBox. It does not come with the game: it needs your copy, the German or English Gold Edition 1.51 or the one from GOG. On its first start it asks for the folder the game is installed in.
+de.WelcomeLabel2=Dieser Assistent installiert [name/ver] auf Ihrem Computer.%n%nReSettlered II spielt Die Siedler II Gold Edition unter aktuellem Windows, ohne DOSBox. Das Spiel selbst bringt es nicht mit, es braucht Ihre Kopie: die deutsche oder englische Gold Edition 1.51 oder die Fassung von GOG. Beim ersten Start fragt es nach dem Ordner, in dem das Spiel installiert ist.
+en.FinishedLabel=ReSettlered II is installed. Start it from the Start menu or the desktop.
+de.FinishedLabel=ReSettlered II ist installiert. Sie starten es über das Startmenü oder den Desktop.
 
 [CustomMessages]
-en.DeleteData=Also delete ReSettlered's data folder?%n%n%1%n%nIt holds your saved games, the settings and ReSettlered's copy of the game. Keep it to play on after installing ReSettlered again.
-de.DeleteData=Auch den Datenordner von ReSettlered löschen?%n%n%1%n%nEr enthält Ihre Spielstände, die Einstellungen und die Spielkopie von ReSettlered. Behalten Sie ihn, um nach einer neuen Installation weiterzuspielen.
+en.DeleteData=Also delete ReSettlered II's data folder?%n%n%1%n%nIt holds your saved games, the settings and ReSettlered II's copy of the game. Keep it to play on after installing ReSettlered II again.
+de.DeleteData=Auch den Datenordner von ReSettlered II löschen?%n%n%1%n%nEr enthält Ihre Spielstände, die Einstellungen und die Spielkopie von ReSettlered II. Behalten Sie ihn, um nach einer neuen Installation weiterzuspielen.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
@@ -77,15 +77,20 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#Source}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [InstallDelete]
-; files of an older version that this one no longer has
+; files of an older version that this one no longer has; before the II
+; the program and its shortcuts were called ReSettlered (the AppId stayed,
+; so this installs over such a version)
 Type: filesandordirs; Name: "{app}\tcc"
+Type: files; Name: "{app}\ReSettlered.exe"
+Type: files; Name: "{autoprograms}\ReSettlered.lnk"
+Type: files; Name: "{autodesktop}\ReSettlered.lnk"
 
 [Icons]
-Name: "{autoprograms}\ReSettlered"; Filename: "{app}\ReSettlered.exe"
-Name: "{autodesktop}\ReSettlered"; Filename: "{app}\ReSettlered.exe"; Tasks: desktopicon
+Name: "{autoprograms}\ReSettlered II"; Filename: "{app}\ReSettlered2.exe"
+Name: "{autodesktop}\ReSettlered II"; Filename: "{app}\ReSettlered2.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\ReSettlered.exe"; Description: "{cm:LaunchProgram,ReSettlered}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\ReSettlered2.exe"; Description: "{cm:LaunchProgram,ReSettlered II}"; Flags: nowait postinstall skipifsilent
 
 [Code]
 // The data folder is SDL's preferences folder (runtime/userdata.c). A
@@ -96,7 +101,7 @@ var
 begin
   if CurUninstallStep <> usPostUninstall then
     Exit;
-  Data := ExpandConstant('{userappdata}\ReSettlered');
+  Data := ExpandConstant('{userappdata}\ReSettlered2');
   if DirExists(Data) and not UninstallSilent and
      (MsgBox(FmtMessage(CustomMessage('DeleteData'), [Data]), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES) then
     DelTree(Data, True, True, True);

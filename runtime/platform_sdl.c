@@ -35,7 +35,7 @@ static float rel_rest_x, rel_rest_y;
 
 int desktop_w, desktop_h;
 
-/* The R of the ReSettlered logo (runtime/icon.h). The other sizes go
+/* The R of the ReSettlered II logo (runtime/icon.h). The other sizes go
  * along, so title bar, task bar and switcher each get a sharp one; on
  * Wayland the compositor needs the icon protocol for this (KDE has it).
  * The launcher window gets the same. */
@@ -70,10 +70,10 @@ void platform_init(void)
             desktop_w = desktop_h = 0;
         return;
     }
-    SDL_SetHint(SDL_HINT_APP_NAME, "ReSettlered");
+    SDL_SetHint(SDL_HINT_APP_NAME, "ReSettlered II");
     /* the name of the desktop file (packaging/linux), so desktops find
      * the icon and group the windows */
-    SDL_SetHint(SDL_HINT_APP_ID, "resettlered");
+    SDL_SetHint(SDL_HINT_APP_ID, "resettlered2");
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS))
         fatal("SDL_Init: %s", SDL_GetError());
     bool fullscreen = opt_fullscreen >= 0 ? opt_fullscreen : settings_get("fullscreen", 0);
@@ -85,7 +85,7 @@ void platform_init(void)
      * up to the screen; the desktop size below is then in pixels too. */
     flags |= SDL_WINDOW_HIGH_PIXEL_DENSITY;
 #endif
-    window = SDL_CreateWindow("Die Siedler II - ReSettlered", 1280, 960, flags);
+    window = SDL_CreateWindow("Die Siedler II - ReSettlered II", 1280, 960, flags);
     if (!window)
         fatal("SDL_CreateWindow: %s", SDL_GetError());
     platform_set_icon(window);
@@ -288,14 +288,14 @@ static void save_shot(const char *name)
     write_shot(path);
 }
 
-/* PrintScreen: into --shots if given, else Pictures/ReSettlered (or the
+/* PrintScreen: into --shots if given, else Pictures/ReSettlered2 (or the
  * preferences folder), named after the time */
 static void player_shot(void)
 {
     char stamp[64], name[96], path[1024];
     time_t now = time(NULL);
     strftime(stamp, sizeof stamp, "%Y-%m-%d %H-%M-%S", localtime(&now));
-    snprintf(name, sizeof name, "ReSettlered %s", stamp);
+    snprintf(name, sizeof name, "ReSettlered II %s", stamp);
     if (opt_shot_dir) {
         save_shot(name);
         return;
@@ -304,12 +304,12 @@ static void player_shot(void)
     char *pref = NULL;
     const char *base = SDL_GetUserFolder(SDL_FOLDER_PICTURES);
     if (!base)
-        base = pref = SDL_GetPrefPath("", "ReSettlered");
+        base = pref = SDL_GetPrefPath("", RT_DIR_NAME);
     if (!base)
         return;
-    snprintf(path, sizeof path, "%sReSettlered", base);
+    snprintf(path, sizeof path, "%s" RT_DIR_NAME, base);
     SDL_CreateDirectory(path);
-    snprintf(path, sizeof path, "%sReSettlered/%s.png", base, name);
+    snprintf(path, sizeof path, "%s" RT_DIR_NAME "/%s.png", base, name);
     SDL_free(pref);
     write_shot(path);
 }

@@ -1,4 +1,4 @@
-# ReSettlered pages: open every category, the key overview, and go back up
+# ReSettlered II pages: open every category, the key overview, and go back up
 # each level; switches the scaling once (display-toggled.png shows the new
 # label). Run with --user-dir in a scratch folder, it changes settings.ini.
 3.0 mouse 320 240

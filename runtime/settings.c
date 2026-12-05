@@ -1,7 +1,7 @@
 /* Player preferences of the runtime (not of the game), as key=value lines
  * in settings.ini in SDL's per-user preferences directory:
- * ~/.local/share/ReSettlered on Linux, %APPDATA%\ReSettlered on Windows,
- * ~/Library/Application Support/ReSettlered on macOS. Headless runs
+ * ~/.local/share/ReSettlered2 on Linux, %APPDATA%\ReSettlered2 on Windows,
+ * ~/Library/Application Support/ReSettlered2 on macOS. Headless runs
  * neither read nor write it, so tests do not depend on or change a
  * player's setup. */
 #include <SDL3/SDL.h>

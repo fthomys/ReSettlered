@@ -26,6 +26,7 @@ typedef enum {
     FONT_BUTTON,
     FONT_PAGE,                  /* page and window titles, in the logo's blackletter */
     FONT_TITLE,                 /* "ReSettlered" */
+    FONT_NUMERAL,               /* the title's "II": the blackletter's I reads as J today */
     FONT_COUNT
 } UiFont;
 

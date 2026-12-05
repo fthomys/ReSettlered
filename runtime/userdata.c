@@ -5,7 +5,7 @@
  * at every start. A game directory then changes with every session, and
  * one that is read-only (a package, a shared install) cannot be played.
  * Here everything the game writes goes to the player's data folder, the
- * one SDL names for the platform (~/.local/share/ReSettlered on Linux,
+ * one SDL names for the platform (~/.local/share/ReSettlered2 on Linux,
  * Application Support on macOS, AppData on Windows), in a folder per game
  * version, since saved games of one build may not suit another. The config
  * says what that is (game->save_dir, game->user_files); the game
@@ -25,6 +25,44 @@
 
 const char *opt_user_dir;
 
+/* Before the project took the II, the data folder was "ReSettlered" next
+ * to this one. SDL has just created the new folder; while it is still
+ * empty, the old one takes its place, with the copy of the game, the
+ * saved games and the settings. */
+static SDL_EnumerationResult SDLCALL found_entry(void *data, const char *dir, const char *name)
+{
+    (void)dir;
+    (void)name;
+    *(bool *)data = true;
+    return SDL_ENUM_SUCCESS;    /* one is enough */
+}
+
+static void move_old_folder(const char *base)
+{
+    char now[1024], old[1024];
+    snprintf(now, sizeof now, "%s", base);
+    size_t n = strlen(now);
+    while (n && (now[n - 1] == '/' || now[n - 1] == '\\'))
+        now[--n] = 0;
+    size_t cut = n;
+    while (cut && now[cut - 1] != '/' && now[cut - 1] != '\\')
+        cut--;
+    snprintf(old, sizeof old, "%.*sReSettlered", (int)cut, now);
+    SDL_PathInfo info;
+    if (!SDL_GetPathInfo(old, &info) || info.type != SDL_PATHTYPE_DIRECTORY)
+        return;
+    bool used = false;
+    SDL_EnumerateDirectory(now, found_entry, &used);
+    if (used)
+        return;
+    if (!SDL_RemovePath(now) || !SDL_RenamePath(old, now)) {
+        WARN("cannot move the old data folder %s to %s: %s", old, now, SDL_GetError());
+        SDL_CreateDirectory(now);
+        return;
+    }
+    INFO("moved the data folder %s to %s", old, now);
+}
+
 const char *user_dir(void)
 {
     static char base[1024];
@@ -35,11 +73,12 @@ const char *user_dir(void)
     } else if (opt_headless) {
         return NULL;
     } else {
-        char *pref = SDL_GetPrefPath("", "ReSettlered");
+        char *pref = SDL_GetPrefPath("", RT_DIR_NAME);
         if (!pref)
             return NULL;
         snprintf(base, sizeof base, "%s", pref);
         SDL_free(pref);
+        move_old_folder(base);
     }
     if (!SDL_CreateDirectory(base)) {
         WARN("cannot create %s: %s", base, SDL_GetError());

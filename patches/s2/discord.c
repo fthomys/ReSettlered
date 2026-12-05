@@ -1,6 +1,6 @@
 /* What Discord shows under the player's name (runtime/discord.c does the
  * talking): "In the main menu", or the kind of game with its map and the
- * time since it started. On by default, switched off on the ReSettlered
+ * time since it started. On by default, switched off on the ReSettlered II
  * page ("discord"); the texts follow the game's language.
  *
  * The game keeps no flag that says a game is running, so the state comes
@@ -38,6 +38,8 @@ static LangText kind(uint16_t type)
 
 static void show(void)
 {
+    /* the language is final only once the game has read its command line */
+    discord_logo_text(lang(L_DISCORD_LOGO));
     if (!settings_get("discord", 1) || where == NOTHING) {
         discord_show(NULL, NULL, 0);
         return;

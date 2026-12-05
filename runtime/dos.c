@@ -128,7 +128,7 @@ static bool hidden_file(const char *dos)
     return !strcasecmp(base, "DIG.INI") || !strcasecmp(base, "MDI.INI");
 }
 
-/* Paths of the game directory that live elsewhere: what ReSettlered
+/* Paths of the game directory that live elsewhere: what ReSettlered II
  * brings (its maps) and what the game writes (kept in the player's data
  * folder, runtime/userdata.c). A mount is a directory or a file. */
 typedef struct {

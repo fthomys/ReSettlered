@@ -1,4 +1,4 @@
-/* More sections in the map chooser: the maps that come with ReSettlered,
+/* More sections in the map chooser: the maps that come with ReSettlered II,
  * and the ones imported from "Die Siedler DS".
  *
  * The free game's map chooser (FN_MAP_CHOOSER) has three buttons that fill
@@ -12,7 +12,7 @@
  * directory, which the runtime mounts onto a host folder. The names have
  * six letters like "worlds", so they fit where the game keeps it.
  *
- * - "ReSettlered" lists maps/ next to the program, the maps that ship
+ * - "ReSettlered II" lists maps/ next to the program, the maps that ship
  *   with it.
  * - "Siedler DS" lists dsmaps/ in the player's data folder, where
  *   --ds-maps (runtime/dsmaps.c) puts the maps it takes from the
@@ -135,6 +135,7 @@ static void init(void)
         have_ds = true;
     }
     rect = mod_alloc(8);
+    /* the chooser's buttons are too narrow for "ReSettlered II" */
     sections[RESETTLERED].label = menu_string("ReSettlered", LABEL_SIZE);
     sections[DS].label = menu_string("", LABEL_SIZE);
     menu_hook(&hook);

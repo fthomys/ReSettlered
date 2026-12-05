@@ -127,8 +127,8 @@ void video_init(void)
     }
     /* ROM strings and mode list referenced by the VBE info block */
     uint32_t rom = ROM_BASE;
-    strcpy((char *)MEM + rom + ROM_OEM, "ReSettlered VBE");
-    strcpy((char *)MEM + rom + ROM_VENDOR, "ReSettlered");
+    strcpy((char *)MEM + rom + ROM_OEM, "ReSettlered II VBE");
+    strcpy((char *)MEM + rom + ROM_VENDOR, "ReSettlered II");
     strcpy((char *)MEM + rom + ROM_PRODUCT, "native framebuffer");
     strcpy((char *)MEM + rom + ROM_REV, "1.0");
     for (unsigned i = 0; i < NUM_VBE_MODES; i++)
@@ -168,7 +168,7 @@ static void set_mode(uint16_t mode, bool clear)
     INFO("video mode %#x: %dx%d%s%s", cur_mode, scr_w, scr_h, graphics ? "" : " (text)",
          lfb_mode ? " linear" : "");
     char title[96];
-    snprintf(title, sizeof title, "Die Siedler II (%dx%d) - ReSettlered", scr_w, scr_h);
+    snprintf(title, sizeof title, "Die Siedler II (%dx%d) - ReSettlered II", scr_w, scr_h);
     platform_set_title(title);
 }
 

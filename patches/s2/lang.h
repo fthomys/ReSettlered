@@ -12,7 +12,7 @@
 #define S2R_LANG_H
 
 typedef enum {
-    /* the ReSettlered pages: the categories */
+    /* the ReSettlered II pages: the categories */
     L_CAT_DISPLAY,
     L_CAT_CONTROLS,
     L_CAT_GAME,
@@ -61,6 +61,8 @@ typedef enum {
     L_DS_MAPS,
     /* Discord's line under the player's name, seen by their friends */
     L_DISCORD_MENU,
+    /* Discord's line when the pointer rests on the logo */
+    L_DISCORD_LOGO,
     L_DISCORD_FREE,
     L_DISCORD_ROMAN,
     L_DISCORD_CAMPAIGN,

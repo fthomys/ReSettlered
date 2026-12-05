@@ -36,7 +36,7 @@
 
 #include "rt.h"
 
-#define CLIENT_ID   "1578418827870347360"   /* the ReSettlered application */
+#define CLIENT_ID   "1578418827870347360"   /* the ReSettlered II application */
 #define RETRY_MS    20000
 #define TICK_MS     250
 #define TEXT_SIZE   128                     /* Discord's limit for details and state */
@@ -45,7 +45,7 @@ enum { OP_HANDSHAKE, OP_FRAME, OP_CLOSE, OP_PING, OP_PONG };
 
 typedef struct {
     bool on;
-    char details[TEXT_SIZE], state[TEXT_SIZE];
+    char details[TEXT_SIZE], state[TEXT_SIZE], logo[TEXT_SIZE];
     int64_t start;
     unsigned version;
 } Activity;
@@ -63,6 +63,18 @@ void discord_show(const char *details, const char *state, int64_t start)
     snprintf(wanted.state, TEXT_SIZE, "%s", state ? state : "");
     wanted.start = start;
     wanted.version++;
+    SDL_UnlockMutex(lock);
+}
+
+void discord_logo_text(const char *text)
+{
+    if (!lock || !text)
+        return;
+    SDL_LockMutex(lock);
+    if (strcmp(wanted.logo, text)) {
+        snprintf(wanted.logo, TEXT_SIZE, "%s", text);
+        wanted.version++;
+    }
     SDL_UnlockMutex(lock);
 }
 
@@ -316,9 +328,11 @@ static size_t json_string(char *out, size_t size, const char *s)
 static bool send_activity(Conn fd, const Activity *a)
 {
     static unsigned nonce;
-    char json[1536], details[2 * TEXT_SIZE + 8], state[2 * TEXT_SIZE + 8], times[64] = "";
+    char json[1536], details[2 * TEXT_SIZE + 8], state[2 * TEXT_SIZE + 8], logo[2 * TEXT_SIZE + 8];
+    char times[64] = "";
     json_string(details, sizeof details, a->details);
     json_string(state, sizeof state, a->state);
+    json_string(logo, sizeof logo, a->logo[0] ? a->logo : "ReSettlered II");
     if (a->start)
         snprintf(times, sizeof times, ",\"timestamps\":{\"start\":%lld}", (long long)a->start);
     /* Discord refuses a state shorter than two characters */
@@ -326,10 +340,10 @@ static bool send_activity(Conn fd, const Activity *a)
     int n = snprintf(json, sizeof json,
                      "{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":%d,\"activity\":{"
                      "\"details\":%s%s%s%s,"
-                     "\"assets\":{\"large_image\":\"logo\",\"large_text\":\"ReSettlered\"}}},"
+                     "\"assets\":{\"large_image\":\"logo\",\"large_text\":%s}}},"
                      "\"nonce\":\"%u\"}",
                      self_pid(), details, has_state ? ",\"state\":" : "",
-                     has_state ? state : "", times, ++nonce);
+                     has_state ? state : "", times, logo, ++nonce);
     return n > 0 && (size_t)n < sizeof json && send_frame(fd, OP_FRAME, json, (size_t)n);
 }
 

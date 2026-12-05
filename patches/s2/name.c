@@ -1,4 +1,4 @@
-/* "ReSettlered - Linux x86-64 - <git revision>" on the main menu, one line
+/* "ReSettlered II - Linux x86-64 - <git revision>" on the main menu, one line
  * above the game's "© BlueByte 1997 - Deutsch - V1.51" and made the same
  * way, as a text widget in the same style, so it gets the game's font and
  * colour.
@@ -40,7 +40,7 @@ static MenuHook hook = {.built = built};
 static void init(void)
 {
     char s[64];
-    snprintf(s, sizeof s, "ReSettlered - %s %s - %s", rt_platform, rt_arch, rt_revision);
+    snprintf(s, sizeof s, "ReSettlered II - %s %s - %s", rt_platform, rt_arch, rt_revision);
     text = menu_string(s, sizeof s);
     menu_hook(&hook);
 }

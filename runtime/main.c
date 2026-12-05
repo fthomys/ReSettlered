@@ -59,7 +59,7 @@ static void log_open(void)
         WARN("cannot write %s", log_path);
         return;
     }
-    INFO("ReSettlered %s, %s %s", rt_revision, rt_platform, rt_arch);
+    INFO("ReSettlered II %s, %s %s", rt_revision, rt_platform, rt_arch);
 }
 
 const char *rt_log_path(void)
@@ -148,7 +148,7 @@ void fatal(const char *fmt, ...)
             snprintf(text, sizeof text, "%s\n\nThe log is in %s", msg, log_path);
         else
             snprintf(text, sizeof text, "%s", msg);
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "ReSettlered", text, NULL);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "ReSettlered II", text, NULL);
     }
     _exit(1);
 }
@@ -237,7 +237,7 @@ static void usage(const char *prog)
             "  --music M   auto (default), fm, gm or off; auto follows DRIVERS\\MDI.INI\n"
             "  --headless  no window; use with --shots/--script for tests\n"
             "  --user-dir DIR  data folder for saved games and settings (default: the\n"
-            "              platform's, e.g. ~/.local/share/ReSettlered; none headless)\n"
+            "              platform's, e.g. ~/.local/share/ReSettlered2; none headless)\n"
             "  --shots DIR save screenshots to DIR (PrintScreen, script, --shot-ms)\n"
             "  --shot-ms N in headless mode, save a screenshot every N ms\n"
             "  --script F  timed input script (see runtime/platform_sdl.c)\n"
@@ -385,7 +385,7 @@ int main(int argc, char **argv)
     check_game_exe();
     settings_load();
     if (!music_given) {
-        /* the ReSettlered page stores the choice for the next start */
+        /* the ReSettlered II page stores the choice for the next start */
         int m = settings_get("music", MUSIC_AUTO);
         if (m >= MUSIC_AUTO && m <= MUSIC_OFF)
             opt_music = m;

@@ -1,4 +1,4 @@
-# ReSettlered
+# ReSettlered II
 
 Static recompiler for Die Siedler II Gold (1.51: German, English and GOG
 `S2.EXE`, Watcom C++ under DOS/4GW): the game's x86 code is translated to C

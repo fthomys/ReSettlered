@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the ReSettlered logo: a gold blackletter R.
+"""Draw the ReSettlered II logo: a gold blackletter R.
 
     tools/logo.py [--font FONT.ttf] [--out assets]
 
@@ -33,6 +33,7 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 CHECKOUT = Path(__file__).resolve().parent.parent
+NUMERAL_FONT = CHECKOUT / "third_party/alegreyasans/AlegreyaSans-Bold.ttf"
 ICON_SIZES = (16, 24, 32, 48, 64, 128, 256)
 LOGO_SIZE = 1024
 
@@ -124,17 +125,25 @@ def mottled(w, h, grain, shades, seed):
     return index
 
 
-def gold_text(img, text, font, centre_x, top, shadow_off):
-    """`text` in the launcher title's gold, light at the top of the letters
-    and orange below, over a dark brown shadow"""
-    left, t, right, bottom = font.getbbox(text)
-    x = round(centre_x - (left + right) / 2)
+def gold_text(img, parts, centre_x, top, shadow_off):
+    """`parts`, pairs of text and font set on one baseline, in the launcher
+    title's gold, light at the top of the letters and orange below, over a
+    dark brown shadow"""
+    widths = [font.getlength(text) for text, font in parts]
+    asc = min(font.getbbox(text, anchor="ls")[1] for text, font in parts)
+    desc = max(font.getbbox(text, anchor="ls")[3] for text, font in parts)
+    baseline = top - asc
+    x = centre_x - sum(widths) / 2
     mask = Image.new("L", img.size, 0)
-    ImageDraw.Draw(mask).text((x, top), text, font=font, fill=255)
+    pen = ImageDraw.Draw(mask)
+    for (text, font), w in zip(parts, widths):
+        pen.text((round(x), baseline), text, font=font, fill=255, anchor="ls")
+        x += w
+    t, bottom = asc, desc
     img.paste(Image.new("RGBA", img.size, TITLE_SHADOW + (255,)),
               (0, 0), ImageChops.offset(mask, shadow_off, shadow_off))
     shade = Image.new("RGBA", (1, img.size[1]))
-    y0, y1 = top + t, top + bottom
+    y0, y1 = baseline + t, baseline + bottom
     for y in range(img.size[1]):
         f = min(1.0, max(0.0, (y - y0) / max(1, y1 - y0)))
         shade.putpixel((0, y), tuple(round(TITLE_TOP[i] + (TITLE_BOTTOM[i] - TITLE_TOP[i]) * f)
@@ -158,17 +167,21 @@ def side_image(font_path, w, h):
     pen.rectangle((line + edge, line + edge, w - line - edge - 1, h - line - edge - 1),
                    fill=FRAME_INSIDE + (255,))
     size = round(0.62 * w)
-    name = "ReSettlered"
-    font = ImageFont.truetype(str(font_path), 100)
-    left, top, right, bottom = font.getbbox(name)
-    font = ImageFont.truetype(str(font_path), round(100 * 0.78 * w / (right - left)))
-    left, top, right, bottom = font.getbbox(name)
+    # the name as the launcher writes it: blackletter, and the II in plain
+    # capitals, since the blackletter's I reads as J today
+    def parts(pt):
+        return [("ReSettlered ", ImageFont.truetype(str(font_path), pt)),
+                ("II", ImageFont.truetype(str(NUMERAL_FONT), round(pt * 54 / 58)))]
+    width = sum(font.getlength(text) for text, font in parts(100))
+    name = parts(round(100 * 0.82 * w / width))
+    height = (max(font.getbbox(text, anchor="ls")[3] for text, font in name)
+              - min(font.getbbox(text, anchor="ls")[1] for text, font in name))
     gap = round(0.04 * h)
     # logo and name together a little above the middle, where the eye
     # takes the middle to be
-    y = round((h - (size + gap + bottom)) * 0.42)
+    y = round((h - (size + gap + height)) * 0.42)
     img.alpha_composite(draw(font_path, size), (round((w - size) / 2), y))
-    gold_text(img, name, font, w / 2, y + size + gap, max(1, round(1.5 * px)))
+    gold_text(img, name, w / 2, y + size + gap, max(1, round(1.5 * px)))
     return img.convert("RGB")
 
 

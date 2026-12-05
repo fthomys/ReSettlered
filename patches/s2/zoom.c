@@ -233,7 +233,7 @@ MOD_REPLACE(FN_MAP_DRAW)
     if (v->w > 0)
         camera_frame(v->window, percent(v), has_pointer(v));
     /* the wheel zooms the view under the pointer, or this one if the
-     * pointer is on neither; switched off on the ReSettlered page it
+     * pointer is on neither; switched off on the ReSettlered II page it
      * leaves the view at 100% */
     pending += input_take_wheel();
     if (pointer_on_other())

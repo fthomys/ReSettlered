@@ -15,7 +15,7 @@
  * Here the ship pictures are loaded in every game, since a saved game may
  * hold ships whatever the setting is now, and the shipyard's button shows
  * whenever the map has harbour sites. With "seafaring" on in settings.ini
- * (the ReSettlered page), a new free game on a map without harbour sites
+ * (the ReSettlered II page), a new free game on a map without harbour sites
  * (.wld or .swd) gets them where the campaign maps have theirs: castle sites whose six
  * neighbours are land, with open sea two steps away. The rule finds 33 of
  * the 36 sites of the campaign maps. The game itself checks only for the

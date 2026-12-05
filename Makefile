@@ -121,7 +121,7 @@ FONTS := font_alegreya_regular third_party/alegreyasans/AlegreyaSans-Regular.ttf
 FONT_OBJ := $(BUILD)/fonts.o
 BIN2C := $(BUILD)/bin2c$(EXE)
 
-# Maps that come with ReSettlered go next to the program (patches/s2/maps.c)
+# Maps that come with ReSettlered II go next to the program (patches/s2/maps.c)
 MAP_SRCS := $(wildcard maps/*.SWD)
 MAP_OUT := $(MAP_SRCS:maps/%=$(BUILD)/maps/%)
 

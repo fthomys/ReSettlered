@@ -173,7 +173,11 @@ int launcher_run(int argc, char **argv);
  * fatal errors itself, and the log goes on in the window's file */
 extern bool opt_launched;
 
-/* runtime/userdata.c: the player's data folder for ReSettlered, ending in
+/* The name of ReSettlered II's folders on disk (data folder, screenshots):
+ * no space, and apart from a ReSettlered for another game */
+#define RT_DIR_NAME "ReSettlered2"
+
+/* runtime/userdata.c: the player's data folder for ReSettlered II, ending in
  * a slash (SDL's pref path, or --user-dir); NULL when headless without
  * --user-dir, so tests do not touch it */
 extern const char *opt_user_dir;
@@ -184,9 +188,11 @@ void user_data_init(void);
 
 /* runtime/discord.c: what Discord shows under the player's name. details
  * and state are UTF-8 lines, start the Unix time the clock counts from (0
- * for none); details NULL takes ReSettlered out of Discord. Any thread. */
+ * for none); details NULL takes ReSettlered II out of Discord. Any thread. */
 void discord_init(void);
 void discord_show(const char *details, const char *state, int64_t start);
+/* the line Discord shows when the pointer rests on the logo */
+void discord_logo_text(const char *text);
 void dos_int2f(Regs *r);
 
 /* video.c */
@@ -246,7 +252,7 @@ void platform_submit_frame(const uint8_t *indexed, int w, int h, int pitch, cons
 void platform_set_title(const char *t);
 void platform_set_fullscreen(bool on);  /* any thread; remembered in settings.ini */
 void platform_set_smooth(bool on);      /* same, linear instead of pixel art scaling */
-/* Directory of the ReSettlered program, ending in a slash; data that comes
+/* Directory of the ReSettlered II program, ending in a slash; data that comes
  * with it (maps/) lives there */
 const char *platform_base_dir(void);
 /* the window icon, also for the launcher window */

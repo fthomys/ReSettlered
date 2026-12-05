@@ -5,10 +5,10 @@
 #
 #   tools/package.sh VERSION [OUTDIR]
 #
-#   Linux    OUTDIR/ReSettlered-VERSION-linux-x86_64.AppImage
+#   Linux    OUTDIR/ReSettlered2-VERSION-linux-x86_64.AppImage
 #            (appimagetool from $APPIMAGETOOL or the PATH)
-#   macOS    OUTDIR/ReSettlered-VERSION-macos-arm64.dmg
-#   Windows  OUTDIR/ReSettlered/ and OUTDIR/ReSettlered-VERSION-windows-x86_64.zip
+#   macOS    OUTDIR/ReSettlered2-VERSION-macos-arm64.dmg
+#   Windows  OUTDIR/ReSettlered2/ and OUTDIR/ReSettlered2-VERSION-windows-x86_64.zip
 #            (MSYS2; the CI makes the installer from the folder with Inno Setup)
 #
 # Only the launcher program goes in, which holds no code of the game: the
@@ -45,12 +45,12 @@ resources() {
     cp "$root"/maps/*.SWD "$1/maps/" 2>/dev/null || true
 }
 
-# The licenses of ReSettlered and of everything built into the program:
+# The licenses of ReSettlered II and of everything built into the program:
 # the binary licenses ask for their texts to come along.
 licenses() {
     local d=$1/licenses
     mkdir -p "$d"
-    cp "$root/LICENSE" "$d/ReSettlered-GPL-3.txt"
+    cp "$root/LICENSE" "$d/ReSettlered2-GPL-3.txt"
     cp "$root/third_party/SDL3/LICENSE.txt" "$d/SDL3-zlib.txt"
     cp "$root/third_party/tinycc/COPYING" "$d/TinyCC-LGPL-2.1.txt"
     cp "$root/third_party/tinycc/RELICENSING" "$d/TinyCC-RELICENSING.txt"
@@ -63,13 +63,13 @@ licenses() {
     sed -n '/^This software is available under 2 licenses/,$p' "$root/third_party/stb/stb_truetype.h" \
         > "$d/stb_truetype.txt"
     cat > "$d/README.txt" <<EOF
-ReSettlered is under the GNU General Public License 3 or later. Built into
+ReSettlered II is under the GNU General Public License 3 or later. Built into
 it: SDL3 (zlib), TinyCC as libtcc (LGPL 2.1 or later), Nuked OPL3 (LGPL 2.1
 or later), Capstone (BSD, with tables under the LLVM license), TinySoundFont
 (MIT), stb_truetype (public domain or MIT), and the fonts Crimson Text and
 UnifrakturCook (SIL Open Font License 1.1). The source code of all of them,
-with the changes ReSettlered made, is at
-https://github.com/fthomys/ReSettlered
+with the changes ReSettlered II made, is at
+https://github.com/fthomys/ReSettlered2
 EOF
 }
 
@@ -79,35 +79,35 @@ readme() {
 
 case $system in
 linux)
-    app=$stage/ReSettlered.AppDir
+    app=$stage/ReSettlered2.AppDir
     mkdir -p "$app/usr/bin" "$app/usr/lib" "$app/usr/share/applications" \
-        "$app/usr/share/icons/hicolor/256x256/apps" "$app/usr/share/doc/resettlered"
-    cp "$exe" "$app/usr/bin/resettlered"
+        "$app/usr/share/icons/hicolor/256x256/apps" "$app/usr/share/doc/resettlered2"
+    cp "$exe" "$app/usr/bin/resettlered2"
     resources "$app/usr/bin"
-    licenses "$app/usr/share/doc/resettlered"
-    readme "$app/usr/share/doc/resettlered/README.txt"
+    licenses "$app/usr/share/doc/resettlered2"
+    readme "$app/usr/share/doc/resettlered2/README.txt"
     # SDL3 comes along, found through the program's run path
     sdl=$(ldd "$exe" | awk '/libSDL3/ {print $3; exit}')
     [ -n "$sdl" ] || { echo "package.sh: the program does not link libSDL3" >&2; exit 1; }
     cp -L "$sdl" "$app/usr/lib/$(basename "$sdl")"
-    patchelf --set-rpath '$ORIGIN/../lib' "$app/usr/bin/resettlered"
-    cp "$root/packaging/linux/resettlered.desktop" "$app/usr/share/applications/"
-    cp "$root/packaging/linux/resettlered.desktop" "$app/"
-    cp "$root/assets/icon-256.png" "$app/usr/share/icons/hicolor/256x256/apps/resettlered.png"
-    cp "$root/assets/icon-256.png" "$app/resettlered.png"
-    ln -s usr/bin/resettlered "$app/AppRun"
+    patchelf --set-rpath '$ORIGIN/../lib' "$app/usr/bin/resettlered2"
+    cp "$root/packaging/linux/resettlered2.desktop" "$app/usr/share/applications/"
+    cp "$root/packaging/linux/resettlered2.desktop" "$app/"
+    cp "$root/assets/icon-256.png" "$app/usr/share/icons/hicolor/256x256/apps/resettlered2.png"
+    cp "$root/assets/icon-256.png" "$app/resettlered2.png"
+    ln -s usr/bin/resettlered2 "$app/AppRun"
     # appimagetool is an AppImage itself; extracting it needs no FUSE
     ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "${APPIMAGETOOL:-appimagetool}" --no-appstream \
-        "$app" "$out/ReSettlered-$version-linux-x86_64.AppImage"
+        "$app" "$out/ReSettlered2-$version-linux-x86_64.AppImage"
     ;;
 macos)
-    app=$stage/dmg/ReSettlered.app
+    app=$stage/dmg/ReSettlered2.app
     mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
-    cp "$exe" "$app/Contents/MacOS/ReSettlered"
+    cp "$exe" "$app/Contents/MacOS/ReSettlered2"
     # SDL_GetBasePath is Contents/Resources in an app
     resources "$app/Contents/Resources"
     licenses "$app/Contents/Resources"
-    cp "$root/assets/icon.icns" "$app/Contents/Resources/ReSettlered.icns"
+    cp "$root/assets/icon.icns" "$app/Contents/Resources/ReSettlered2.icns"
     short=${version#v}
     [[ $short =~ ^[0-9]+(\.[0-9]+)*$ ]] || short=0.0.0
     sed -e "s/@VERSION@/$version/" -e "s/@SHORT_VERSION@/$short/" \
@@ -120,21 +120,21 @@ macos)
     cp -L "$src" "$app/Contents/Frameworks/$lib"
     chmod u+w "$app/Contents/Frameworks/$lib"
     install_name_tool -id "@executable_path/../Frameworks/$lib" "$app/Contents/Frameworks/$lib"
-    install_name_tool -change "$dep" "@executable_path/../Frameworks/$lib" "$app/Contents/MacOS/ReSettlered"
+    install_name_tool -change "$dep" "@executable_path/../Frameworks/$lib" "$app/Contents/MacOS/ReSettlered2"
     # changed binaries need a signature again on Apple Silicon; ad hoc,
     # as there is no developer account (docs/launcher.md)
     codesign --force --sign - "$app/Contents/Frameworks/$lib"
     codesign --force --sign - "$app"
     readme "$stage/dmg/README.txt"
     ln -s /Applications "$stage/dmg/Applications"
-    hdiutil create -volname ReSettlered -srcfolder "$stage/dmg" -ov -format UDZO \
-        "$out/ReSettlered-$version-macos-arm64.dmg"
+    hdiutil create -volname "ReSettlered II" -srcfolder "$stage/dmg" -ov -format UDZO \
+        "$out/ReSettlered2-$version-macos-arm64.dmg"
     ;;
 windows)
-    dir=$out/ReSettlered
+    dir=$out/ReSettlered2
     rm -rf "$dir"
     mkdir -p "$dir"
-    cp "$exe" "$dir/ReSettlered.exe"
+    cp "$exe" "$dir/ReSettlered2.exe"
     # SDL3 and whatever else of MSYS2 the program needs, read from the
     # import tables (ldd starts the program and printed no MSYS2 paths in
     # the CI); the DLLs Windows has itself are not in MSYS2's bin
@@ -155,8 +155,8 @@ windows)
     resources "$dir"
     licenses "$dir"
     readme "$dir/README.txt"
-    (cd "$out" && rm -f "ReSettlered-$version-windows-x86_64.zip" &&
-        zip -qr "ReSettlered-$version-windows-x86_64.zip" ReSettlered)
+    (cd "$out" && rm -f "ReSettlered2-$version-windows-x86_64.zip" &&
+        zip -qr "ReSettlered2-$version-windows-x86_64.zip" ReSettlered2)
     ;;
 esac
 echo "package.sh: $(ls "$out")"

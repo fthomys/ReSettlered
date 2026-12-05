@@ -1,6 +1,6 @@
 # Architecture
 
-ReSettlered turns the DOS executable of Die Siedler II Gold (`S2.EXE`,
+ReSettlered II turns the DOS executable of Die Siedler II Gold (`S2.EXE`,
 Watcom C++, DOS/4GW) into C and links it with a native runtime. Nothing is
 emulated at run time: every guest instruction becomes C code before the
 build, and the services the game asked DOS, DOS/4GW, the BIOS and the PC
@@ -150,7 +150,7 @@ original file embedded, registered in `gen/drivers.c`. Helpers are in
 |---|---|
 | `main.c` | Options, guest memory, loading the image, the guest thread, `fatal` |
 | `dispatch.c` | Indirect calls, return mismatches, software interrupts, port routing, real-mode calls (`rt_int_rm`, `rm_driver_call`) |
-| `dos.c` | DOS `int 21h` and `int 2Fh`; DOS paths map case-insensitively into the game directory; `dos_mount` shows directories that come with ReSettlered in its root (`maps/` as `RSMAPS`, the data folder's `dsmaps/` as `DSMAPS`); `dos_count` tells the patches how many files the game would list in one |
+| `dos.c` | DOS `int 21h` and `int 2Fh`; DOS paths map case-insensitively into the game directory; `dos_mount` shows directories that come with ReSettlered II in its root (`maps/` as `RSMAPS`, the data folder's `dsmaps/` as `DSMAPS`); `dos_count` tells the patches how many files the game would list in one |
 | `dpmi.c` | DOS/4GW and DPMI `int 31h`: descriptors, DOS memory, extended memory, interrupt vectors, real-mode interrupt calls (0300h) |
 | `video.c` | VGA and VESA BIOS `int 10h`, banked window and linear framebuffer, palette ports, retrace |
 | `input.c` | Keyboard controller and the mouse driver `int 33h`; which keys and buttons are held, for patches |
@@ -162,7 +162,7 @@ original file embedded, registered in `gen/drivers.c`. Helpers are in
 | `discord.c` | Discord's Rich Presence over the Discord client's local socket (a named pipe on Windows), on a thread of its own; the patches say what to show (`discord_show`) |
 | `icon.h` | The window icon in several sizes, from `build/icon.c`; `platform_sdl.c` sets it |
 | `userdata.c` | The player's data folder (SDL's pref path or `--user-dir`): mounts what the game writes there (config `user_data`) and fills a new save directory from the game's |
-| `settings.c` | The runtime's own preferences, `settings.ini` in the player's data folder; the ReSettlered page and the patches read and write them, from any thread |
+| `settings.c` | The runtime's own preferences, `settings.ini` in the player's data folder; the ReSettlered II page and the patches read and write them, from any thread |
 | `version.c` | Git revision, OS and CPU for the main menu line; the Makefile writes `build/version.h` |
 | `mod.c`, `mod.h` | Mod and patch interface |
 | `platform_sdl.c` | Window, presenting frames (pixel art or smooth scaling), fullscreen, screenshots, input capture, headless mode, input scripts |
@@ -172,7 +172,7 @@ original file embedded, registered in `gen/drivers.c`. Helpers are in
 | `cpu.h`, `fpu.h` | CPU state and helpers used by the generated code |
 | `rt.h`, `image.h` | Shared declarations, memory map |
 | `module.h`, `module_static.c` | The game module (`game`): what the runtime takes from `gen/`; the build with make links it in |
-| `launcher.c`, `launcher.h` | The launcher window of `resettlered-tcc`: first start (game folder, the original-or-ReSettlered tick, copy, DS image, translation), the main page and the Maps, Settings and Tools pages, error windows, the game as a process of its own that it hides for, its fatal error or the game's own message afterwards, a new start on exit code 2 and 3; copying, maps and translating on a thread of their own; test scripts |
+| `launcher.c`, `launcher.h` | The launcher window of `resettlered-tcc`: first start (game folder, the original-or-ReSettlered II tick, copy, DS image, translation), the main page and the Maps, Settings and Tools pages, error windows, the game as a process of its own that it hides for, its fatal error or the game's own message afterwards, a new start on exit code 2 and 3; copying, maps and translating on a thread of their own; test scripts |
 | `ui.c`, `ui.h`, `truetype.c` | The launcher window's drawing kit in the look of the game's menus: its pictures behind the pages, buttons with mottled faces and stone edges made from noise in the game's colours, framed windows, a checkbox, an error window over a dimmed page; text in Alegreya Sans and UnifrakturCook (built in by `tools/bin2c.c`, rendered by stb_truetype at the screen's pixel size); keyboard focus |
 | `lbm.c` | Reads the game's menu pictures (IFF "PBM ", ByteRun1) from the player's copy for the launcher window |
 | `launcher_de.c`, `launcher_en.c` | The launcher window's texts, one UTF-8 table per language, picked by the system's language with English as the fallback |
@@ -292,9 +292,9 @@ The patches:
 | File | What |
 |---|---|
 | `menu.c`, `menu.h` | Owns the menu functions (page builder, events, texts, backgrounds) and lets the other files hook in, since a function can be replaced only once |
-| `options.c` | The ReSettlered page, one page per category of settings, and the key overview |
+| `options.c` | The ReSettlered II page, one page per category of settings, and the key overview |
 | `lang.h`, `lang.c`, `lang_en.c`, `lang_de.c` | The texts of the patches, one UTF-8 table per language, picked by the game's language word with English as the fallback; `menu_set_string` turns them into the fonts' code page 437 |
-| `name.c` | The ReSettlered line on the main menu |
+| `name.c` | The ReSettlered II line on the main menu |
 | `resolution.c` | Modern sizes in the resolution menu |
 | `frame.c` | The map frame at any size |
 | `zoom.c` | Wheel zoom of the map view |
@@ -302,9 +302,9 @@ The patches:
 | `speed.c` | Game speed |
 | `seafaring.c` | Harbours and ships in free games: ship pictures always, the shipyard's button on maps with harbour sites, generated harbour sites when switched on |
 | `cdfiles.c` | A picture of the game's own for the credits picture the German and English (UK) versions leave on the CD |
-| `maps.c` | The map chooser's "ReSettlered" section, listing `maps/`, and "Siedler DS", listing the maps `--ds-maps` (`runtime/dsmaps.c`) put into the data folder |
+| `maps.c` | The map chooser's "ReSettlered" section (the short name: its buttons are narrow), listing `maps/`, and "Siedler DS", listing the maps `--ds-maps` (`runtime/dsmaps.c`) put into the data folder |
 | `heap.c` | Large requests to the game's heap (a quarter megabyte and up) with their caller in the log at the debug level, for "HEAP: Out of memory" |
-| `discord.c` | What the Discord status says: main menu, or kind of game, map title and start time; switched on the ReSettlered page |
+| `discord.c` | What the Discord status says: main menu, or kind of game, map title and start time; switched on the ReSettlered II page |
 | `features.h` | What these files call in each other |
 
 ## Configuration (config/*.json)

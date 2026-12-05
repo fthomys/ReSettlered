@@ -4,10 +4,10 @@
  * 0x4491ac (EAX map view, EDX and EBX the distance in map pixels) on the
  * game window's map view at +0xd9. Here the arrow keys and W, A, S, D move
  * the map smoothly while they are held, at the speed chosen on the
- * ReSettlered page, and dragging with the middle button moves the map with
+ * ReSettlered II page, and dragging with the middle button moves the map with
  * the pointer as if grabbing it. The right button does the same while the
  * setting drag_board is on (input_drag_board, the default with the
- * ReSettlered improvements); then zoom.c keeps the game's own right-drag,
+ * ReSettlered II improvements); then zoom.c keeps the game's own right-drag,
  * which moves the camera the way the pointer goes, from starting. With the
  * setting off, right-drag is the game's.
  *

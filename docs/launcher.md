@@ -26,8 +26,8 @@ ours, with the DS cartridge in the place of the DLC.
 
 ## For the player
 
-1. Unpack the zip (`ReSettlered.app` on macOS, an AppImage on Linux,
-   `ReSettlered.exe` with `SDL3.dll` on Windows) and start it.
+1. Unpack the zip (`ReSettlered2.app` on macOS, an AppImage on Linux,
+   `ReSettlered2.exe` with `SDL3.dll` on Windows) and start it.
 2. First start: choose the Siedler II folder; the hash of `S2.EXE` picks
    the version, an unknown or modified file is refused with a message.
    Optionally choose a Die Siedler DS cartridge image for its maps (can be
@@ -50,7 +50,7 @@ ours, with the DS cartridge in the place of the DLC.
 - **Own interface in C on SDL3**, no C++ and no large UI library. SDL3
   has native file and folder dialogs.
 - **A launcher window of its own** (owner, 2026-12-05, after trying the
-  page the game drew): one program, `ReSettlered`, that opens the
+  page the game drew): one program, `ReSettlered II`, that opens the
   launcher first and starts the game as its child process when the
   player presses Spielen; afterwards the launcher is back. Players never
   need the command line. No music in the launcher. It replaces the
@@ -66,7 +66,7 @@ ours, with the DS cartridge in the place of the DLC.
   with an error, a new start on exit code 2 (intro) and 3, as
   `SIEDLER2.EXE` did, the video itself once there is a Smacker player.
   Look: the game's background pictures behind it once the game files are
-  there, the ReSettlered logo, a dark plain background before that, a
+  there, the ReSettlered II logo, a dark plain background before that, a
   free font that comes with the program. Built in stages, each
   committed: window, font and first start; main window; settings.
 - **Unsigned packages.** No Apple developer account and no Windows code
@@ -156,13 +156,13 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      design pixels (the game's 640x480 times 1.25) scaled to the display,
      in German or English as the system is set or as chosen with its
      language button. The first start, in a framed window on a dark stone
-     backdrop, asks for the game folder, has the tick "ReSettlered-
+     backdrop, asks for the game folder, has the tick "ReSettlered-II-
      Verbesserungen einschalten" (on by default; off, the game starts as
      the original: keyboard camera, grabbing the map with the middle and
      the right button (`drag_board`; off, right-drag moves the camera as
      in 1996), wheel zoom and the
      Discord status off, speed 1x, seafaring off, each one switchable on
-     the game's ReSettlered page), copies the game with a progress bar,
+     the game's ReSettlered II page), copies the game with a progress bar,
      offers the Die Siedler DS image and translates `S2.EXE`.
      Afterwards the window is built like the game's menus. The main page
      is the game's main menu picture (`GFX/PICS/SETUP010.LBM` of the copy,
@@ -174,7 +174,7 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      copy's `WORLDS`, which the map chooser lists under "Eigene", checked
      and given a DOS name like the DS maps, `map_import` in `dsmaps.c`;
      opening that folder), Einstellungen (fullscreen, scaling, music,
-     language, the way to play ReSettlered or original, the log: normal,
+     language, the way to play ReSettlered II or original, the log: normal,
      detailed or everything, which the window hands to the game as
      `-v`), Werkzeuge (another game folder, translating again, checking
      the copy, opening the saved games, the data folder and the log).
@@ -257,29 +257,33 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
    - Linux: an AppImage made by appimagetool. The program sits in
      `usr/bin/` with `tcc/` and `maps/` next to it, SDL3 in `usr/lib/`
      with the program's run path set to `$ORIGIN/../lib`, and
-     `resettlered.desktop` with the icon. SDL3 is built from source on
+     `resettlered2.desktop` with the icon. SDL3 is built from source on
      the oldest runner, so the package runs on systems with glibc 2.35 or
      newer. The AppImage from the CI passes `tests/scripts/launcher.txt`
      (first start, DS maps, a game and back).
-   - macOS: `ReSettlered.app` in a DMG with a link to Applications. The
-     program is `Contents/MacOS/ReSettlered`, `tcc/` and `maps/` are in
+   - macOS: `ReSettlered2.app` in a DMG with a link to Applications. The
+     program is `Contents/MacOS/ReSettlered2`, `tcc/` and `maps/` are in
      `Contents/Resources/` (where `SDL_GetBasePath` points in an app),
      SDL3 (built for macOS 11) in `Contents/Frameworks/`, signed ad hoc
      after the paths were changed, as Apple Silicon requires.
-   - Windows: `ReSettlered.exe` with `SDL3.dll` and every other MSYS2
+   - Windows: `ReSettlered2.exe` with `SDL3.dll` and every other MSYS2
      DLL it needs (read from the import tables with `objdump`; today
      `libwinpthread-1.dll` and `libiconv-2.dll` too), as a zip and as an Inno Setup installer
      (`packaging/windows/installer.iss`, Inno Setup 6.7 or newer). It
      installs for the current user without a question about it
      (`/ALLUSERS` installs for everyone), speaks German or English after
      the Windows display language and asks only when that is neither,
-     and says on its first page which copies of the game ReSettlered
+     and says on its first page which copies of the game ReSettlered II
      needs. It is dark like the launcher whatever Windows is set to, with
      pictures from `tools/logo.py`: the launcher's stone behind the pages,
-     a framed window with the logo on the first and last page, the R in
+     a framed window with the logo and the name (the II in plain
+     capitals, as in the launcher's title, since the blackletter's I
+     reads as J) on the first and last page, the R in
      the corner of the others, each in the sizes for 100 to 250 percent
      display scaling. It adds a Start menu entry and a desktop icon (a
-     tick), skips the summary page, and when it uninstalls it asks
+     tick), skips the summary page, removes `ReSettlered.exe` and the
+     shortcuts of a version from before the II (same AppId, so it
+     installs over one), and when it uninstalls it asks
      whether to delete the data folder too (No by default; a silent
      uninstall keeps it). The program has the logo as its icon
      (`packaging/windows/resettlered.rc`). Installing and the launcher
@@ -287,7 +291,7 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      runner's git checked out with CRLF, which MSYS2's git took for
      changes, so the program carried a `+` in its revision and
      translated at every start; the CI turns `core.autocrlf` off.
-   - Every package carries the licenses of ReSettlered and of what is
+   - Every package carries the licenses of ReSettlered II and of what is
      built into it (`licenses/`) and a short README for players
      (`packaging/README.txt`). `make dist` makes the package of the
      system it runs on.

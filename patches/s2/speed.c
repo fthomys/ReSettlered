@@ -4,7 +4,7 @@
  * times the main loop runs the simulation step 0x4271fb per frame, and the
  * map view shows a marker while it is above 1. In the original, V toggles
  * it between 1 and 2, and with the "winter" cheat Alt+1 to Alt+6 set 1, 2,
- * 5, 10, 25 or 100. Here V steps through 1, 2 and 4, the ReSettlered page
+ * 5, 10, 25 or 100. Here V steps through 1, 2 and 4, the ReSettlered II page
  * offers the same values, and the choice is kept in settings.ini. */
 #include "features.h"
 

@@ -66,7 +66,7 @@ static struct {
 
 /* settings.ini keys of the launcher's own */
 #define SET_LANGUAGE "launcher_language"   /* 1 German, 0 English, unset: the system's */
-#define SET_STYLE "playstyle"              /* 1 ReSettlered, 0 the original */
+#define SET_STYLE "playstyle"              /* 1 ReSettlered II, 0 the original */
 #define SET_LOG "log"                      /* 0 normal, 1 debug, 2 trace */
 
 /* ---- texts ---- */
@@ -289,7 +289,7 @@ static void open_path(const char *path)
 /* ---- the way to play ---- */
 
 /* What the game's settings page offers beyond the original game, with its
- * value in ReSettlered's default and in the original. The game itself
+ * value in ReSettlered II's default and in the original. The game itself
  * keeps reading them (patches/s2), so the original is simply each one
  * switched to how the game played in 1997. */
 static const struct {
@@ -309,7 +309,7 @@ static void apply_style(bool resettlered)
         settings_set("seafaring", 0);
     }
     settings_set(SET_STYLE, resettlered);
-    INFO("launcher: way to play %s", resettlered ? "ReSettlered" : "original");
+    INFO("launcher: way to play %s", resettlered ? "ReSettlered II" : "original");
 }
 
 /* ---- copying, maps and translating, on a thread of their own ---- */
@@ -761,7 +761,7 @@ static bool busy(void)
 static void header(void)
 {
     ui_logo(40, 22, 88);
-    ui_title(138, 22, "ReSettlered");
+    ui_title(138, 22, "ReSettlered II");
     ui_text(FONT_BODY, 144, 90, UI_MUTED, tr(T_SUBTITLE));
     /* the other language, in its own name */
     bool de = texts == launcher_de;
@@ -855,7 +855,7 @@ static void page_translate(void)
 static void bottom_lines(void)
 {
     char v[160];
-    snprintf(v, sizeof v, "ReSettlered - %s %s - %s", rt_platform, rt_arch, rt_revision);
+    snprintf(v, sizeof v, "ReSettlered II - %s %s - %s", rt_platform, rt_arch, rt_revision);
     ui_gold(FONT_SMALL, COL_X, 448 * UI_GAME, v);
     ui_gold(FONT_SMALL, COL_X, 464 * UI_GAME, edition());
 }
@@ -1039,7 +1039,7 @@ int launcher_run(int argc, char **argv)
     saved_argv = argv;
     const char *data = user_dir();
     if (!data)
-        fatal("ReSettlered has no data folder: give --user-dir DIR");
+        fatal("ReSettlered II has no data folder: give --user-dir DIR");
     snprintf(data_dir, sizeof data_dir, "%s", data);
     snprintf(game_path, sizeof game_path, "%s", module_installed_dir());
     snprintf(gen_path, sizeof gen_path, "%sgen", data);
@@ -1047,7 +1047,7 @@ int launcher_run(int argc, char **argv)
     settings_load();
     choose_language();
     dialog.lock = SDL_CreateMutex();
-    if (!ui_open("ReSettlered"))
+    if (!ui_open("ReSettlered II"))
         fatal("cannot open the launcher window: %s", SDL_GetError());
     first_start = !module_installed(config, sizeof config);
     page = first_start ? PAGE_WELCOME : PAGE_MAIN;

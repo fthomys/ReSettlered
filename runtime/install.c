@@ -212,7 +212,7 @@ const char *module_game_dir(void)
     const char *dir = module_installed_dir();
     char *exe = dir ? find_file(dir, "S2.EXE") : NULL;
     if (!exe)
-        fatal("there is no game to play yet: start ReSettlered without options to choose "
+        fatal("there is no game to play yet: start ReSettlered II without options to choose "
               "your Siedler II folder, or give --install DIR, or play a folder with -g DIR");
     free(exe);
     return dir;
@@ -235,7 +235,7 @@ int module_install(const char *from, Progress *progress, char *err, size_t errsz
     bool known = supported(exe, config, sizeof config, digest);
     free(exe);
     if (!known) {
-        snprintf(err, errsz, "the S2.EXE in %s is not a version ReSettlered knows (it plays "
+        snprintf(err, errsz, "the S2.EXE in %s is not a version ReSettlered II knows (it plays "
                  "Die Siedler II Gold 1.51: German, English and GOG's); its sha256 is %s",
                  from, digest);
         return LAUNCH_UNKNOWN_EXE;

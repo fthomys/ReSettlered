@@ -1,4 +1,4 @@
-# ReSettlered page, Spiel: switch "Seefahrt im freien Spiel" on, then start a free
+# ReSettlered II page, Spiel: switch "Seefahrt im freien Spiel" on, then start a free
 # game on the first map. Run with -v: the log says how many harbour sites
 # the map got (8 on "Der Ring") and that the ship pictures were loaded;
 # sites.png shows the building sites (Space), harbour sites with an anchor.

@@ -1,6 +1,6 @@
 /* What the patches of this directory offer each other. Every feature reads
  * its setting from settings.ini when it needs it; options.c calls the
- * apply functions when the player changes one on the ReSettlered page. */
+ * apply functions when the player changes one on the ReSettlered II page. */
 #ifndef S2R_FEATURES_H
 #define S2R_FEATURES_H
 

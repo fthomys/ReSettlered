@@ -8,12 +8,12 @@ What is open, roughly in the order the owner asked for it.
   the screen at 100% to 300%, scaled with SDL's pixel art mode;
   `--fullscreen`/`--window`, Alt+Enter remembered in `settings.ini`.
 - **Camera zoom**: done, 100% to 600% with the wheel, map only.
-- **Name and main menu line**: done. The project is called ReSettlered;
-  `patches/s2/name.c` adds "ReSettlered - Linux x86-64 - <git
+- **Name and main menu line**: done. The project is called ReSettlered II;
+  `patches/s2/name.c` adds "ReSettlered II - Linux x86-64 - <git
   revision>" flush left above the copyright line of the main menu. Binary
   `build/resettlered`, settings and saved games in the player's data
-  folder (`~/.local/share/ReSettlered/` on Linux).
-- **ReSettlered page**: done. Options has a "ReSettlered" button that
+  folder (`~/.local/share/ReSettlered2/` on Linux).
+- **ReSettlered II page**: done. Options has a "ReSettlered II" button that
   opens a page in the game's style with one button per category (owner's
   wish, 2026-12-04): Bild (fullscreen, sharp or smooth scaling), Steuerung
   (keyboard scrolling and its speed, middle-button dragging, wheel zoom,
@@ -34,19 +34,19 @@ What is open, roughly in the order the owner asked for it.
   English and GOG tables from the German one. Builds for each version
   live side by side (`GEN=gen/en BUILD=build/en`), and a binary refuses
   another version's game directory.
-- **German and English texts**: done. The ReSettlered pages and the added
+- **German and English texts**: done. The ReSettlered II pages and the added
   resolution buttons follow the game's language (`LANGUAGE` in the
   address table), from one UTF-8 file per language (`patches/s2/lang_de.c`,
   `lang_en.c`), with English as the fallback.
-- **Ships and harbours in free games**: switchable on the ReSettlered
+- **Ships and harbours in free games**: switchable on the ReSettlered II
   page ("Seefahrt im freien Spiel", off by default; `seafaring.c`). The
   ship pictures are always loaded, the shipyard's ships/boats button shows
   on maps with harbour sites, and with the switch on a new free game gets
   generated harbour sites. Tested headless: sites appear and the harbour
   is offered at one. Not yet tested in play: building a harbour and ships,
   ships sailing between harbours, expeditions; the owner plays that.
-- **ReSettlered maps**: done. `maps/` holds maps that come with
-  ReSettlered (Korobo by the owner, 7 players, with harbour sites), and
+- **ReSettlered II maps**: done. `maps/` holds maps that come with
+  ReSettlered II (Korobo by the owner, 7 players, with harbour sites), and
   the map chooser lists them under a "ReSettlered" button (`maps.c`).
 - **Maps from Die Siedler DS**: done. `--ds-maps` copies the 107
   free-game maps of the DS version (106 different ones, PC format, none
@@ -59,12 +59,12 @@ What is open, roughly in the order the owner asked for it.
   it rebuilds live in the player's data folder (SDL's pref path, a folder
   per version, `runtime/userdata.c`, config `user_data`), filled from the
   game's `SAVE` (or GOG's `__support/save/SAVE`) on the first start.
-- **Gameplay mods** that can be switched on on the ReSettlered page; the
+- **Gameplay mods** that can be switched on on the ReSettlered II page; the
   original rules stay the default.
 - **Fixes for known bugs of 1.51**: the config's `fixes` swap bytes of
   the game before the recompile. First one: the message window read far
   past a table for a "none" index (see [game-notes.md](game-notes.md#bugs-of-the-game)),
-  which crashed ReSettlered after a geologist's report. In the German
+  which crashed ReSettlered II after a geologist's report. In the German
   config only: the English and GOG addresses need `tools/addrmap.py` on a
   machine with those files, and a test in play on all three.
 - **Discord presence**: done for Linux and Windows, on macOS tried only
@@ -74,7 +74,7 @@ What is open, roughly in the order the owner asked for it.
   status line). Shows the main menu, or free game, Roman campaign or
   campaign with the map's title and the time since the game started or
   was loaded, in the game's language; on by default, switched off on the
-  ReSettlered page (owner's choice). Tested against a stand-in socket on
+  ReSettlered II page (owner's choice). Tested against a stand-in socket on
   all three versions; with the real Discord the owner checks it, and the
   campaign and loaded games are not tried yet. On Windows it uses the
   named pipe `\\.\pipe\discord-ipc-N`; the real Discord accepted the
@@ -87,7 +87,7 @@ What is open, roughly in the order the owner asked for it.
   program, and Discord's picture once uploaded as the art asset "logo". On
   Wayland the task bar shows it where the compositor has the toplevel
   icon protocol (KDE); GNOME needs a `.desktop` file, which the AppImage
-  brings (`packaging/linux/resettlered.desktop`, matched by the app id
+  brings (`packaging/linux/resettlered2.desktop`, matched by the app id
   `resettlered` both windows give).
 - **UI scale** (later). Windows and menus bigger without losing map
   detail. Today the only way is a lower resolution (the 100% to 300%
@@ -99,9 +99,9 @@ What is open, roughly in the order the owner asked for it.
   cartridge, translates `S2.EXE` with a built-in recompiler and TinyCC
   and starts the game; no make, Python or MSYS2 for players. In
   progress, plan and state in [launcher.md](launcher.md).
-- **Camera drag**: done. "Rechts ziehen" on the ReSettlered page (and the
+- **Camera drag**: done. "Rechts ziehen" on the ReSettlered II page (and the
   launcher's way of playing) picks between grabbing the map, the default
-  with the ReSettlered improvements, and the original camera direction
+  with the ReSettlered II improvements, and the original camera direction
   (setting `drag_board`, `camera.c`, `zoom.c`). The game's right-drag
   moved unevenly on diagonals in Windows fullscreen: SDL scales relative
   motion to the frame, and each event's fraction was rounded away on its

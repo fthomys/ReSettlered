@@ -8,18 +8,18 @@ const char *const launcher_de[T_COUNT] = {
     [T_OK] = "OK",
     [T_ERROR] = "Fehler",
     [T_WELCOME_TITLE] = "Willkommen",
-    [T_WELCOME_TEXT] = "ReSettlered spielt Die Siedler II Gold auf diesem Rechner, ohne "
+    [T_WELCOME_TEXT] = "ReSettlered II spielt Die Siedler II Gold auf diesem Rechner, ohne "
         "DOSBox. Das Spiel selbst bringt es nicht mit, es braucht Ihre Kopie: "
         "die deutsche oder die englische Gold Edition 1.51 oder die Fassung von "
         "GOG.",
     [T_WELCOME_COPY] = "Wählen Sie den Ordner, in dem Die Siedler II installiert ist (er "
-        "enthält S2.EXE). ReSettlered kopiert die Spieldateien in seinen "
+        "enthält S2.EXE). ReSettlered II kopiert die Spieldateien in seinen "
         "Datenordner und braucht den Ordner danach nicht mehr.",
-    [T_IMPROVEMENTS] = "ReSettlered-Verbesserungen einschalten",
+    [T_IMPROVEMENTS] = "ReSettlered-II-Verbesserungen einschalten",
     [T_IMPROVEMENTS_HINT] = "Karte mit Tasten bewegen, mit der mittleren oder rechten Maustaste "
         "greifen, mit dem Mausrad zoomen, Discord-Status. Ohne Haken startet das Spiel wie das "
         "Original; jede Verbesserung lässt sich dann im Spiel unter Optionen, "
-        "ReSettlered einzeln einschalten.",
+        "ReSettlered II einzeln einschalten.",
     [T_CHOOSE_FOLDER] = "Spielordner wählen…",
     [T_COPY_TITLE] = "Die Spieldateien werden kopiert",
     [T_COPY_FROM] = "aus %s",
@@ -27,13 +27,13 @@ const char *const launcher_de[T_COUNT] = {
     [T_DS_TITLE] = "Karten von Die Siedler DS",
     [T_DS_TEXT] = "Die Siedler DS hat über hundert Karten für das freie Spiel, die es auf "
         "dem PC nie gab. Mit einem Abbild Ihres Moduls (einer .nds-Datei) "
-        "übernimmt ReSettlered sie, und die Kartenauswahl im Spiel bekommt "
+        "übernimmt ReSettlered II sie, und die Kartenauswahl im Spiel bekommt "
         "dafür den Knopf „Siedler DS“. Das geht auch später unter Karten.",
     [T_DS_CHOOSE] = "Abbild wählen…",
     [T_SKIP] = "Überspringen",
     [T_TRANSLATE_TITLE] = "Das Spiel wird übersetzt",
-    [T_TRANSLATE_TEXT] = "ReSettlered übersetzt S2.EXE in Code für diesen Rechner. Das dauert "
-        "ein paar Sekunden und geschieht wieder, wenn ReSettlered oder das "
+    [T_TRANSLATE_TEXT] = "ReSettlered II übersetzt S2.EXE in Code für diesen Rechner. Das dauert "
+        "ein paar Sekunden und geschieht wieder, wenn ReSettlered II oder das "
         "Spiel sich ändert.",
     [T_PLAY] = "Spielen",
     [T_MAPS] = "Karten",
@@ -67,7 +67,7 @@ const char *const launcher_de[T_COUNT] = {
     [T_MUSIC_AUTO] = "automatisch",
     [T_MUSIC_FM] = "FM",
     [T_MUSIC_GM] = "General MIDI",
-    [T_STYLE_RS] = "ReSettlered",
+    [T_STYLE_RS] = "ReSettlered II",
     [T_STYLE_ORIGINAL] = "Original",
     [T_LOG_NORMAL] = "normal",
     [T_LOG_DEBUG] = "ausführlich",
@@ -88,7 +88,7 @@ const char *const launcher_de[T_COUNT] = {
     [T_NOT_MAP] = "Das ist keine Karte von Die Siedler II.",
     [T_NOT_SAVED] = "Die Karten ließen sich nicht speichern.",
     [T_NO_EXE] = "In diesem Ordner ist keine S2.EXE.",
-    [T_UNKNOWN_EXE] = "Diese S2.EXE kennt ReSettlered nicht. Es spielt die Gold Edition 1.51.",
+    [T_UNKNOWN_EXE] = "Diese S2.EXE kennt ReSettlered II nicht. Es spielt die Gold Edition 1.51.",
     [T_INCOMPLETE] = "Diesem Ordner fehlen Spieldateien.",
     [T_COPY_FAILED] = "Das Kopieren ist fehlgeschlagen.",
     [T_TRANSLATE_FAILED] = "Das Übersetzen von S2.EXE ist fehlgeschlagen.",

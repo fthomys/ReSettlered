@@ -6,7 +6,7 @@
 Listens on DIR/discord-ipc-0 for SECONDS and writes every frame it gets to
 LOG, one line each with the time. It answers the handshake and every
 command the way Discord does, so runtime/discord.c sees a working Discord.
-Start ReSettlered with S2R_DISCORD_DIR=DIR to talk to it instead of the
+Start ReSettlered II with S2R_DISCORD_DIR=DIR to talk to it instead of the
 real one.
 
 On Windows, where Discord listens on named pipes and Python has no Unix

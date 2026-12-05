@@ -74,14 +74,14 @@ recomp-check` and the venv are gone; `tools/le.py` stays for
      log (need a desktop), Windows and macOS.
    - Done: the window in the look of the game's menus with the pages
      Karten, Einstellungen and Werkzeuge, error windows with OK, the
-     original-or-ReSettlered tick of the first start, map import into
+     original-or-ReSettlered II tick of the first start, map import into
      "Eigene", the log setting (docs/launcher.md step 4).
    - Done: the Windows installer in German and English with pictures in
      the launcher's look (docs/launcher.md step 5).
    - Open: the game heap at 2560x1440 (not reproducible on Linux; the
      log at "detailed" and the copied `HEAP.LOG` from Windows should
      tell); dragging the board with the right button (decided: on with
-     the ReSettlered improvements) and diagonal right-drag in Windows
+     the ReSettlered II improvements) and diagonal right-drag in Windows
      fullscreen; updates; translating the map editor `S2EDIT.EXE`
      (planned after the updates); the unofficial patch (docs/roadmap.md).
    - Configs, headers and patches embedded in the program.

@@ -73,7 +73,7 @@ when the main menu's "Intro" was chosen, 3 in a third case, probably
 after a won campaign. `SIEDLER2.EXE`, the small DOS program `START.BAT`
 runs, starts `S2.EXE` and acts on that code: it plays `VIDEO\INTRO.SMK`
 (or `CREDITS.SMK`) with `SMACKPLY.EXE` from the CD or the game folder and
-starts `S2.EXE` again. ReSettlered has no video player yet; the
+starts `S2.EXE` again. ReSettlered II has no video player yet; the
 launcher window starts the game again on 2 and 3 (`runtime/launcher.c`),
 and with `-g` "Intro" ends the program. The game prints its two error
 lines to the DOS console, so the launcher window, reading the game's
@@ -136,7 +136,7 @@ The event handler 0x45ee7a returns 0 for items it handled. Text and item
 IDs from 0x3a00 are free: `patches/s2/resolution.c` uses 0x3a00 up,
 `patches/s2/options.c` 0x3b00 up (settings 0x3b10 up, categories 0x3b30
 up), and `maps.c` 0x3c00 and 0x3c01, and page numbers from 12 (12 the
-ReSettlered page, 13 the key overview, 14 up one per category)
+ReSettlered II page, 13 the key overview, 14 up one per category)
 (`menu.h`). Texts are in code page 437 (ü 0x81, ö 0x94, ß 0xe1).
 
 The main menu's nine buttons (descriptors at 0x5fd6f0) are 200 by 20
@@ -154,7 +154,7 @@ text widget at x 0, y 460, 270 wide, style 0. Text 0x164 ("Datiert am:
 rectangle (draw method 0x44fb50); the width comes from 0x494b7c, which
 adds up the glyph widths of the style's font (style table 0x5fc702, 34
 bytes per style, font number first; fonts at 0x618b2c).
-`patches/s2/name.c` adds "ReSettlered - Linux x86-64 - <revision>" at y 440
+`patches/s2/name.c` adds "ReSettlered II - Linux x86-64 - <revision>" at y 440
 with a rectangle exactly as wide as the text, starting where the copyright
 text starts.
 
@@ -496,7 +496,7 @@ German and English Gold Edition executables (1997).
 ## Bugs of the game
 
 Under DOS/4GW every address below the end of memory reads something, so a
-wrong index only gave the game a wrong value. ReSettlered maps only what
+wrong index only gave the game a wrong value. ReSettlered II maps only what
 the game uses, and the same read faults. The config's `fixes` swap the
 bytes before the recompile.
 

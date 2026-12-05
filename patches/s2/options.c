@@ -1,6 +1,6 @@
-/* The ReSettlered pages of the options menu.
+/* The ReSettlered II pages of the options menu.
  *
- * A green "ReSettlered" button on the game's options page opens a page of
+ * A green "ReSettlered II" button on the game's options page opens a page of
  * our own (number PAGE_SETTINGS) in the same style, with one button per
  * category. Each category has a page with one button per setting whose
  * label shows the current value, and "Zurück", which leads back up one
@@ -63,7 +63,7 @@ enum { OPT_SPEED, OPT_FULLSCREEN, OPT_SCALING, OPT_CAMERA_KEYS, OPT_CAMERA_SPEED
        OPT_MIDDLE_DRAG, OPT_RIGHT_DRAG, OPT_WHEEL_ZOOM, OPT_MUSIC, OPT_SEAFARING, OPT_DISCORD, NOPTIONS };
 
 /* a fallback that is the way of playing chosen in the launcher (1 with the
- * ReSettlered improvements, 0 as the original) */
+ * ReSettlered II improvements, 0 as the original) */
 #define FOLLOW_STYLE -1
 
 static const Option options[NOPTIONS] = {
@@ -219,8 +219,8 @@ static MenuHook hook = {.built = built, .event = event, .text = text};
 
 static void init(void)
 {
-    title = menu_string("ReSettlered", 16);
-    open_label = menu_string("ReSettlered", 16);
+    title = menu_string("ReSettlered II", 16);
+    open_label = menu_string("ReSettlered II", 16);
     page_title = menu_string("", LABEL_SIZE);
     keys_label = menu_string("", LABEL_SIZE);
     for (int k = 0; k < NOPTIONS; k++)
