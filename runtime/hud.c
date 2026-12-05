@@ -138,7 +138,15 @@ void hud_present(SDL_Texture *tex, int fw, int fh)
     if (tex && fw > 0 && fh > 0) {
         float s = SDL_min((float)pw / fw, (float)ph / fh);
         game_at = (SDL_FRect){floorf((pw - fw * s) / 2), floorf((ph - fh * s) / 2), fw * s, fh * s};
-        if (game_at.w < pw - 2)
+        /* The game's width is the screen's rounded down to 8 pixels, which
+         * leaves a few pixels at the sides; filled with the blurred map
+         * they shimmer as the map scrolls. A stretch of under 2% is not
+         * seen, so the picture takes the whole screen then. */
+        if (game_at.w < pw && game_at.w >= pw * 0.98f && game_at.h >= ph - 1) {
+            game_at.x = 0;
+            game_at.w = (float)pw;
+        }
+        if (!btn_shown && game_at.w < pw - 2)
             blurred_sides(tex, (SDL_FRect){0, 0, (float)pw, (float)ph}, game_at);
         SDL_RenderTexture(renderer, tex, NULL, &game_at);
         frame_w = fw;

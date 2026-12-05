@@ -112,6 +112,19 @@ static void load_size(void)
         return;
     unsigned w, h;
     if (fscanf(f, "%ux%u", &w, &h) == 2 && valid((int)w, (int)h)) {
+#ifdef __ANDROID__
+        /* A phone keeps the lines and takes the screen's width, which is
+         * not what it was when the size was saved on another phone, or
+         * with the touch bar ReSettlered II once had beside the game. */
+        if (desktop_w >= 640 && desktop_h >= 480) {
+            int sw, sh;
+            scaled(desktop_h * 100 / (int)h, &sw, &sh);
+            if (valid(sw, sh)) {
+                w = (unsigned)sw;
+                h = (unsigned)sh;
+            }
+        }
+#endif
         video_custom_w = w;
         video_custom_h = h;
         size_saved = true;

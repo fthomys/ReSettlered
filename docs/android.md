@@ -85,8 +85,12 @@ the next one goes on.
   black bars. The buttons are hidden there.
 - **Resolution**: by default the game gets 480 lines, as wide as the
   screen. The resolution menu offers 480, 540, 600, 720, 900 and 1080
-  lines, always at the screen's shape; the game's own three sizes are
-  4:3 and leave blurred sides.
+  lines, always at the screen's shape. A saved size keeps only its
+  lines: the width is the screen's at every start, so a size chosen on
+  another phone or with the old touch bar leaves no bars. The width is
+  rounded down to 8 pixels; the few pixels left over are a stretch of
+  the picture, not a border. The game's own three sizes are 4:3 and
+  leave black sides; only the 640x480 menus get blurred ones.
 - **Back** is Escape, in the launcher and in the game.
 - **The launcher's layout** fills the screen: its design is 400 pixels
   high and as wide as the screen (`ui_compact` in `runtime/ui.c`), with
