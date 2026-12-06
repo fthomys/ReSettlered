@@ -156,4 +156,9 @@ const char *const launcher_de[T_COUNT] = {
     [T_LANGUAGE_TITLE] = "Sprache",
     [T_HUD_SPEED] = "Tempo",
     [T_HUD_PAUSE] = "Pause",
+    [T_DOWNGRADE_TITLE] = "Ältere Version",
+    [T_DOWNGRADE_TEXT] = "Diese Version ist älter als die zuletzt gestartete (Stand %s, "
+        "diese hier %s). Das ist kein Problem: Spielstände, Einstellungen und Spieldateien "
+        "bleiben, wie sie sind. Patches, die es in dieser Version noch nicht gibt, fehlen "
+        "hier; Spielstände, die mit ihnen gespielt wurden, laufen ohne sie weiter.",
 };

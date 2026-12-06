@@ -9,6 +9,7 @@
         android:label="ReSettlered II"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
+        android:hasFragileUserData="true"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
         android:enableOnBackInvokedCallback="false"
         android:hardwareAccelerated="true">

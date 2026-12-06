@@ -366,3 +366,11 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      git updates it). Test scripts look only with `S2R_UPDATE_URL`,
      which points the launcher at a stand-in, a folder with
      `releases/latest` and `releases/tags/nightly` as `file://` URLs.
+   - Going back is allowed: a release installed over a newer nightly, or
+     an older release over a newer one. settings.ini keeps `last_build`,
+     the commit time in minutes of the build that started last; a build
+     older than that says so once at start ("Ältere Version", with both
+     dates) and that saved games, settings and game files stay as they
+     are, then takes its own time as `last_build`. Builds outside git
+     (time 0) do not look. On Android this needs the app removed with
+     its data kept first (docs/android.md).

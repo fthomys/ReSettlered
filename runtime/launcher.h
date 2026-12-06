@@ -165,6 +165,10 @@ typedef enum {
     T_LANGUAGE_TITLE,
     T_HUD_SPEED,
     T_HUD_PAUSE,
+    /* this build is older than the one that ran last (an older release
+     * installed over a newer one, or a nightly left for a release) */
+    T_DOWNGRADE_TITLE,
+    T_DOWNGRADE_TEXT,       /* %s: the date of the build that ran last, %s: this one's */
     T_COUNT
 } Text;
 

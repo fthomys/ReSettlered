@@ -155,4 +155,9 @@ const char *const launcher_en[T_COUNT] = {
     /* the phone's buttons over the game (hud.c), 84 design pixels wide */
     [T_HUD_SPEED] = "Speed",
     [T_HUD_PAUSE] = "Pause",
+    [T_DOWNGRADE_TITLE] = "Older version",
+    [T_DOWNGRADE_TEXT] = "This version is older than the one that ran last (built %s, "
+        "this one %s). That is fine: saved games, settings and game files stay as they "
+        "are. Patches this version does not have yet are missing here; games played "
+        "with them go on without them.",
 };

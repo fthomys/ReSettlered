@@ -23,6 +23,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 #include <string.h>
 
 #include <SDL3/SDL.h>
@@ -70,6 +71,7 @@ static struct {
     char text[512];
     char detail[1200];
     int confirm;                /* a game patch to switch on once confirmed, or -1 */
+    bool notice;                /* a note, not an error: no log, the text not in red */
 } modal = {.confirm = -1};
 
 /* settings.ini keys of the launcher's own */
@@ -113,9 +115,45 @@ static void show_error(const char *text, const char *detail)
 {
     modal.open = true;
     modal.confirm = -1;
+    modal.notice = false;
     snprintf(modal.text, sizeof modal.text, "%s", text);
     snprintf(modal.detail, sizeof modal.detail, "%.1150s", detail ? detail : "");
     status[0] = 0;
+}
+
+/* The build's commit time, in minutes so that it fits settings.ini's
+ * numbers for good; 0 for a build outside git */
+#define SET_LAST_BUILD "last_build"
+
+static void build_date(long long minutes, char *out, size_t n)
+{
+    time_t t = (time_t)(minutes * 60);
+    struct tm tm;
+    localtime_r(&t, &tm);
+    strftime(out, n, texts == launcher_de ? "%d.%m.%Y %H:%M" : "%Y-%m-%d %H:%M", &tm);
+}
+
+/* Android installs an older build only after the app is removed with its
+ * data kept (hasFragileUserData), the desktop over the newer one; either
+ * way the data folder still holds what the newer build left, and the
+ * player is told once that this is fine */
+static void check_downgrade(void)
+{
+    long long now = rt_revision_time / 60, last = settings_get(SET_LAST_BUILD, 0);
+    if (now <= 0 || now == last)
+        return;
+    settings_set(SET_LAST_BUILD, (int)now);
+    if (now >= last)
+        return;
+    char was[32], is[32];
+    build_date(last, was, sizeof was);
+    build_date(now, is, sizeof is);
+    INFO("launcher: this build (%s) is older than the one that ran last (%s)", is, was);
+    modal.open = true;
+    modal.confirm = -1;
+    modal.notice = true;
+    snprintf(modal.text, sizeof modal.text, tr(T_DOWNGRADE_TEXT), was, is);
+    modal.detail[0] = 0;
 }
 
 static Text reason(int r)
@@ -1452,6 +1490,7 @@ static void page_patches(void)
                     if (on && patch_asks((PatchId)id)) {
                         modal.open = true;
                         modal.confirm = id;
+                        modal.notice = false;
                         snprintf(modal.text, sizeof modal.text, "%s", tr(T_RISK_TEXT));
                         modal.detail[0] = 0;
                     } else {
@@ -1530,8 +1569,8 @@ static void draw_modal(void)
         h = ph - (L.phone ? 24 : 80);
     float y0 = (ph - h) / 2;
     bool confirm = modal.confirm >= 0;
-    float y = ui_frame(x, y0, w, h, tr(confirm ? T_RISK_TITLE : T_ERROR));
-    y += 6 + ui_paragraph(FONT_BODY, x + 30, y, w - 60, confirm ? UI_TEXT : UI_ERROR, modal.text);
+    float y = ui_frame(x, y0, w, h, tr(confirm ? T_RISK_TITLE : modal.notice ? T_DOWNGRADE_TITLE : T_ERROR));
+    y += 6 + ui_paragraph(FONT_BODY, x + 30, y, w - 60, confirm || modal.notice ? UI_TEXT : UI_ERROR, modal.text);
     if (modal.detail[0])
         ui_paragraph(FONT_SMALL, x + 30, y + 4, w - 60, UI_TEXT, modal.detail);
     float by = y0 + h - 30 - bh;
@@ -1548,7 +1587,7 @@ static void draw_modal(void)
         return;
     }
 #ifndef __ANDROID__
-    if (ui_button(x + 30, by, 200, bh, tr(T_OPEN_LOG), BUTTON_GREEN))
+    if (!modal.notice && ui_button(x + 30, by, 200, bh, tr(T_OPEN_LOG), BUTTON_GREEN))
         open_path(rt_log_path());
 #endif
     if (ui_button(x + w - 30 - 140, by, 140, bh, tr(T_OK), BUTTON_GREEN) ||
@@ -1569,6 +1608,7 @@ int launcher_run(int argc, char **argv)
     snprintf(ds_path, sizeof ds_path, "%sdsmaps", data);
     settings_load();
     choose_language();
+    check_downgrade();
     dialog.lock = SDL_CreateMutex();
     if (!ui_open("ReSettlered II"))
         fatal("cannot open the launcher window: %s", SDL_GetError());

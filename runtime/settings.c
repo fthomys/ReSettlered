@@ -10,7 +10,9 @@
 
 #include "rt.h"
 
-#define MAX_KEYS 32
+/* the patches alone take some twenty, and a key past the end was lost
+ * without a word */
+#define MAX_KEYS 128
 
 static struct {
     char key[32];
@@ -67,6 +69,8 @@ void settings_set(const char *key, int value)
         i++;
     if (i == nitems && nitems < MAX_KEYS)
         snprintf(items[nitems++].key, sizeof items[0].key, "%s", key);
+    else if (i == nitems)
+        WARN("settings: no room for %s", key);
     if (i < nitems)
         items[i].value = value;
     FILE *f = path[0] ? fopen(path, "w") : NULL;

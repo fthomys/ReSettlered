@@ -38,9 +38,26 @@ puts `ReSettlered2-<version>-android.apk` into the nightly and the
 releases. Android installs an update only over an app signed with the
 same key. The debug key differs on every runner, so the job signs with
 the keystore in the secret `ANDROID_KEYSTORE` (base64 of a `.jks` with
-the key alias `resettlered`, password in `ANDROID_KEYSTORE_PASSWORD`)
-when it is set. Without it, each nightly has to be uninstalled before
-the next one goes on.
+the key alias `resettlered`, password in `ANDROID_KEYSTORE_PASSWORD`,
+the same for the store and the key). Both are set since 2026-12-06; the
+owner keeps the keystore. An app from before that has the debug key and
+must be removed once. Without the secrets (a fork), each nightly has to
+be uninstalled before the next one goes on.
+
+The version code is the CI's run number, which nightlies and tags count
+together, so any newer build, nightly or release, installs over any
+older one. Android refuses a lower version code, and nothing in the APK
+changes that. To go back to an older build:
+
+1. Remove the app and tick "keep app data" (the manifest sets
+   `hasFragileUserData`, which makes Android offer it; without the tick
+   the saved games and the copied game go with the app).
+2. Install the older APK. It finds the data folder as the newer one left
+   it, and the launcher says once that it is older than the build that
+   ran last (`last_build`, docs/launcher.md).
+
+With a cable, `adb install -r -d app.apk` does it in one step: the APK
+is a debug build, and Android lets those go back.
 
 ## How it differs from the desktop
 
@@ -143,4 +160,3 @@ runs while the phone is locked: SDL waits for a surface.
   fingers
 - Building roads by dragging a finger, a magnifier under a held finger,
   a ring menu on building sites (the proposal's stages 2 and 3)
-- A release build with its own signing key
