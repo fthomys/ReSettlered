@@ -242,6 +242,12 @@ static void make_layer(void)
     if (!shift_on(&frame_shift))
         return;
     int x0 = (int)frame_shift.x, y0 = (int)frame_shift.y, w = (int)frame_shift.w, h = (int)frame_shift.h;
+    /* a rectangle of an earlier, larger picture must not reach past this one */
+    if (x0 < 0 || y0 < 0 || x0 + w > frame_w || y0 + h > frame_h) {
+        DEBUG("map shift %dx%d at %d,%d left out, the picture is %dx%d", w, h, x0, y0, frame_w, frame_h);
+        frame_shift = (Shift){0};
+        return;
+    }
     size_t n = (size_t)w * h;
     if (layer_size < n) {
         SDL_free(layer_pixels);

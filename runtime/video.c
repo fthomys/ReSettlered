@@ -375,6 +375,9 @@ void video_frame_tick(void)
             memcpy(MEM + LFB_BASE + bank * 0x10000, MEM + VGA_WINDOW, 0x10000);
         src = MEM + LFB_BASE + display_start;
     }
+    /* a picture between the game's own frames (menus, loading, a new video
+     * mode) has no map shift; the last frame's would land on it */
+    platform_frame_shift(0, 0, 0, 0, 0, 0, NULL);
     platform_submit_frame(src, scr_w, scr_h, scr_pitch, pal32);
     frame_dirty = false;
 }

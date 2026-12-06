@@ -273,7 +273,14 @@ anew but not yet copied to the screen (more than a quarter differs, every
 frame while scrolling) the screen is compared with the last frame's map
 and gets that frame's shift. All this only where a game pixel covers more
 than one and a half of the display's; at one to one the shift would not be
-seen and costs a few milliseconds a frame.
+seen and costs a few milliseconds a frame. Pictures handed over between
+the game's frames (`video_frame_tick`: menus, loading, a new video mode)
+carry no shift, and the presenting side drops a rectangle that does not
+fit the picture. Before that, ending a 1280x720 game left the last shift
+standing; the slower TinyCC build handed over the new 640x480 menu from
+the tick while the menu was being set up, and the layer was read from
+past the end of the smaller picture (a host fault while the guest was in
+0x462188).
 
 Without `video_frame_end` marks for a quarter second, a switch back to
 bank 0 is taken as the end of a frame instead. That guess breaks for games that copy only changed rectangles: at
