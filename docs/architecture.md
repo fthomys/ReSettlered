@@ -340,6 +340,7 @@ The patches:
 | `present.c` | Tells the runtime where a frame ends (the return of the window loop 0x486b80), so banked modes present whole frames |
 | `zoom.c` | Wheel zoom of the map view |
 | `motion.c` | Figures between simulation steps: draws each walking figure with its "still to go" byte set between its value a step ago and now, then restores it (comfort patch "Figuren laufen flüssig", off by default) |
+| `shipfix.c` | Fixes of the ship transport, sub-patches of "Seefahrt-Fehler beheben": the load share rounded up and reckoned in full (`FN_WARE_SHARE` replaced), requests deleted while counted at a harbour taken off there (`FN_REQUEST_DELETE`), ships bound for a destroyed harbour's anchorage reset (`FN_SHIPS_HARBOUR_GONE`) |
 | `camera.c`, `keys.c` | Keyboard scrolling, and grabbing the map with the middle button and, with `drag_board` on, the right one (`zoom.c` then stops the game's own right-drag); `keys.c` owns the game window's key handler |
 | `speed.c` | Game speed |
 | `seafaring.c` | Harbours and ships in free games: ship pictures always, the shipyard's button on maps with harbour sites, generated harbour sites when switched on |

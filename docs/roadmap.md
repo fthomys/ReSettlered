@@ -77,9 +77,15 @@ What is open, roughly in the order the owner asked for it.
   the geologist "Gelehrter" in its list of jobs (`DATA/TXT/NAMES.GER`);
   a patch could show "Geologe" instead. Still to decide: a patch of its
   own in the list or part of the bug fixes.
-- **Seafaring fixes** (next after performance): the five faults in the
-  ship transport found in the code ([game-notes.md](game-notes.md#ship-transport)),
-  as patches in a group "Fehlerbehebungen", off by default.
+- **Seafaring fixes**: the five faults in the ship transport found in the
+  code ([game-notes.md](game-notes.md#ship-transport)). Three done
+  (2026-12-06) as sub-patches of "Seefahrt-Fehler beheben" in the group
+  "Fehlerbehebungen", off by default, asking first: empty trips (load
+  share), harbour wants left standing, the anchorage after a harbour
+  falls. Open: over-shipping (cargo at sea and the target's stock not
+  counted, soldiers counted for all five ranks) and the two route leaks.
+  Not yet tried in a game with harbours; the patch list in the game
+  scrolls with Hoch/Runter.
 - **Smoother picture** (owner 2026-12-06, first priority): the game
   feels jerky next to Return to the Roots, on the phone too. Plan:
   measure frame times (done: "Show frame rate", `framestats.c`); the game

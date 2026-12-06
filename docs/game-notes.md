@@ -135,7 +135,7 @@ The menu "Optionen > Bildschirm-Auflösung im Spiel":
 The event handler 0x45ee7a returns 0 for items it handled. Text and item
 IDs from 0x3a00 are free: `patches/s2/resolution.c` uses 0x3a00 up,
 `patches/s2/options.c` 0x3b00 up (settings 0x3b10 up, patches 0x3b40 up,
-their boxes 0x3b50 up and names 0x3b60 up), and `maps.c` 0x3c00 and
+their boxes 0x3b80 up and names 0x3ba0 up, 32 each; scroll buttons 0x3b09/0x3b0a), and `maps.c` 0x3c00 and
 0x3c01, and page numbers from 12 (12 the ReSettlered II page, 13 the key
 overview, 14 Patches, 15 Einstellungen)
 (`menu.h`). Texts are in code page 437 (ü 0x81, ö 0x94, ß 0xe1).
@@ -395,6 +395,8 @@ count, set up by 0x4798c8.
 | 0x440b57 | A harbour destroyed: resets its ships and requests (0x443541) |
 
 What follows from that, each to be confirmed in play:
+(`patches/s2/shipfix.c` fixes the first, third and fifth as sub-patches of
+"Seefahrt-Fehler beheben"; the second and fourth are still open.)
 
 - Choosing and loading disagree. A trip scores with min(stock, want),
   the load rounds down (1 ware for 2 wanting harbours is 0) and holds back

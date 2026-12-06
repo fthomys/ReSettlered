@@ -314,7 +314,7 @@ static void apply_first_patches(bool comfort, bool game)
     for (int id = 0; id < P_COUNT; id++) {
         const PatchDef *d = &patch_defs[id];
         if (d->parent == PATCH_NO_PARENT && !d->count)
-            settings_set(d->key, d->group == PATCH_GAME ? game : comfort && d->fallback);
+            settings_set(d->key, d->group != PATCH_COMFORT ? game : comfort && d->fallback);
     }
     INFO("launcher: comfort patches %s, game patches %s", comfort ? "on" : "off", game ? "on" : "off");
 }
@@ -328,7 +328,8 @@ static Text patch_name(int id)
         [P_SMOOTH_FIGURES] = T_P_SMOOTH_FIGURES, [P_DISPLAY_PACE] = T_P_DISPLAY_PACE,
         [P_MAX_FPS] = T_P_MAX_FPS, [P_SPEED] = T_P_SPEED,
         [P_SPEED_START] = T_P_SPEED_START, [P_SEAFARING] = T_P_SEAFARING,
-        [P_HARBOUR_SITES] = T_P_HARBOUR_SITES,
+        [P_HARBOUR_SITES] = T_P_HARBOUR_SITES, [P_SHIP_FIXES] = T_P_SHIP_FIXES,
+        [P_FIX_SHARE] = T_P_FIX_SHARE, [P_FIX_WANT] = T_P_FIX_WANT, [P_FIX_ANCHOR] = T_P_FIX_ANCHOR,
     };
 #ifdef __ANDROID__
     if (id == P_DRAG_BOARD)
@@ -1399,23 +1400,30 @@ static void page_patches(void)
     static UiScroll scroll;
     float area_x = L.phone ? 24 : 120, area_w = L.phone ? L.w - 48 : 570;
     float area_y = top - 6, area_h = (L.phone ? L.h - 8 : 440 * UI_GAME - 12) - area_y;
-    float content = 0;
-    for (int g = PATCH_COMFORT; g <= PATCH_GAME; g++) {
+    /* a phone has two columns: comfort left, the game patches and the
+     * fixes right, one below the other */
+    float content = 0, column[2] = {0, 0};
+    for (int g = PATCH_COMFORT; g <= PATCH_FIX; g++) {
         int n = 0;
         for (int id = 0; id < P_COUNT; id++)
             n += patch_defs[id].group == (PatchGroup)g && PATCH_ON_THIS_DEVICE(id);
-        float h = head + n * row + (L.phone ? 0 : 8);
-        content = L.phone ? SDL_max(content, h) : content + h;
+        float h = head + n * row + 8;
+        column[g != PATCH_COMFORT] += h;
+        content += h;
     }
+    if (L.phone)
+        content = SDL_max(column[0], column[1]);
     ui_scroll_begin(&scroll, area_x, area_y, area_w, area_h, content + 12);
     float col_w = L.phone ? (L.w - 96 - 26) / 2 : 520;
     top -= scroll.offset;
     float y = top;
-    for (int g = PATCH_COMFORT; g <= PATCH_GAME; g++) {
-        float x = L.phone ? 40 + (g - PATCH_COMFORT) * (col_w + 16) : 130;
-        if (L.phone)
+    static const Text group_titles[] = {[PATCH_COMFORT] = T_GROUP_COMFORT, [PATCH_GAME] = T_GROUP_GAME,
+                                        [PATCH_FIX] = T_GROUP_FIX};
+    for (int g = PATCH_COMFORT; g <= PATCH_FIX; g++) {
+        float x = L.phone ? 40 + (g != PATCH_COMFORT) * (col_w + 16) : 130;
+        if (L.phone && g <= PATCH_GAME)
             y = top;
-        ui_gold(FONT_BODY, x, y, tr(g == PATCH_COMFORT ? T_GROUP_COMFORT : T_GROUP_GAME));
+        ui_gold(FONT_BODY, x, y, tr(group_titles[g]));
         y += head;
         for (int id = 0; id < P_COUNT; id++) {
             const PatchDef *d = &patch_defs[id];
@@ -1438,7 +1446,7 @@ static void page_patches(void)
                 bool on = patch_get((PatchId)id) != 0;
                 if (ui_checkbox(ex, y, ew, tr(patch_name(id)), &on) && !busy()) {
                     /* a game patch also changes saved games: ask first */
-                    if (on && d->group == PATCH_GAME) {
+                    if (on && d->group != PATCH_COMFORT) {
                         modal.open = true;
                         modal.confirm = id;
                         snprintf(modal.text, sizeof modal.text, "%s", tr(T_RISK_TEXT));
@@ -1451,7 +1459,7 @@ static void page_patches(void)
             ui_disabled(false);
             y += row;
         }
-        y += L.phone ? 0 : 8;
+        y += 8;
     }
     ui_scroll_end();
     back_button(PAGE_MAIN);

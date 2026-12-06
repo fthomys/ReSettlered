@@ -34,6 +34,11 @@ Patches page. Unchecked means unpatched (the game as in 1996).
 **Why:** the owner wants players to see exactly what differs from the
 original and switch each piece.
 
+- Since 2026-12-06 a third group "Fehlerbehebungen" (PATCH_FIX, asks
+  first like game patches); its first patch "Seefahrt-Fehler beheben" has
+  the ship fixes as sub-patches. The game's patch page scrolls with
+  Hoch/Runter buttons once it has more than 14 rows.
+
 **How to apply:** new gameplay changes (like the seafaring fixes the owner
 asked for after a Reddit thread) are added as patches in this list, off by
 default. See [[ts2ge-architecture]].

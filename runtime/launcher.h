@@ -98,6 +98,7 @@ typedef enum {
     T_PATCHES_TEXT,
     T_GROUP_COMFORT,
     T_GROUP_GAME,
+    T_GROUP_FIX,
     T_P_CAMERA_KEYS,
     T_P_CAMERA_SPEED,       /* %s: slow, normal or fast */
     T_SLOW,
@@ -118,6 +119,10 @@ typedef enum {
     T_P_SPEED_START,        /* %d: 1, 2 or 4 */
     T_P_SEAFARING,
     T_P_HARBOUR_SITES,
+    T_P_SHIP_FIXES,
+    T_P_FIX_SHARE,
+    T_P_FIX_WANT,
+    T_P_FIX_ANCHOR,
     T_LOG_NORMAL,
     T_LOG_DEBUG,
     T_LOG_TRACE,

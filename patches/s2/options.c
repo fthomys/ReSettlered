@@ -38,6 +38,8 @@
 #define ITEM_PREFS     0x3b06
 #define ITEM_CONFIRM   0x3b07
 #define ITEM_CANCEL    0x3b08
+#define ITEM_ROWS_UP   0x3b09   /* the patch list's scroll buttons */
+#define ITEM_ROWS_DOWN 0x3b0a
 #define ITEM_PREF      0x3b10   /* + setting index */
 #define ITEM_PATCH     0x3b40   /* + PatchId */
 #define TEXT_OPEN      0x3b00
@@ -46,9 +48,11 @@
 #define TEXT_PREFS     0x3b06
 #define TEXT_CONFIRM   0x3b07
 #define TEXT_CANCEL    0x3b08
+#define TEXT_ROWS_UP   0x3b09
+#define TEXT_ROWS_DOWN 0x3b0a
 #define TEXT_PREF      0x3b10
-#define TEXT_BOX       0x3b50   /* + PatchId */
-#define TEXT_PATCH     0x3b60   /* + PatchId */
+#define TEXT_BOX       0x3b80   /* + PatchId, room for 32 */
+#define TEXT_PATCH     0x3ba0   /* + PatchId, room for 32 */
 #define TEXT_BACK      0x189    /* the game's "Zurück" */
 
 #define LABEL_SIZE  64
@@ -63,6 +67,11 @@
 #define BOX_W       24
 #define INDENT      30
 #define BACK_Y      440
+/* rows of the patch list on the page; more scroll with two buttons at the
+ * right, as the game's own lists do */
+#define VISIBLE_ROWS ((BACK_Y - 16 - PATCH_Y) / PATCH_STEP)
+#define ROWS_X      (PATCH_X + PATCH_W + 8)
+#define ROWS_W      (632 - ROWS_X)
 
 /* ---- Einstellungen ---- */
 
@@ -135,11 +144,16 @@ static const struct {
     [P_SPEED_START] = {L_SPEED_START, 0, {L_SPEED_1, L_SPEED_2, L_SPEED_4}},
     [P_SEAFARING] = {L_SEAFARING, 0, {0}},
     [P_HARBOUR_SITES] = {L_HARBOUR_SITES, 0, {0}},
+    [P_SHIP_FIXES] = {L_SHIP_FIXES, 0, {0}},
+    [P_FIX_SHARE] = {L_FIX_SHARE, 0, {0}},
+    [P_FIX_WANT] = {L_FIX_WANT, 0, {0}},
+    [P_FIX_ANCHOR] = {L_FIX_ANCHOR, 0, {0}},
 };
 
 static const LangText group_names[] = {
     [PATCH_COMFORT] = L_GROUP_COMFORT,
     [PATCH_GAME] = L_GROUP_GAME,
+    [PATCH_FIX] = L_GROUP_FIX,
 };
 #define NGROUPS (int)(sizeof group_names / sizeof group_names[0])
 
@@ -211,6 +225,7 @@ static const LangText risk_lines[] = {L_RISK_1, L_RISK_2, L_RISK_3, L_RISK_4};
 #define NRISK (int)(sizeof risk_lines / sizeof risk_lines[0])
 static int confirming = -1;
 static uint32_t risk_texts[NRISK], confirm_label, cancel_label, confirm_descs;
+static uint32_t rows_up_label, rows_down_label;
 static uint32_t title, page_title, open_label, keys_label, patches_label, prefs_label;
 static uint32_t pref_labels[NPREFS], box_labels[P_COUNT], patch_labels[P_COUNT];
 static uint32_t group_labels[NGROUPS], key_texts[NKEYLINES];
@@ -242,15 +257,31 @@ static void set_patch_labels(int id)
 
 /* The Patches page's buttons, made anew each time since a parent's switch
  * turns its sub-patches grey; returns how many */
+static int first_row;           /* the list's top row on the page */
+
+static bool row_shown(int r)
+{
+    return r >= first_row && r < first_row + VISIBLE_ROWS;
+}
+
+static int row_y(int r)
+{
+    return PATCH_Y + PATCH_STEP * (r - first_row);
+}
+
 static int patch_buttons(void)
 {
     int n = 0;
+    if (first_row > nrows - VISIBLE_ROWS)
+        first_row = nrows - VISIBLE_ROWS;
+    if (first_row < 0)
+        first_row = 0;
     for (int r = 0; r < nrows; r++) {
         int id = rows[r].id;
-        if (id < 0)
+        if (id < 0 || !row_shown(r))
             continue;
         const PatchDef *d = &patch_defs[id];
-        int y = PATCH_Y + PATCH_STEP * r;
+        int y = row_y(r);
         int x = PATCH_X + (d->parent == PATCH_NO_PARENT ? 0 : INDENT);
         int style = parent_on(id) ? STYLE_GREEN : STYLE_GREY;
         /* a value lines up with the names of the sub-patches */
@@ -264,6 +295,15 @@ static int patch_buttons(void)
         }
         menu_button_desc(patch_descs + BUTTON_DESC_SIZE * n++, x, y, PATCH_X + PATCH_W - x, 20,
                          TEXT_PATCH + id, style, ITEM_PATCH + id);
+    }
+    if (nrows > VISIBLE_ROWS) {
+        menu_set_string(rows_up_label, LABEL_SIZE, lang(L_ROWS_UP));
+        menu_set_string(rows_down_label, LABEL_SIZE, lang(L_ROWS_DOWN));
+        menu_button_desc(patch_descs + BUTTON_DESC_SIZE * n++, ROWS_X, PATCH_Y, ROWS_W, 20, TEXT_ROWS_UP,
+                         first_row > 0 ? STYLE_GREEN : STYLE_GREY, ITEM_ROWS_UP);
+        menu_button_desc(patch_descs + BUTTON_DESC_SIZE * n++, ROWS_X, row_y(first_row + VISIBLE_ROWS - 1), ROWS_W, 20,
+                         TEXT_ROWS_DOWN, first_row + VISIBLE_ROWS < nrows ? STYLE_GREEN : STYLE_GREY,
+                         ITEM_ROWS_DOWN);
     }
     menu_button_desc(patch_descs + BUTTON_DESC_SIZE * n++, 220, BACK_Y, 200, 20,
                      TEXT_BACK, STYLE_RED, ITEM_UP);
@@ -286,14 +326,17 @@ static void built(uint32_t page, int number)
     case PAGE_PATCHES:
         menu_set_string(page_title, LABEL_SIZE, lang(L_PATCHES));
         menu_add_text(page, 70, 20, 500, 20, STYLE_TITLE, page_title);
-        for (int r = 0; r < nrows; r++) {
-            int g = rows[r].group;
-            if (g < 0)
-                continue;
-            menu_set_string(group_labels[g], LABEL_SIZE, lang(group_names[g]));
-            menu_add_text(page, PATCH_X, PATCH_Y + PATCH_STEP * r, PATCH_W, 20, STYLE_TEXT, group_labels[g]);
+        {
+            int count = patch_buttons();      /* first, it settles first_row */
+            for (int r = 0; r < nrows; r++) {
+                int g = rows[r].group;
+                if (g < 0 || !row_shown(r))
+                    continue;
+                menu_set_string(group_labels[g], LABEL_SIZE, lang(group_names[g]));
+                menu_add_text(page, PATCH_X, row_y(r), PATCH_W, 20, STYLE_TEXT, group_labels[g]);
+            }
+            menu_add_buttons(page, patch_descs, count);
         }
-        menu_add_buttons(page, patch_descs, patch_buttons());
         break;
     case PAGE_PREFS:
         menu_set_string(page_title, LABEL_SIZE, lang(L_SETTINGS));
@@ -344,6 +387,11 @@ static bool event(uint32_t page, uint16_t *item)
     case ITEM_PREFS:
         menu_show(page, PAGE_PREFS);
         return true;
+    case ITEM_ROWS_UP:
+    case ITEM_ROWS_DOWN:
+        first_row += (*item == ITEM_ROWS_UP ? -1 : 1) * VISIBLE_ROWS / 2;
+        menu_show(page, PAGE_PATCHES);
+        return true;
     }
     int id = *item - ITEM_PATCH;
     if (id >= 0 && id < P_COUNT) {
@@ -351,7 +399,7 @@ static bool event(uint32_t page, uint16_t *item)
         if (parent_on(id)) {
             int v = d->count ? d->values[(patch_index(id) + 1) % d->count] : !patch_get((PatchId)id);
             /* a game patch acts at once, in the running game too: ask first */
-            if (d->group == PATCH_GAME && !d->count && v) {
+            if (d->group != PATCH_COMFORT && !d->count && v) {
                 confirming = id;
                 menu_show(page, PAGE_CONFIRM);
                 return true;
@@ -398,6 +446,10 @@ static uint32_t text(uint32_t id, uint32_t ret)
         return confirm_label;
     if (id == TEXT_CANCEL)
         return cancel_label;
+    if (id == TEXT_ROWS_UP)
+        return rows_up_label;
+    if (id == TEXT_ROWS_DOWN)
+        return rows_down_label;
     if (id >= TEXT_PREF && id < TEXT_PREF + NPREFS)
         return pref_labels[id - TEXT_PREF];
     if (id >= TEXT_BOX && id < TEXT_BOX + P_COUNT)
@@ -454,6 +506,8 @@ static void init(void)
     for (int i = 0; i < NRISK; i++)
         risk_texts[i] = menu_string("", LABEL_SIZE);
     confirm_label = menu_string("", LABEL_SIZE);
+    rows_up_label = menu_string("", LABEL_SIZE);
+    rows_down_label = menu_string("", LABEL_SIZE);
     cancel_label = menu_string("", LABEL_SIZE);
     confirm_descs = mod_alloc(BUTTON_DESC_SIZE * 2);
     menu_button_desc(confirm_descs, 100, 300, 200, 20, TEXT_CANCEL, STYLE_RED, ITEM_CANCEL);
@@ -470,7 +524,7 @@ static void init(void)
                      TEXT_BACK, STYLE_RED, ITEM_UP);
 
     /* two buttons per switch, one per value, and "Zurück" */
-    patch_descs = mod_alloc(BUTTON_DESC_SIZE * (2 * P_COUNT + 1));
+    patch_descs = mod_alloc(BUTTON_DESC_SIZE * (2 * P_COUNT + 3));
     menu_hook(&hook);
 }
 

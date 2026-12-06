@@ -351,6 +351,10 @@ started without it may run into errors. The list is in
 | | Speed at start / Tempo beim Start | 1x | 1x, 2x, 4x |
 | Game / Spiel | Seafaring in free games / Seefahrt im freien Spiel | off | the shipyard builds ships on maps with harbour sites; see below |
 | | Generate harbour sites / Hafenplätze erzeugen | on | a new free game on a map without harbour sites gets them |
+| Fixes / Fehlerbehebungen | Fix the ship transport / Seefahrt-Fehler beheben | off | faults of the game's ship transport (docs/game-notes.md, "Ship transport"), each a sub-patch, on while this is |
+| | No empty ship trips / Keine leeren Schiffsfahrten | on | a ship's load is rounded up, at least one while there is stock and want; rounded down it was often nothing, and the same empty trip won again and again |
+| | No harbour wants left standing / Kein hängender Hafenbedarf | on | a request deleted while still counted at a harbour is taken off there, so ships stop bringing carriers nobody waits for |
+| | No crash when a harbour falls / Kein Absturz bei verlorenem Hafen | on | ships on their way to a destroyed harbour's anchorage are reset like the transport ships, instead of reading its freed record |
 
 On a phone the page leaves out what needs a keyboard or a mouse, and
 calls the rest by its touch name ("Finger grabs the map", "Zoom with two

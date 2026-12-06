@@ -21,8 +21,8 @@ const char *const launcher_en[T_COUNT] = {
     [T_COMFORT_HINT_TOUCH] = "Grab the map with a finger, zoom with two fingers, game "
         "speed up to 4x.",
     [T_GAME_PATCHES] = "Turn on the game patches",
-    [T_GAME_HINT] = "Seafaring in free games, with harbour sites for maps that have none. "
-        "Each patch can be switched later under Patches.",
+    [T_GAME_HINT] = "Seafaring in free games, with harbour sites for maps that have none, "
+        "and fixes of the ship transport. Each patch can be switched later under Patches.",
     [T_CHOOSE_FOLDER] = "Choose game folder…",
     [T_COPY_TITLE] = "Copying the game files",
     [T_COPY_FROM] = "from %s",
@@ -81,6 +81,7 @@ const char *const launcher_en[T_COUNT] = {
         "same list under Options, ReSettlered II.",
     [T_GROUP_COMFORT] = "Comfort",
     [T_GROUP_GAME] = "Game",
+    [T_GROUP_FIX] = "Fixes",
     [T_P_CAMERA_KEYS] = "Move the map with keys",
     [T_P_CAMERA_SPEED] = "Key scrolling speed: %s",
     [T_SLOW] = "slow",
@@ -101,6 +102,10 @@ const char *const launcher_en[T_COUNT] = {
     [T_P_SPEED_START] = "Speed at start: %dx",
     [T_P_SEAFARING] = "Seafaring in free games",
     [T_P_HARBOUR_SITES] = "Generate harbour sites",
+    [T_P_SHIP_FIXES] = "Fix the ship transport",
+    [T_P_FIX_SHARE] = "No empty ship trips",
+    [T_P_FIX_WANT] = "No harbour wants left standing",
+    [T_P_FIX_ANCHOR] = "No crash when a harbour falls",
     [T_LOG_NORMAL] = "normal",
     [T_LOG_DEBUG] = "detailed",
     [T_LOG_TRACE] = "everything",

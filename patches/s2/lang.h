@@ -70,6 +70,13 @@ typedef enum {
     L_SPEED_4,
     L_SEAFARING,
     L_HARBOUR_SITES,
+    L_GROUP_FIX,
+    L_ROWS_UP,              /* the patch list's scroll buttons */
+    L_ROWS_DOWN,
+    L_SHIP_FIXES,
+    L_FIX_SHARE,
+    L_FIX_WANT,
+    L_FIX_ANCHOR,
     /* the key overview, one line each */
     L_KEY_SPEED,
     L_KEY_ARROWS,

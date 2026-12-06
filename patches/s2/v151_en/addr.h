@@ -18,6 +18,18 @@
 #define FN_GAME_KEY         00443ffc    /* game window key handler */
 #define FN_MAP_DRAW         00448b58    /* draws a map view */
 #define FN_DRAW_FIGURE      0041b174    /* draws figure EAX at node pixel EBX, ECX; 3 stack arguments */
+#define FN_SHIPS_HARBOUR_GONE 00440b57    /* EAX ship list, EDX harbour: resets the transport ships bound for it */
+#define FN_POOL_LAST        00479b80    /* EAX pool list: the highest index in use */
+#define FN_SHIP_ALIVE       0044081a    /* EAX ship record: AX nonzero if in use */
+#define FN_ROUTE_FREE       0043d9ac    /* EAX route list, EDX address of the route index word */
+#define FN_REQUEST_DELETE   0042b678    /* EAX request list, EDX address of the request index word */
+#define FN_UNWANT_WARE      00442bd5    /* EDX harbour, BL ware: one want and land order less */
+#define FN_UNWANT_FIGURE    00442c2d    /* EDX harbour, BL job: the same for figures */
+#define FN_WARE_SHARE       004430f4    /* EAX harbour list, EDX target harbour, BL ware, ECX stock: how many to load */
+#define FN_HARBOUR_STORE    00442b10    /* EAX harbour record: its storehouse */
+#define FN_STORE_REFUSES    00431690    /* EAX storehouse, EDX ware: nonzero if it takes none */
+#define FN_STORE_WANTS_ALL  00431792    /* EAX storehouse, EDX ware: nonzero if it takes all */
+#define FN_HARBOUR_ALIVE    0044281a    /* EAX harbour record: AX nonzero if in use */
 #define FN_MAP_EVENT        00448cd0    /* map view events */
 #define FN_MAP_SCROLL       004491ac    /* scrolls a map view */
 #define FN_BUTTON_NEW       0044e258    /* button from a descriptor */
@@ -64,6 +76,13 @@
 #define FIGURES             0x5faa80u   /* pointer: the figure records */
 #define FIGURE_SIZE         0x5faa84u   /* dword: bytes per figure record (0x12) */
 #define GAME_TIME           0x60127cu   /* dword: simulation steps so far, 7.5 a second at speed 1 */
+#define ROUTES              0x601cecu   /* the route list (pool) */
+#define SHIPS               0x5faae4u   /* pointer: the ship records */
+#define SHIP_SIZE           0x5faae8u   /* dword: bytes per ship record (0xaa) */
+#define REQUESTS            0x5faa94u   /* pointer: the request records */
+#define REQUEST_SIZE        0x5faa98u   /* dword: bytes per request record (0xc) */
+#define HARBOURS            0x5faaf8u   /* pointer: the harbour records */
+#define HARBOUR_SIZE        0x5faafcu   /* dword: bytes per harbour record (0x103) */
 #define TEXT_STYLES         0x5fc6e6u   /* 34 bytes per text style, font number first */
 #define RES_BUTTONS         0x5fd7b0u   /* descriptors: 640, 800, 1024, then "Zurück" */
 #define MASK_NAMES          0x5ff19cu   /* 4 sizes x 3 names of 10 bytes, then msk12_1r */

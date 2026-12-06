@@ -18,7 +18,8 @@
 
 typedef enum {
     PATCH_COMFORT,      /* how the game is handled; on by default, acts at once */
-    PATCH_GAME,         /* what happens in the game; off by default, from the next game */
+    PATCH_GAME,         /* what happens in the game; off by default, asks first */
+    PATCH_FIX,          /* fixes of the game's faults; off by default, asks first */
 } PatchGroup;
 
 typedef enum {
@@ -35,6 +36,10 @@ typedef enum {
     P_SPEED_START,
     P_SEAFARING,
     P_HARBOUR_SITES,
+    P_SHIP_FIXES,
+    P_FIX_SHARE,
+    P_FIX_WANT,
+    P_FIX_ANCHOR,
     P_COUNT
 } PatchId;
 
@@ -64,6 +69,10 @@ static const PatchDef patch_defs[P_COUNT] = {
     [P_SPEED_START] = {"speed", PATCH_COMFORT, P_SPEED, 1, 3, {1, 2, 4}, true},
     [P_SEAFARING] = {"seafaring", PATCH_GAME, PATCH_NO_PARENT, 0, 0, {0}, true},
     [P_HARBOUR_SITES] = {"harbour_sites", PATCH_GAME, P_SEAFARING, 1, 0, {0}, true},
+    [P_SHIP_FIXES] = {"ship_fixes", PATCH_FIX, PATCH_NO_PARENT, 0, 0, {0}, true},
+    [P_FIX_SHARE] = {"fix_ship_share", PATCH_FIX, P_SHIP_FIXES, 1, 0, {0}, true},
+    [P_FIX_WANT] = {"fix_harbour_want", PATCH_FIX, P_SHIP_FIXES, 1, 0, {0}, true},
+    [P_FIX_ANCHOR] = {"fix_anchorage", PATCH_FIX, P_SHIP_FIXES, 1, 0, {0}, true},
 };
 
 static inline int patch_get(PatchId id)

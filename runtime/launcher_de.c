@@ -22,7 +22,8 @@ const char *const launcher_de[T_COUNT] = {
         "Spieltempo bis 4x.",
     [T_GAME_PATCHES] = "Spiel-Patches einschalten",
     [T_GAME_HINT] = "Seefahrt im freien Spiel, mit Hafenplätzen für Karten, die keine "
-        "haben. Jeden Patch können Sie später unter Patches einzeln schalten.",
+        "haben, und Fehlerbehebungen der Schifffahrt. Jeden Patch können Sie später "
+        "unter Patches einzeln schalten.",
     [T_CHOOSE_FOLDER] = "Spielordner wählen…",
     [T_COPY_TITLE] = "Die Spieldateien werden kopiert",
     [T_COPY_FROM] = "aus %s",
@@ -83,6 +84,7 @@ const char *const launcher_de[T_COUNT] = {
         "Sie dieselbe Liste unter Optionen, ReSettlered II.",
     [T_GROUP_COMFORT] = "Komfort",
     [T_GROUP_GAME] = "Spiel",
+    [T_GROUP_FIX] = "Fehlerbehebungen",
     [T_P_CAMERA_KEYS] = "Karte mit Tasten bewegen",
     [T_P_CAMERA_SPEED] = "Tempo der Tasten: %s",
     [T_SLOW] = "langsam",
@@ -103,6 +105,10 @@ const char *const launcher_de[T_COUNT] = {
     [T_P_SPEED_START] = "Tempo beim Start: %dx",
     [T_P_SEAFARING] = "Seefahrt im freien Spiel",
     [T_P_HARBOUR_SITES] = "Hafenplätze erzeugen",
+    [T_P_SHIP_FIXES] = "Seefahrt-Fehler beheben",
+    [T_P_FIX_SHARE] = "Keine leeren Schiffsfahrten",
+    [T_P_FIX_WANT] = "Kein hängender Hafenbedarf",
+    [T_P_FIX_ANCHOR] = "Kein Absturz bei verlorenem Hafen",
     [T_LOG_NORMAL] = "normal",
     [T_LOG_DEBUG] = "ausführlich",
     [T_LOG_TRACE] = "alles",
