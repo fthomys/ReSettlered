@@ -46,6 +46,7 @@ const char *const lang_en[L_COUNT] = {
     [L_WHEEL_ZOOM] = "Wheel zoom",
     [L_WHEEL_ZOOM_TOUCH] = "Zoom with two fingers",
     [L_SMOOTH_SCROLL] = "Smooth scrolling",
+    [L_SMOOTH_FIGURES] = "Figures walk smoothly",
     [L_SPEED] = "Game speed up to 4x (V)",
     [L_SPEED_TOUCH] = "Game speed up to 4x",
     [L_SPEED_START] = "Speed at start",

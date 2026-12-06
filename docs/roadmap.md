@@ -85,8 +85,9 @@ What is open, roughly in the order the owner asked for it.
   measure frame times (done: "Show frame rate", `framestats.c`); the game
   in step with the display at its refresh rate (done, setting `max_fps`,
   239 frames at 240 Hz); scrolling by fractions of a pixel (done, patch
-  "Weiches Scrollen", `video_frame_shift`); next figures moved between
-  simulation steps (the game redraws the map only 7.5 times a second);
+  "Weiches Scrollen", `video_frame_shift`); figures moved between
+  simulation steps (built: patch "Figuren laufen flüssig", `motion.c`;
+  not yet seen with walking figures, the test scripts cannot lay a road);
   convert and upload less per frame. Return to the Roots is GPL: ideas
   only, no code. On Windows at 1920x1080 a frame takes about 2.5 ms of
   work; the phone is still to be measured.

@@ -19,6 +19,7 @@
 #define FN_RES_MAX          00423634    /* highest resolution index the memory allows */
 #define FN_GAME_KEY         00443eec    /* game window key handler */
 #define FN_MAP_DRAW         00448868    /* draws a map view */
+#define FN_DRAW_FIGURE      0041b0e4    /* draws figure EAX at node pixel EBX, ECX; 3 stack arguments */
 #define FN_MAP_EVENT        004489e0    /* map view events */
 #define FN_MAP_SCROLL       00448ebc    /* scrolls a map view */
 #define FN_BUTTON_NEW       0044df50    /* button from a descriptor */
@@ -62,6 +63,9 @@
 #define GAME_WINDOW_VTABLE  0x574fc8u
 #define LANGUAGE            0x601154u   /* word: 1 German, else English */
 #define SPEED               0x5f7862u   /* word: simulation steps per frame */
+#define FIGURES             0x5fa9d4u   /* pointer: the figure records */
+#define FIGURE_SIZE         0x5fa9d8u   /* dword: bytes per figure record (0x12) */
+#define GAME_TIME           0x6011c0u   /* dword: simulation steps so far, 7.5 a second at speed 1 */
 #define TEXT_STYLES         0x5fc63au   /* 34 bytes per text style, font number first */
 #define RES_BUTTONS         0x5fd704u   /* descriptors: 640, 800, 1024, then "Zurück" */
 #define MASK_NAMES          0x5ff0e0u   /* 4 sizes x 3 names of 10 bytes, then msk12_1r */

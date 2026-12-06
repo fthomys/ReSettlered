@@ -187,6 +187,21 @@ steps of a whole step, whatever the frame rate. Frames above 60 only make
 the pointer and scrolling smoother.
 `patches/s2/speed.c` makes V step through 1, 2 and 4.
 
+## Figures on the map
+
+Read from `gen/` on 2026-12-06 (with a helper agent); the hook built on it
+(`patches/s2/motion.c`) is not yet seen working with walking figures.
+
+| Address | What |
+|---|---|
+| `[0x5faa9c]`, `[0x5faaa0]` | The figure records and their size (0x12): +0 bits 0-2 owner (7: ship, animal and others by +1), bits 3-5 state, 0x40 walking an edge, 0 a free record; +1 job or kind; +2/+4 node x, y (or 0xffff and the next figure at the node); +7 how much of the edge is still to go, out of 256; +8 bits 5-7 direction (0 E, 1 SE, 2 SW, 3 W, 4 NW, 5 NE), bits 0-4 speed |
+| 0x433148 | Once per simulation step for each walking figure: +7 loses the speed (settlers 14, ships 16), and at 0 bit 0x40 goes off. A figure starting an edge is put on the node it walks to, with +7 = 256 - speed. |
+| 0x41b174 | Draws figure EAX at the node pixel EBX, ECX (three stack arguments, `ret 0xc`): offset from the node towards where it came from = per-direction vector (table 0x41b15c, 0x41b144 for owner 7) times +7 / 256, plus the height difference to that node times +7 / 256. The legs' picture comes from the word 0x601236 (0 to 7), which advances once a step. |
+| 0x449584 | Once per main loop pass (each presented frame): sets +0x39 of every map view, so the map is drawn anew every frame; it only looks the same because the data changes once a step |
+
+The map is drawn every frame, so a patch can move figures between steps
+by drawing them with +7 between its value a step ago and now.
+
 ## The frame around the map
 
 | Address | What |

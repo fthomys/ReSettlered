@@ -10,8 +10,8 @@
 8.0 click 320 380
 9.0 mouse 320 130
 9.5 click 320 130
-10.5 mouse 320 356
-11.0 click 320 356
+10.5 mouse 320 385
+11.0 click 320 385
 11.4 mouse 440 310
 11.7 click 440 310
 12.0 shot page

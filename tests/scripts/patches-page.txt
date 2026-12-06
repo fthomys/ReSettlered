@@ -15,14 +15,14 @@
 11.5 mouse 122 95
 12.0 click 122 95
 13.0 shot camera-off
-13.5 mouse 320 356
-14.0 click 320 356
+13.5 mouse 320 385
+14.0 click 320 385
 15.0 shot confirm
 15.5 mouse 440 310
 16.0 click 440 310
 17.0 shot seafaring-on
-17.5 mouse 152 385
-18.0 click 152 385
+17.5 mouse 152 414
+18.0 click 152 414
 19.0 shot harbour-off
 19.5 mouse 320 450
 20.0 click 320 450

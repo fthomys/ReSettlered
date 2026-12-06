@@ -92,6 +92,7 @@ const char *const launcher_en[T_COUNT] = {
     [T_P_WHEEL_ZOOM] = "Wheel zoom",
     [T_P_WHEEL_ZOOM_TOUCH] = "Zoom with two fingers",
     [T_P_SMOOTH_SCROLL] = "Smooth scrolling",
+    [T_P_SMOOTH_FIGURES] = "Figures walk smoothly",
     [T_P_SPEED] = "Game speed up to 4x (V)",
     [T_P_SPEED_TOUCH] = "Game speed up to 4x",
     [T_P_SPEED_START] = "Speed at start: %dx",

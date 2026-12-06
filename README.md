@@ -344,6 +344,7 @@ started without it may run into errors. The list is in
 | | Right button grabs the map / Rechte Maustaste greift Karte | on | the map follows the pointer, as in today's games; off, right-drag moves the camera the way the pointer goes, as in 1996 |
 | | Wheel zoom / Mausrad-Zoom | on | zoom 100% to 600% with the wheel |
 | | Smooth scrolling / Weiches Scrollen | on | the game scrolls by whole pixels of its own; the map is shown shifted by the fraction the camera has beyond them, so it glides where a game pixel covers several screen pixels (phones, zoom) |
+| | Figures walk smoothly / Figuren laufen flüssig | on | the game moves figures 7.5 times a second; each one is drawn between its place a step ago and its place now, so settlers, donkeys, ships and animals move evenly, one step behind the simulation (their legs still change picture once a step) |
 | | Game speed up to 4x (V) / Spieltempo bis 4x (V) | on | V steps through 1x, 2x and 4x, and the speed is kept for the next start; off, V switches between 1x and 2x as in the original |
 | | Speed at start / Tempo beim Start | 1x | 1x, 2x, 4x |
 | Game / Spiel | Seafaring in free games / Seefahrt im freien Spiel | off | the shipyard builds ships on maps with harbour sites; see below |
