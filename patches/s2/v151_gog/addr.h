@@ -22,6 +22,7 @@
 #define FN_DRAW_FIGURE      0041b0e4    /* draws figure EAX at node pixel EBX, ECX; 3 stack arguments */
 #define FN_SHIPS_HARBOUR_GONE 00440a47    /* EAX ship list, EDX harbour: resets the transport ships bound for it */
 #define FN_MENU_INIT        0045e34d    /* EAX the menu window: sets it up and reads SAVE\MISSION.DAT into +0x10c */
+#define FN_WORLD_OPEN       0041738c    /* AL world mission (0..8): AX 1 if it may be played */
 #define FN_POOL_LAST        004796c0    /* EAX pool list: the highest index in use */
 #define FN_SHIP_ALIVE       0044070a    /* EAX ship record: AX nonzero if in use */
 #define FN_ROUTE_FREE       0043d89c    /* EAX route list, EDX address of the route index word */

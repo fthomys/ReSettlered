@@ -341,7 +341,7 @@ The patches:
 | `zoom.c` | Wheel zoom of the map view |
 | `motion.c` | Figures between simulation steps: draws each walking figure with its "still to go" byte set between its value a step ago and now, then restores it (comfort patch "Figuren laufen flüssig", off by default) |
 | `shipfix.c` | Fixes of the ship transport, sub-patches of "Seefahrt-Fehler beheben": the load share rounded up and reckoned in full (`FN_WARE_SHARE` replaced), requests deleted while counted at a harbour taken off there (`FN_REQUEST_DELETE`), ships bound for a destroyed harbour's anchorage reset (`FN_SHIPS_HARBOUR_GONE`) |
-| `unlock.c` | The cheat "Römische Kampagne: alle Kapitel frei": keeps the menu window's copy of `SAVEMISSION.DAT` (read by `FN_MENU_INIT`) and sets all ten chapters open before each page is built (called from `menu.c`), or puts the real flags back |
+| `unlock.c` | The cheat "Römische Kampagne: alle Kapitel frei": keeps the menu window's copy of `SAVEMISSION.DAT` (read by `FN_MENU_INIT`) and sets all ten chapters open before each page is built (called from `menu.c`), or puts the real flags back; and "Welt-Kampagne: alle Länder frei": `FN_WORLD_OPEN` answers yes for every land |
 | `camera.c`, `keys.c` | Keyboard scrolling, and grabbing the map with the middle button and, with `drag_board` on, the right one (`zoom.c` then stops the game's own right-drag); `keys.c` owns the game window's key handler |
 | `speed.c` | Game speed |
 | `seafaring.c` | Harbours and ships in free games: ship pictures always, the shipyard's button on maps with harbour sites, generated harbour sites when switched on |

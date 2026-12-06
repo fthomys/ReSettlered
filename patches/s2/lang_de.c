@@ -54,6 +54,7 @@ const char *const lang_de[L_COUNT] = {
     [L_FIX_WANT] = "Kein hängender Hafenbedarf",
     [L_FIX_ANCHOR] = "Kein Absturz bei verlorenem Hafen",
     [L_ALL_CHAPTERS] = "Römische Kampagne: alle Kapitel frei",
+    [L_ALL_LANDS] = "Welt-Kampagne: alle Länder frei",
     [L_KEY_SPEED] = "V: Spieltempo 1x, 2x, 4x",
     [L_KEY_ARROWS] = "Pfeiltasten, W A S D: Karte bewegen",
     [L_KEY_MIDDLE] = "Mittlere Maustaste ziehen: Karte bewegen",

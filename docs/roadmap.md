@@ -77,7 +77,8 @@ What is open, roughly in the order the owner asked for it.
   cheat "Römische Kampagne: alle Kapitel frei" in a new group "Cheats"
   (off by default, asks nothing; `unlock.c`). Tested in DE, EN and GOG:
   the chooser offers all ten chapters, chapter X starts, `MISSION.DAT`
-  stays as it was.
+  stays as it was. The world campaign got the same, "Welt-Kampagne:
+  alle Länder frei": every land lit on the world map, Australia starts.
 - **Text fix "Geologe"** (idea, owner 2026-12-06): the German game calls
   the geologist "Gelehrter" in its list of jobs (`DATA/TXT/NAMES.GER`);
   a patch could show "Geologe" instead. Still to decide: a patch of its

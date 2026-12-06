@@ -42,6 +42,7 @@ typedef enum {
     P_FIX_WANT,
     P_FIX_ANCHOR,
     P_ALL_CHAPTERS,
+    P_ALL_LANDS,
     P_COUNT
 } PatchId;
 
@@ -76,6 +77,7 @@ static const PatchDef patch_defs[P_COUNT] = {
     [P_FIX_WANT] = {"fix_harbour_want", PATCH_FIX, P_SHIP_FIXES, 1, 0, {0}, true},
     [P_FIX_ANCHOR] = {"fix_anchorage", PATCH_FIX, P_SHIP_FIXES, 1, 0, {0}, true},
     [P_ALL_CHAPTERS] = {"all_chapters", PATCH_CHEAT, PATCH_NO_PARENT, 0, 0, {0}, true},
+    [P_ALL_LANDS] = {"all_lands", PATCH_CHEAT, PATCH_NO_PARENT, 0, 0, {0}, true},
 };
 
 /* Game patches and fixes change what happens in the game, saved games too:

@@ -429,8 +429,14 @@ of it into the window at +0x10c; the chooser's page (in the builder
 greys out (0x44e1a4) each whose character is not `1`. Finishing a chapter
 (0x4322f6) reads the file again, sets `1` for the chapters the mission
 record names at +0x13 (up to three) and writes it back. The world campaign
-has `SAVEMISSION2.DAT`. `patches/s2/unlock.c` opens every chapter by
-setting the window's copy before each page is built.
+has `SAVEMISSION2.DAT`. It keeps a word per land at 0x601c78 (19 bytes read
+from the file by 0x41726e, written by 0x417331; 0x4173cf marks the land
+[0x5f7eb1] won), and 0x417411 (AL the land, 0 to 8) says whether a land may
+be played: won, the first one, or next to a won one by the table at
+0x5f9bf4 (0x3f bytes a land); the world map uses it for clicks (0x45ecbd)
+and to grey out lands (0x462335). `patches/s2/unlock.c` opens every chapter by
+setting the window's copy before each page is built. With
+"Welt-Kampagne: alle Länder frei" 0x417411 answers yes for every land.
 
 ## Files the game writes
 

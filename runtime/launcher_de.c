@@ -111,6 +111,7 @@ const char *const launcher_de[T_COUNT] = {
     [T_P_FIX_WANT] = "Kein hängender Hafenbedarf",
     [T_P_FIX_ANCHOR] = "Kein Absturz bei verlorenem Hafen",
     [T_P_ALL_CHAPTERS] = "Römische Kampagne: alle Kapitel frei",
+    [T_P_ALL_LANDS] = "Welt-Kampagne: alle Länder frei",
     [T_LOG_NORMAL] = "normal",
     [T_LOG_DEBUG] = "ausführlich",
     [T_LOG_TRACE] = "alles",

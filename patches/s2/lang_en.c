@@ -65,6 +65,7 @@ const char *const lang_en[L_COUNT] = {
     [L_FIX_ANCHOR] = "No crash when a harbour falls",
     [L_GROUP_CHEAT] = "Cheats",
     [L_ALL_CHAPTERS] = "Roman campaign: all chapters open",
+    [L_ALL_LANDS] = "World campaign: all lands open",
     [L_KEY_SPEED] = "V: game speed 1x, 2x, 4x",
     [L_KEY_ARROWS] = "Arrow keys, W A S D: move the map",
     [L_KEY_MIDDLE] = "Drag with the middle button: move the map",

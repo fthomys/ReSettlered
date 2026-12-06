@@ -149,6 +149,7 @@ static const struct {
     [P_FIX_WANT] = {L_FIX_WANT, 0, {0}},
     [P_FIX_ANCHOR] = {L_FIX_ANCHOR, 0, {0}},
     [P_ALL_CHAPTERS] = {L_ALL_CHAPTERS, 0, {0}},
+    [P_ALL_LANDS] = {L_ALL_LANDS, 0, {0}},
 };
 
 static const LangText group_names[] = {

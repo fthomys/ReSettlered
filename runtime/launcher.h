@@ -125,6 +125,7 @@ typedef enum {
     T_P_FIX_WANT,
     T_P_FIX_ANCHOR,
     T_P_ALL_CHAPTERS,
+    T_P_ALL_LANDS,
     T_LOG_NORMAL,
     T_LOG_DEBUG,
     T_LOG_TRACE,

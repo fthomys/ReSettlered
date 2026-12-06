@@ -108,6 +108,7 @@ const char *const launcher_en[T_COUNT] = {
     [T_P_FIX_WANT] = "No harbour wants left standing",
     [T_P_FIX_ANCHOR] = "No crash when a harbour falls",
     [T_P_ALL_CHAPTERS] = "Roman campaign: all chapters open",
+    [T_P_ALL_LANDS] = "World campaign: all lands open",
     [T_LOG_NORMAL] = "normal",
     [T_LOG_DEBUG] = "detailed",
     [T_LOG_TRACE] = "everything",

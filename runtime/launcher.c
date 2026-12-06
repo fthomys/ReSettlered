@@ -332,7 +332,7 @@ static Text patch_name(int id)
         [P_SPEED_START] = T_P_SPEED_START, [P_SEAFARING] = T_P_SEAFARING,
         [P_HARBOUR_SITES] = T_P_HARBOUR_SITES, [P_SHIP_FIXES] = T_P_SHIP_FIXES,
         [P_FIX_SHARE] = T_P_FIX_SHARE, [P_FIX_WANT] = T_P_FIX_WANT, [P_FIX_ANCHOR] = T_P_FIX_ANCHOR,
-        [P_ALL_CHAPTERS] = T_P_ALL_CHAPTERS,
+        [P_ALL_CHAPTERS] = T_P_ALL_CHAPTERS, [P_ALL_LANDS] = T_P_ALL_LANDS,
     };
 #ifdef __ANDROID__
     if (id == P_DRAG_BOARD)
