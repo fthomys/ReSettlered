@@ -72,6 +72,18 @@ What is open, roughly in the order the owner asked for it.
   which crashed ReSettlered II after a geologist's report. In the German
   config only: the English and GOG addresses need `tools/addrmap.py` on a
   machine with those files, and a test in play on all three.
+- **Text fix "Geologe"** (idea, owner 2026-12-06): the German game calls
+  the geologist "Gelehrter" in its list of jobs (`DATA/TXT/NAMES.GER`);
+  a patch could show "Geologe" instead. Still to decide: a patch of its
+  own in the list or part of the bug fixes.
+- **Seafaring fixes** (next after performance): the five faults in the
+  ship transport found in the code ([game-notes.md](game-notes.md#ship-transport)),
+  as patches in a group "Fehlerbehebungen", off by default.
+- **Smoother picture** (owner 2026-12-06, first priority): the game
+  feels jerky next to Return to the Roots, on the phone too. Plan:
+  measure frame times, draw the pointer in the runtime at the display's
+  rate, tie the game's frame cap to the display, convert and upload less
+  per frame. Return to the Roots is GPL: ideas only, no code.
 - **Discord presence**: done for Linux and Windows, on macOS tried only
   against the stand-in (application ID
   1578418827870347360). The Discord client's local socket, no SDK (the

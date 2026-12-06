@@ -393,18 +393,6 @@ What follows from that, each to be confirmed in play:
   when its shipyard (figure +0xe) is gone, which would explain boats from
   a destroyed shipyard.
 
-### "Version 1.52"
-
-A file `s2ger152.exe` passes as an official German 1.52 patch. It is a
-7-Zip archive from 2009 (with a UPX-packed unpacker) and holds no
-program: the German texts of 1.51 renamed to `.ENG`, so that an English
-or GOG `S2.EXE` shows German, with the title line changed to "Platinum -
-V1.52, (c) BlubbSoft 2004-05, Deutsche Version - 01.01.2005", "Geologe"
-for "Gelehrter", longer help texts, and the German maps under the
-English file names (`MAPS3\OMAP*.WLD`, `MAPS4\MAP*.WLD`, byte for byte
-the German ones). It changes nothing in the game's code, the ships
-included.
-
 ## Files the game writes
 
 | Path | When |
