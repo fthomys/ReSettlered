@@ -3,6 +3,7 @@
  * Every hook runs with the registers of the replaced function saved and
  * restored around it, so a hook may call game functions freely. */
 
+#include "features.h"
 #include "menu.h"
 
 
@@ -164,6 +165,7 @@ MOD_REPLACE(FN_MENU_BUILD)
 {
     uint32_t page = EAX;
     int number = RW(page + 0xc8);
+    unlock_before_build(page);
     MOD_ORIGINAL(FN_MENU_BUILD);
     CPU saved = cpu;
     for (MenuHook *h = hooks; h; h = h->next)

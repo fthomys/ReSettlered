@@ -307,14 +307,16 @@ static void open_path(const char *path)
 
 /* The first start's ticks: the comfort tick gives each comfort patch its
  * default (a few, like smooth figures, start off even then), the game
- * tick switches the game patches on. Unticked, every patch of the group
- * is off. Sub-patches and values keep their defaults. */
+ * tick switches the game patches and fixes on, and cheats stay off.
+ * Unticked, every patch of the group is off. Sub-patches and values keep
+ * their defaults. */
 static void apply_first_patches(bool comfort, bool game)
 {
     for (int id = 0; id < P_COUNT; id++) {
         const PatchDef *d = &patch_defs[id];
         if (d->parent == PATCH_NO_PARENT && !d->count)
-            settings_set(d->key, d->group != PATCH_COMFORT ? game : comfort && d->fallback);
+            settings_set(d->key, d->group == PATCH_COMFORT ? comfort && d->fallback
+                                 : patch_asks((PatchId)id) ? game : 0);
     }
     INFO("launcher: comfort patches %s, game patches %s", comfort ? "on" : "off", game ? "on" : "off");
 }
@@ -330,6 +332,7 @@ static Text patch_name(int id)
         [P_SPEED_START] = T_P_SPEED_START, [P_SEAFARING] = T_P_SEAFARING,
         [P_HARBOUR_SITES] = T_P_HARBOUR_SITES, [P_SHIP_FIXES] = T_P_SHIP_FIXES,
         [P_FIX_SHARE] = T_P_FIX_SHARE, [P_FIX_WANT] = T_P_FIX_WANT, [P_FIX_ANCHOR] = T_P_FIX_ANCHOR,
+        [P_ALL_CHAPTERS] = T_P_ALL_CHAPTERS,
     };
 #ifdef __ANDROID__
     if (id == P_DRAG_BOARD)
@@ -1403,7 +1406,7 @@ static void page_patches(void)
     /* a phone has two columns: comfort left, the game patches and the
      * fixes right, one below the other */
     float content = 0, column[2] = {0, 0};
-    for (int g = PATCH_COMFORT; g <= PATCH_FIX; g++) {
+    for (int g = PATCH_COMFORT; g <= PATCH_CHEAT; g++) {
         int n = 0;
         for (int id = 0; id < P_COUNT; id++)
             n += patch_defs[id].group == (PatchGroup)g && PATCH_ON_THIS_DEVICE(id);
@@ -1418,8 +1421,8 @@ static void page_patches(void)
     top -= scroll.offset;
     float y = top;
     static const Text group_titles[] = {[PATCH_COMFORT] = T_GROUP_COMFORT, [PATCH_GAME] = T_GROUP_GAME,
-                                        [PATCH_FIX] = T_GROUP_FIX};
-    for (int g = PATCH_COMFORT; g <= PATCH_FIX; g++) {
+                                        [PATCH_FIX] = T_GROUP_FIX, [PATCH_CHEAT] = T_GROUP_CHEAT};
+    for (int g = PATCH_COMFORT; g <= PATCH_CHEAT; g++) {
         float x = L.phone ? 40 + (g != PATCH_COMFORT) * (col_w + 16) : 130;
         if (L.phone && g <= PATCH_GAME)
             y = top;
@@ -1446,7 +1449,7 @@ static void page_patches(void)
                 bool on = patch_get((PatchId)id) != 0;
                 if (ui_checkbox(ex, y, ew, tr(patch_name(id)), &on) && !busy()) {
                     /* a game patch also changes saved games: ask first */
-                    if (on && d->group != PATCH_COMFORT) {
+                    if (on && patch_asks((PatchId)id)) {
                         modal.open = true;
                         modal.confirm = id;
                         snprintf(modal.text, sizeof modal.text, "%s", tr(T_RISK_TEXT));

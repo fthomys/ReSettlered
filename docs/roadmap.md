@@ -73,6 +73,11 @@ What is open, roughly in the order the owner asked for it.
   which crashed ReSettlered II after a geologist's report. In the German
   config only: the English and GOG addresses need `tools/addrmap.py` on a
   machine with those files, and a test in play on all three.
+- **All chapters of the Roman campaign** (owner 2026-12-06): done, the
+  cheat "Römische Kampagne: alle Kapitel frei" in a new group "Cheats"
+  (off by default, asks nothing; `unlock.c`). Tested in DE, EN and GOG:
+  the chooser offers all ten chapters, chapter X starts, `MISSION.DAT`
+  stays as it was.
 - **Text fix "Geologe"** (idea, owner 2026-12-06): the German game calls
   the geologist "Gelehrter" in its list of jobs (`DATA/TXT/NAMES.GER`);
   a patch could show "Geologe" instead. Still to decide: a patch of its

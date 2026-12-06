@@ -20,6 +20,7 @@ typedef enum {
     PATCH_COMFORT,      /* how the game is handled; on by default, acts at once */
     PATCH_GAME,         /* what happens in the game; off by default, asks first */
     PATCH_FIX,          /* fixes of the game's faults; off by default, asks first */
+    PATCH_CHEAT,        /* cheats; off by default, ask nothing */
 } PatchGroup;
 
 typedef enum {
@@ -40,6 +41,7 @@ typedef enum {
     P_FIX_SHARE,
     P_FIX_WANT,
     P_FIX_ANCHOR,
+    P_ALL_CHAPTERS,
     P_COUNT
 } PatchId;
 
@@ -73,7 +75,15 @@ static const PatchDef patch_defs[P_COUNT] = {
     [P_FIX_SHARE] = {"fix_ship_share", PATCH_FIX, P_SHIP_FIXES, 1, 0, {0}, true},
     [P_FIX_WANT] = {"fix_harbour_want", PATCH_FIX, P_SHIP_FIXES, 1, 0, {0}, true},
     [P_FIX_ANCHOR] = {"fix_anchorage", PATCH_FIX, P_SHIP_FIXES, 1, 0, {0}, true},
+    [P_ALL_CHAPTERS] = {"all_chapters", PATCH_CHEAT, PATCH_NO_PARENT, 0, 0, {0}, true},
 };
+
+/* Game patches and fixes change what happens in the game, saved games too:
+ * switching one on asks first */
+static inline bool patch_asks(PatchId id)
+{
+    return patch_defs[id].group == PATCH_GAME || patch_defs[id].group == PATCH_FIX;
+}
 
 static inline int patch_get(PatchId id)
 {

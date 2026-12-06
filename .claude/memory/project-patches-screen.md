@@ -39,6 +39,10 @@ original and switch each piece.
   the ship fixes as sub-patches. The game's patch page scrolls with
   Hoch/Runter buttons once it has more than 14 rows.
 
+- A fourth group "Cheats" (PATCH_CHEAT, asks nothing, off at the first
+  start): "Römische Kampagne: alle Kapitel frei" (unlock.c). patch_asks()
+  says which groups ask (game and fixes).
+
 **How to apply:** new gameplay changes (like the seafaring fixes the owner
 asked for after a Reddit thread) are added as patches in this list, off by
 default. See [[ts2ge-architecture]].

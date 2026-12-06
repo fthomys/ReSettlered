@@ -31,6 +31,9 @@ void camera_fraction(uint32_t window, double *fx, double *fy);
 /* Once per drawing of the game window's map view, before it is drawn */
 void seafaring_frame(void);
 
+/* unlock.c: before the menu page `page` is built */
+void unlock_before_build(uint32_t page);
+
 /* discord.c */
 /* Once per drawing of the game window's map view */
 void discord_frame(void);

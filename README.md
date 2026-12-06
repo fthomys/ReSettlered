@@ -355,6 +355,7 @@ started without it may run into errors. The list is in
 | | No empty ship trips / Keine leeren Schiffsfahrten | on | a ship's load is rounded up, at least one while there is stock and want; rounded down it was often nothing, and the same empty trip won again and again |
 | | No harbour wants left standing / Kein hängender Hafenbedarf | on | a request deleted while still counted at a harbour is taken off there, so ships stop bringing carriers nobody waits for |
 | | No crash when a harbour falls / Kein Absturz bei verlorenem Hafen | on | ships on their way to a destroyed harbour's anchorage are reset like the transport ships, instead of reading its freed record |
+| Cheats | Roman campaign: all chapters open / Römische Kampagne: alle Kapitel frei | off | the chapter chooser offers all ten chapters as if the campaign were finished; `SAVEMISSION.DAT` (the real progress) is not touched, so switched off the chooser shows it again |
 
 On a phone the page leaves out what needs a keyboard or a mouse, and
 calls the rest by its touch name ("Finger grabs the map", "Zoom with two

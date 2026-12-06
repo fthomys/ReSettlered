@@ -148,12 +148,14 @@ static const struct {
     [P_FIX_SHARE] = {L_FIX_SHARE, 0, {0}},
     [P_FIX_WANT] = {L_FIX_WANT, 0, {0}},
     [P_FIX_ANCHOR] = {L_FIX_ANCHOR, 0, {0}},
+    [P_ALL_CHAPTERS] = {L_ALL_CHAPTERS, 0, {0}},
 };
 
 static const LangText group_names[] = {
     [PATCH_COMFORT] = L_GROUP_COMFORT,
     [PATCH_GAME] = L_GROUP_GAME,
     [PATCH_FIX] = L_GROUP_FIX,
+    [PATCH_CHEAT] = L_GROUP_CHEAT,
 };
 #define NGROUPS (int)(sizeof group_names / sizeof group_names[0])
 
@@ -399,7 +401,7 @@ static bool event(uint32_t page, uint16_t *item)
         if (parent_on(id)) {
             int v = d->count ? d->values[(patch_index(id) + 1) % d->count] : !patch_get((PatchId)id);
             /* a game patch acts at once, in the running game too: ask first */
-            if (d->group != PATCH_COMFORT && !d->count && v) {
+            if (patch_asks((PatchId)id) && !d->count && v) {
                 confirming = id;
                 menu_show(page, PAGE_CONFIRM);
                 return true;

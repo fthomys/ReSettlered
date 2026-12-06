@@ -77,6 +77,8 @@ typedef enum {
     L_FIX_SHARE,
     L_FIX_WANT,
     L_FIX_ANCHOR,
+    L_GROUP_CHEAT,
+    L_ALL_CHAPTERS,
     /* the key overview, one line each */
     L_KEY_SPEED,
     L_KEY_ARROWS,

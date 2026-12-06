@@ -99,6 +99,7 @@ typedef enum {
     T_GROUP_COMFORT,
     T_GROUP_GAME,
     T_GROUP_FIX,
+    T_GROUP_CHEAT,
     T_P_CAMERA_KEYS,
     T_P_CAMERA_SPEED,       /* %s: slow, normal or fast */
     T_SLOW,
@@ -123,6 +124,7 @@ typedef enum {
     T_P_FIX_SHARE,
     T_P_FIX_WANT,
     T_P_FIX_ANCHOR,
+    T_P_ALL_CHAPTERS,
     T_LOG_NORMAL,
     T_LOG_DEBUG,
     T_LOG_TRACE,

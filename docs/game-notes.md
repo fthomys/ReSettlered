@@ -419,6 +419,19 @@ What follows from that, each to be confirmed in play:
   when its shipyard (figure +0xe) is gone, which would explain boats from
   a destroyed shipyard.
 
+### Campaign progress
+
+`SAVEMISSION.DAT` holds the Roman campaign's progress as text, a
+character per chapter, `1` for open: `1100000000` at first (then CR LF
+and an end-of-file byte). The menu window's setup 0x45e70d reads 30 bytes
+of it into the window at +0x10c; the chooser's page (in the builder
+0x45f8da, from 0x460eb5) makes ten buttons from the table 0x5fd858 and
+greys out (0x44e1a4) each whose character is not `1`. Finishing a chapter
+(0x4322f6) reads the file again, sets `1` for the chapters the mission
+record names at +0x13 (up to three) and writes it back. The world campaign
+has `SAVEMISSION2.DAT`. `patches/s2/unlock.c` opens every chapter by
+setting the window's copy before each page is built.
+
 ## Files the game writes
 
 | Path | When |
