@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "host.h"
+#include "patchlist.h"
 #include "rt.h"
 
 typedef struct {
@@ -172,8 +173,13 @@ static void submit_current(void)
 static uint64_t frame_started;     /* when the wait after the last frame ended */
 static uint64_t frame_cost = 4000; /* running average of a frame's work and colours, us */
 
-/* The shortest time between two frames. The setting max_fps names a rate;
- * 0, the default, follows the display, and then the wait for the present
+/* Whether the game draws in step with the display: the comfort patch
+ * P_DISPLAY_PACE, read once a second like its limit; off, the game keeps
+ * its steady 60 beside the display as it did before. */
+static bool paced = true;
+
+/* The shortest time between two frames. The patch's limit (max_fps) names
+ * a rate; 0, the default, follows the display, and then the wait for the present
  * below sets the pace, so the interval is a little shorter than the
  * display's period and only keeps a display without vsync in bounds.
  * Headless runs and an unknown rate get 60. The game's speed does not
@@ -189,9 +195,12 @@ static uint64_t frame_interval(void)
     static int setting;
     uint64_t now = host_time_us();
     if (!checked || now - checked > 1000000) {
-        setting = settings_get("max_fps", 0);
+        paced = patch_on(P_DISPLAY_PACE) && !opt_headless;
+        setting = patch_get(P_MAX_FPS);
         checked = now;
     }
+    if (!paced)
+        return 16667;
     int hz = setting;
     bool follow = hz <= 0;
     if (follow)
@@ -236,7 +245,7 @@ static void banked_frame_done(void)
     last_banked_frame = now > deadline ? now : deadline;
     for (;;) {
         now = host_time_us();
-        bool taken = opt_headless || platform_frames_taken() != taken_before || now >= give_up;
+        bool taken = !paced || platform_frames_taken() != taken_before || now >= give_up;
         if (now >= deadline && taken)
             break;
         if (rt_irq_pending)

@@ -29,6 +29,8 @@ typedef enum {
     P_WHEEL_ZOOM,
     P_SMOOTH_SCROLL,
     P_SMOOTH_FIGURES,
+    P_DISPLAY_PACE,
+    P_MAX_FPS,
     P_SPEED,
     P_SPEED_START,
     P_SEAFARING,
@@ -44,7 +46,7 @@ typedef struct {
     int parent;
     int fallback;       /* the value when settings.ini has none */
     int count;          /* 0 for a switch (1 on, 0 off), else the number of values */
-    int values[3];
+    int values[5];
     bool phone;         /* offered on a phone */
 } PatchDef;
 
@@ -56,6 +58,8 @@ static const PatchDef patch_defs[P_COUNT] = {
     [P_WHEEL_ZOOM] = {"wheel_zoom", PATCH_COMFORT, PATCH_NO_PARENT, 1, 0, {0}, true},
     [P_SMOOTH_SCROLL] = {"smooth_scroll", PATCH_COMFORT, PATCH_NO_PARENT, 1, 0, {0}, true},
     [P_SMOOTH_FIGURES] = {"smooth_figures", PATCH_COMFORT, PATCH_NO_PARENT, 1, 0, {0}, true},
+    [P_DISPLAY_PACE] = {"display_pace", PATCH_COMFORT, PATCH_NO_PARENT, 1, 0, {0}, true},
+    [P_MAX_FPS] = {"max_fps", PATCH_COMFORT, P_DISPLAY_PACE, 0, 5, {0, 60, 120, 144, 240}, true},
     [P_SPEED] = {"speed_4x", PATCH_COMFORT, PATCH_NO_PARENT, 1, 0, {0}, true},
     [P_SPEED_START] = {"speed", PATCH_COMFORT, P_SPEED, 1, 3, {1, 2, 4}, true},
     [P_SEAFARING] = {"seafaring", PATCH_GAME, PATCH_NO_PARENT, 0, 0, {0}, true},

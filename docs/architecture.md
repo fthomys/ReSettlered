@@ -247,8 +247,9 @@ main thread has taken the picture (woken by a condition variable the
 moment it is) and a shortest interval has passed, servicing interrupts
 meanwhile. So the game draws in step with the display, at its refresh
 rate (measured: 238 to 239 frames on a 240 Hz monitor, one or two shown
-twice a second), instead of at 60 beside it. The setting `max_fps` (0,
-the default, follows the display; 60, 120, 144, 240) sets the interval;
+twice a second), instead of at 60 beside it. That is the comfort patch
+`display_pace` (off: the old steady 60); its value `max_fps` (0, the
+default, follows the display; 60, 120, 144, 240) sets the interval;
 headless runs keep 60. The game's speed does not depend on it. A frame
 that takes longer than 80% of the display's period moves the pace to every
 second (third, fourth) period, back only below 60% of the faster one: one

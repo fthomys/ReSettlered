@@ -83,7 +83,8 @@ What is open, roughly in the order the owner asked for it.
 - **Smoother picture** (owner 2026-12-06, first priority): the game
   feels jerky next to Return to the Roots, on the phone too. Plan:
   measure frame times (done: "Show frame rate", `framestats.c`); the game
-  in step with the display at its refresh rate (done, setting `max_fps`,
+  in step with the display at its refresh rate (done, patch
+  "Bildrate wie der Bildschirm" with its limit `max_fps`,
   239 frames at 240 Hz); scrolling by fractions of a pixel (done, patch
   "Weiches Scrollen", `video_frame_shift`); figures moved between
   simulation steps (built: patch "Figuren laufen flüssig", `motion.c`;

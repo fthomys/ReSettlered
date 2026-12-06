@@ -324,7 +324,8 @@ static Text patch_name(int id)
         [P_CAMERA_KEYS] = T_P_CAMERA_KEYS, [P_CAMERA_SPEED] = T_P_CAMERA_SPEED,
         [P_MIDDLE_DRAG] = T_P_MIDDLE_DRAG, [P_DRAG_BOARD] = T_P_DRAG_BOARD,
         [P_WHEEL_ZOOM] = T_P_WHEEL_ZOOM, [P_SMOOTH_SCROLL] = T_P_SMOOTH_SCROLL,
-        [P_SMOOTH_FIGURES] = T_P_SMOOTH_FIGURES, [P_SPEED] = T_P_SPEED,
+        [P_SMOOTH_FIGURES] = T_P_SMOOTH_FIGURES, [P_DISPLAY_PACE] = T_P_DISPLAY_PACE,
+        [P_MAX_FPS] = T_P_MAX_FPS, [P_SPEED] = T_P_SPEED,
         [P_SPEED_START] = T_P_SPEED_START, [P_SEAFARING] = T_P_SEAFARING,
         [P_HARBOUR_SITES] = T_P_HARBOUR_SITES,
     };
@@ -346,6 +347,10 @@ static void patch_value_label(int id, char *out, size_t size)
     if (id == P_CAMERA_SPEED) {
         static const Text speeds[] = {T_SLOW, T_NORMAL, T_FAST};
         snprintf(out, size, tr(T_P_CAMERA_SPEED), tr(speeds[v >= 1 && v <= 3 ? v - 1 : 1]));
+    } else if (id == P_MAX_FPS) {
+        char n[16];
+        snprintf(n, sizeof n, "%d", v);
+        snprintf(out, size, tr(T_P_MAX_FPS), v > 0 ? n : tr(T_FPS_DISPLAY));
     } else {
         snprintf(out, size, tr(patch_name(id)), v);
     }

@@ -110,6 +110,9 @@ typedef enum {
     T_P_WHEEL_ZOOM_TOUCH,
     T_P_SMOOTH_SCROLL,
     T_P_SMOOTH_FIGURES,
+    T_P_DISPLAY_PACE,
+    T_P_MAX_FPS,            /* %s: the display's or a number */
+    T_FPS_DISPLAY,
     T_P_SPEED,
     T_P_SPEED_TOUCH,
     T_P_SPEED_START,        /* %d: 1, 2 or 4 */

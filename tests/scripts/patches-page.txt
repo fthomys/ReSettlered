@@ -12,8 +12,8 @@
 9.5 mouse 320 130
 10.0 click 320 130
 11.0 shot patches
-11.5 mouse 122 95
-12.0 click 122 95
+11.5 mouse 122 85
+12.0 click 122 85
 13.0 shot camera-off
 13.5 mouse 320 385
 14.0 click 320 385

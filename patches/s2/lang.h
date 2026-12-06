@@ -29,6 +29,7 @@ typedef enum {
     L_MUSIC_GM,
     L_MUSIC_DS,
     L_DISCORD,
+    L_DISPLAY_PACE,
     L_MAX_FPS,
     L_FPS_DISPLAY,
     L_FPS_60,
