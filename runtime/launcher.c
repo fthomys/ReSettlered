@@ -305,15 +305,16 @@ static void open_path(const char *path)
 
 /* ---- patches ---- */
 
-/* The first start's ticks switch every patch of their group. Sub-patches
- * and values keep their defaults, so a group switched on later comes back
- * as recommended. */
+/* The first start's ticks: the comfort tick gives each comfort patch its
+ * default (a few, like smooth figures, start off even then), the game
+ * tick switches the game patches on. Unticked, every patch of the group
+ * is off. Sub-patches and values keep their defaults. */
 static void apply_first_patches(bool comfort, bool game)
 {
     for (int id = 0; id < P_COUNT; id++) {
         const PatchDef *d = &patch_defs[id];
         if (d->parent == PATCH_NO_PARENT && !d->count)
-            settings_set(d->key, d->group == PATCH_GAME ? game : comfort);
+            settings_set(d->key, d->group == PATCH_GAME ? game : comfort && d->fallback);
     }
     INFO("launcher: comfort patches %s, game patches %s", comfort ? "on" : "off", game ? "on" : "off");
 }
