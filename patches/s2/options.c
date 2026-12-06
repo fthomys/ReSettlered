@@ -27,6 +27,7 @@
 #define PAGE_KEYS      (PAGE_FIRST_OURS + 1)
 #define PAGE_PATCHES   (PAGE_FIRST_OURS + 2)
 #define PAGE_PREFS     (PAGE_FIRST_OURS + 3)
+#define PAGE_CONFIRM   (PAGE_FIRST_OURS + 4)   /* before a game patch goes on */
 
 /* Item and text IDs from 0x3b00, unused by the game */
 #define ITEM_OPEN      0x3b00
@@ -35,12 +36,16 @@
 #define ITEM_UP        0x3b03   /* back to PAGE_HUB */
 #define ITEM_PATCHES   0x3b05
 #define ITEM_PREFS     0x3b06
+#define ITEM_CONFIRM   0x3b07
+#define ITEM_CANCEL    0x3b08
 #define ITEM_PREF      0x3b10   /* + setting index */
 #define ITEM_PATCH     0x3b40   /* + PatchId */
 #define TEXT_OPEN      0x3b00
 #define TEXT_KEYS      0x3b02
 #define TEXT_PATCHES   0x3b05
 #define TEXT_PREFS     0x3b06
+#define TEXT_CONFIRM   0x3b07
+#define TEXT_CANCEL    0x3b08
 #define TEXT_PREF      0x3b10
 #define TEXT_BOX       0x3b50   /* + PatchId */
 #define TEXT_PATCH     0x3b60   /* + PatchId */
@@ -201,6 +206,11 @@ static const LangText key_lines[] = {
 #endif
 #define NHUB (2 + HUB_KEYS + 1)
 
+/* the confirmation before a game patch goes on */
+static const LangText risk_lines[] = {L_RISK_1, L_RISK_2, L_RISK_3, L_RISK_4};
+#define NRISK (int)(sizeof risk_lines / sizeof risk_lines[0])
+static int confirming = -1;
+static uint32_t risk_texts[NRISK], confirm_label, cancel_label, confirm_descs;
 static uint32_t title, page_title, open_label, keys_label, patches_label, prefs_label;
 static uint32_t pref_labels[NPREFS], box_labels[P_COUNT], patch_labels[P_COUNT];
 static uint32_t group_labels[NGROUPS], key_texts[NKEYLINES];
@@ -292,6 +302,17 @@ static void built(uint32_t page, int number)
             set_pref_label(shown_prefs[i]);
         menu_add_buttons(page, prefs_descs, NSHOWN_PREFS + 1);
         break;
+    case PAGE_CONFIRM:
+        menu_set_string(page_title, LABEL_SIZE, lang(L_RISK_TITLE));
+        menu_add_text(page, 70, 20, 500, 20, STYLE_TITLE, page_title);
+        for (int i = 0; i < NRISK; i++) {
+            menu_set_string(risk_texts[i], LABEL_SIZE, lang(risk_lines[i]));
+            menu_add_text(page, 20, 120 + 30 * i, 600, 20, STYLE_TEXT, risk_texts[i]);
+        }
+        menu_set_string(confirm_label, LABEL_SIZE, lang(L_RISK_CONFIRM));
+        menu_set_string(cancel_label, LABEL_SIZE, lang(L_RISK_CANCEL));
+        menu_add_buttons(page, confirm_descs, 2);
+        break;
     case PAGE_KEYS:
         menu_set_string(page_title, LABEL_SIZE, lang(L_KEYS));
         menu_add_text(page, 70, 20, 500, 20, STYLE_TITLE, page_title);
@@ -329,9 +350,24 @@ static bool event(uint32_t page, uint16_t *item)
         const PatchDef *d = &patch_defs[id];
         if (parent_on(id)) {
             int v = d->count ? d->values[(patch_index(id) + 1) % d->count] : !patch_get((PatchId)id);
+            /* a game patch acts at once, in the running game too: ask first */
+            if (d->group == PATCH_GAME && !d->count && v) {
+                confirming = id;
+                menu_show(page, PAGE_CONFIRM);
+                return true;
+            }
             settings_set(d->key, v);
             patch_changed(id);
         }
+        menu_show(page, PAGE_PATCHES);
+        return true;
+    }
+    if (*item == ITEM_CONFIRM || *item == ITEM_CANCEL) {
+        if (*item == ITEM_CONFIRM && confirming >= 0) {
+            settings_set(patch_defs[confirming].key, 1);
+            patch_changed(confirming);
+        }
+        confirming = -1;
         menu_show(page, PAGE_PATCHES);
         return true;
     }
@@ -358,6 +394,10 @@ static uint32_t text(uint32_t id, uint32_t ret)
         return patches_label;
     if (id == TEXT_PREFS)
         return prefs_label;
+    if (id == TEXT_CONFIRM)
+        return confirm_label;
+    if (id == TEXT_CANCEL)
+        return cancel_label;
     if (id >= TEXT_PREF && id < TEXT_PREF + NPREFS)
         return pref_labels[id - TEXT_PREF];
     if (id >= TEXT_BOX && id < TEXT_BOX + P_COUNT)
@@ -410,6 +450,14 @@ static void init(void)
                          TEXT_KEYS, STYLE_GREEN, ITEM_KEYS);
     menu_button_desc(hub_descs + BUTTON_DESC_SIZE * (NHUB - 1), 220, BACK_Y, 200, 20,
                      TEXT_BACK, STYLE_RED, ITEM_BACK);
+
+    for (int i = 0; i < NRISK; i++)
+        risk_texts[i] = menu_string("", LABEL_SIZE);
+    confirm_label = menu_string("", LABEL_SIZE);
+    cancel_label = menu_string("", LABEL_SIZE);
+    confirm_descs = mod_alloc(BUTTON_DESC_SIZE * 2);
+    menu_button_desc(confirm_descs, 100, 300, 200, 20, TEXT_CANCEL, STYLE_RED, ITEM_CANCEL);
+    menu_button_desc(confirm_descs + BUTTON_DESC_SIZE, 340, 300, 200, 20, TEXT_CONFIRM, STYLE_GREEN, ITEM_CONFIRM);
 
     up_desc = mod_alloc(BUTTON_DESC_SIZE);
     menu_button_desc(up_desc, 220, BACK_Y, 200, 20, TEXT_BACK, STYLE_RED, ITEM_UP);

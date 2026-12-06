@@ -258,10 +258,17 @@ whole map pixels from `camera.c`). The presenting side draws the picture,
 then that rectangle again from a source moved by the fraction, so on a
 scaled display the map moves in screen pixels instead of game pixels.
 Zoomed in, `zoom.c` takes whole buffer pixels of the fraction into its
-enlargement and passes on only the rest. The toolbar and the pointer lie
-inside the map's rectangle and move with it by less than a game pixel. Without such marks for a
-quarter second, a switch back to bank 0 is taken as the end of a frame
-instead. That guess breaks for games that copy only changed rectangles: at
+enlargement and passes on only the rest. What lies over the map stays in
+place: `video.c` compares the screen with the map's own picture and hands
+on a mask, and the presenting side draws only the map's pixels shifted,
+from a second texture with the rest transparent, over the unshifted
+picture. The toolbar, the frame's corners, windows and the pointer differ
+from the map's picture and keep still. In a frame where the map was drawn
+anew but not yet copied to the screen (more than a quarter differs) the
+last shift and layer stay.
+
+Without `video_frame_end` marks for a quarter second, a switch back to
+bank 0 is taken as the end of a frame instead. That guess breaks for games that copy only changed rectangles: at
 2560 pixels a bank holds 25 rows, and with the pointer near the top edge
 one frame returned to bank 0 several times, each time showing half a frame
 and waiting up to 16 ms. Mode 0x107 has the size in `video_custom_w/h`; see
@@ -317,7 +324,7 @@ The patches:
 | File | What |
 |---|---|
 | `menu.c`, `menu.h` | Owns the menu functions (page builder, events, texts, backgrounds) and lets the other files hook in, since a function can be replaced only once |
-| `options.c` | The ReSettlered II pages: Patches (the list of `runtime/patchlist.h` with ticks, sub-patches and values), Einstellungen and the key overview |
+| `options.c` | The ReSettlered II pages: Patches (the list of `runtime/patchlist.h` with ticks, sub-patches and values; a game patch asks on a page of its own before it goes on), Einstellungen and the key overview |
 | `lang.h`, `lang.c`, `lang_en.c`, `lang_de.c` | The texts of the patches, one UTF-8 table per language, picked by the game's language word with English as the fallback; `menu_set_string` turns them into the fonts' code page 437 |
 | `name.c` | The ReSettlered II line on the main menu |
 | `resolution.c` | Modern sizes in the resolution menu |

@@ -80,6 +80,11 @@ typedef enum {
     T_SET_LANGUAGE,
     T_SET_PATCHES,
     T_SET_FPS,              /* %s: on or off */
+    /* before a game patch goes on */
+    T_RISK_TITLE,
+    T_RISK_TEXT,
+    T_RISK_CONFIRM,
+    T_RISK_CANCEL,
     T_SET_LOG,
     T_ON,
     T_OFF,

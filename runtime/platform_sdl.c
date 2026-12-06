@@ -32,6 +32,16 @@ typedef struct {
     float x, y, w, h, dx, dy;
 } Shift;
 static Shift next_shift, frame_shift, shown_shift;
+/* The map's pixels of the rectangle, transparent where something lies over
+ * the map: the mask from video.c (guest thread), the layer made from it
+ * with each picture (under frame_lock) and its texture (main thread). */
+static uint8_t *next_mask;
+static size_t next_mask_size;
+static uint32_t *layer_pixels;
+static size_t layer_size;
+static bool layer_new, keep_shift;
+static SDL_Texture *layer_tex;
+static int layer_w, layer_h;
 static char pending_title[96];
 static bool title_new;
 static int pending_fullscreen = -1;
@@ -194,23 +204,74 @@ int platform_display_hz(void)
     return SDL_GetAtomicInt(&display_hz);
 }
 
-void platform_frame_shift(int x, int y, int w, int h, float dx, float dy)
+void platform_frame_shift(int x, int y, int w, int h, float dx, float dy, const uint8_t *mask)
 {
+    size_t n = (size_t)(w > 0 ? w : 0) * (size_t)(h > 0 ? h : 0);
+    if (!mask || !n) {
+        next_shift = (Shift){0};
+        return;
+    }
+    if (next_mask_size < n) {
+        SDL_free(next_mask);
+        next_mask = SDL_malloc(n);
+        next_mask_size = next_mask ? n : 0;
+        if (!next_mask) {
+            next_shift = (Shift){0};
+            return;
+        }
+    }
+    memcpy(next_mask, mask, n);
     next_shift = (Shift){(float)x, (float)y, (float)w, (float)h, dx, dy};
 }
 
-bool platform_shown_shift(float *x, float *y, float *w, float *h, float *dx, float *dy)
+void platform_keep_shift(void)
+{
+    keep_shift = true;
+}
+
+static bool shift_on(const Shift *s)
+{
+    return (s->dx != 0 || s->dy != 0) && s->w > 0 && s->h > 0;
+}
+
+/* With each picture: the map layer from the converted pixels and the mask */
+static void make_layer(void)
+{
+    if (keep_shift) {
+        keep_shift = false;
+        return;
+    }
+    frame_shift = next_shift;
+    if (!shift_on(&frame_shift))
+        return;
+    int x0 = (int)frame_shift.x, y0 = (int)frame_shift.y, w = (int)frame_shift.w, h = (int)frame_shift.h;
+    size_t n = (size_t)w * h;
+    if (layer_size < n) {
+        SDL_free(layer_pixels);
+        layer_pixels = SDL_malloc(n * 4);
+        layer_size = layer_pixels ? n : 0;
+        if (!layer_pixels) {
+            frame_shift = (Shift){0};
+            return;
+        }
+    }
+    for (int y = 0; y < h; y++) {
+        const uint32_t *s = frame_pixels + (size_t)(y0 + y) * frame_w + x0;
+        const uint8_t *m = next_mask + (size_t)y * w;
+        uint32_t *d = layer_pixels + (size_t)y * w;
+        for (int x = 0; x < w; x++)
+            d[x] = m[x] ? s[x] : 0;
+    }
+    layer_new = true;
+}
+
+void platform_draw_map_layer(float ox, float oy, float kx, float ky)
 {
     const Shift *s = &shown_shift;
-    if ((s->dx == 0 && s->dy == 0) || s->w <= 0 || s->h <= 0)
-        return false;
-    *x = s->x;
-    *y = s->y;
-    *w = s->w;
-    *h = s->h;
-    *dx = s->dx;
-    *dy = s->dy;
-    return true;
+    if (!shift_on(s) || !layer_tex)
+        return;
+    SDL_RenderTexture(renderer, layer_tex, &(SDL_FRect){s->dx, s->dy, s->w, s->h},
+                      &(SDL_FRect){ox + s->x * kx, oy + s->y * ky, s->w * kx, s->h * ky});
 }
 
 bool platform_wait_taken(int before, int ms)
@@ -241,7 +302,7 @@ void platform_submit_frame(const uint8_t *indexed, int w, int h, int pitch, cons
             d[x] = pal[s[x]];
     }
     frame_new = true;
-    frame_shift = next_shift;
+    make_layer();
     SDL_UnlockMutex(frame_lock);
 }
 
@@ -359,6 +420,23 @@ static void present(void)
         SDL_UpdateTexture(texture, NULL, frame_pixels, frame_w * 4);
         frame_new = false;
         shown_shift = frame_shift;
+        if (shift_on(&shown_shift) && layer_new) {
+            int w = (int)shown_shift.w, h = (int)shown_shift.h;
+            if (!layer_tex || layer_w != w || layer_h != h) {
+                if (layer_tex)
+                    SDL_DestroyTexture(layer_tex);
+                layer_tex = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888,
+                                              SDL_TEXTUREACCESS_STREAMING, w, h);
+                SDL_SetTextureBlendMode(layer_tex, SDL_BLENDMODE_BLEND);
+                layer_w = w;
+                layer_h = h;
+            }
+            if (layer_tex) {
+                SDL_SetTextureScaleMode(layer_tex, settings_get("smooth", 0) ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
+                SDL_UpdateTexture(layer_tex, NULL, layer_pixels, w * 4);
+            }
+            layer_new = false;
+        }
         SDL_AddAtomicInt(&frames_taken, 1);
         SDL_BroadcastCondition(frame_taken);
     }
@@ -373,11 +451,10 @@ static void present(void)
     SDL_RenderClear(renderer);
     if (texture)
         SDL_RenderTexture(renderer, texture, NULL, NULL);
-    /* the map part again, moved on by the fraction the game could not
-     * scroll; the logical presentation makes these the game's pixels */
-    float sx, sy, sw, sh, dx, dy;
-    if (texture && platform_shown_shift(&sx, &sy, &sw, &sh, &dx, &dy))
-        SDL_RenderTexture(renderer, texture, &(SDL_FRect){sx + dx, sy + dy, sw, sh}, &(SDL_FRect){sx, sy, sw, sh});
+    /* the map again, moved on by the fraction the game could not scroll;
+     * the logical presentation makes these the game's pixels */
+    if (texture)
+        platform_draw_map_layer(0, 0, 1, 1);
     stats_draw(renderer);
     SDL_RenderPresent(renderer);
 #endif

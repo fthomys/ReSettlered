@@ -18,7 +18,8 @@ What is open, roughly in the order the owner asked for it.
   overview (`patches/s2/options.c`, `menu.c`). Owner's decision of
   2026-12-06: Patches lists every switchable change to the game, what is
   not ticked plays as the original; comfort patches (on by default, act at
-  once) and game patches (off by default, from the next game), sub-patches
+  once) and game patches (off by default; at first from the next game, since
+  the same day at once after a confirmation), sub-patches
   indented and grey while their parent is off, values as sub-entries. The
   base the game needs (frame, resolutions, name, map buttons) is not
   listed. Einstellungen has fullscreen, scaling, music and Discord. The

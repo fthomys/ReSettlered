@@ -20,10 +20,13 @@ Patches page. Unchecked means unpatched (the game as in 1996).
   sub-entry that steps through the values.
 - One page with group headings (Komfort, Spiel, later Fehlerbehebungen).
 - Defaults: comfort patches on, game-changing ones (seafaring, fixes) off.
-- Game-changing patches take effect from the next game; comfort ones at
-  once.
+- All patches take effect at once, in the running game too (owner changed
+  this the same day: first it was "from the next game"). Ticking a game
+  patch asks first (game: a page, launcher: a modal) because saved games
+  started without it may break.
 - First start of the launcher: two ticks, "Komfort-Patches" (on) and
-  "Spiel-Patches" (off); the launcher's settings page gets the same
+  "Spiel-Patches" (off); the launcher's main page has a Patches button
+  below Tools (owner, later the same day: not inside Settings) with the same
   patch list as the game.
 - Android: everything that makes no sense on a phone is left out
   (Discord, keyboard camera, middle mouse button).

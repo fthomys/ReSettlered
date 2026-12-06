@@ -22,7 +22,7 @@ const char *const launcher_en[T_COUNT] = {
         "speed up to 4x.",
     [T_GAME_PATCHES] = "Turn on the game patches",
     [T_GAME_HINT] = "Seafaring in free games, with harbour sites for maps that have none. "
-        "Each patch can be switched later under Settings, Patches.",
+        "Each patch can be switched later under Patches.",
     [T_CHOOSE_FOLDER] = "Choose game folder…",
     [T_COPY_TITLE] = "Copying the game files",
     [T_COPY_FROM] = "from %s",
@@ -62,6 +62,12 @@ const char *const launcher_en[T_COUNT] = {
     [T_SET_LANGUAGE] = "Language: English",
     [T_SET_PATCHES] = "Patches",
     [T_SET_FPS] = "Show frame rate: %s",
+    [T_RISK_TITLE] = "Turn on a game patch?",
+    [T_RISK_TEXT] = "This patch changes how the game plays. It takes effect at once, in a "
+        "running game and in the saved games you load. Games started without it may run "
+        "into errors; save first if a game matters to you.",
+    [T_RISK_CONFIRM] = "Turn on",
+    [T_RISK_CANCEL] = "Cancel",
     [T_SET_LOG] = "Log: %s",
     [T_ON] = "on",
     [T_OFF] = "off",

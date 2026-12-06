@@ -1,4 +1,4 @@
-# ReSettlered II, Patches: tick "Seefahrt im freien Spiel", then start a free
+# ReSettlered II, Patches: tick "Seefahrt im freien Spiel" and confirm, then start a free
 # game on the first map. Run with -v: the log says how many harbour sites
 # the map got (8 on "Der Ring") and that the ship pictures were loaded;
 # sites.png shows the building sites (Space), harbour sites with an anchor.
@@ -12,6 +12,8 @@
 9.5 click 320 130
 10.5 mouse 320 356
 11.0 click 320 356
+11.4 mouse 440 310
+11.7 click 440 310
 12.0 shot page
 12.5 mouse 320 450
 13.0 click 320 450

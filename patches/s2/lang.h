@@ -36,6 +36,14 @@ typedef enum {
     L_FPS_144,
     L_FPS_240,
     L_SHOW_FPS,
+    /* the confirmation before a game patch goes on, four lines */
+    L_RISK_TITLE,
+    L_RISK_1,
+    L_RISK_2,
+    L_RISK_3,
+    L_RISK_4,
+    L_RISK_CONFIRM,
+    L_RISK_CANCEL,
     /* the patches (runtime/patchlist.h): the groups, then the patches and
      * their values; _TOUCH is the name on a phone */
     L_GROUP_COMFORT,

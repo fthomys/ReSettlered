@@ -206,10 +206,10 @@ cartridge image if you have one and translates `S2.EXE`.
 Afterwards the window looks like the game's main menu, on its own
 picture: Play, Maps (DS maps, importing maps into the game's "Eigene"
 list, opening that folder), Settings (fullscreen, scaling, music,
-language, the patches, how much the log records, the update channel)
-and Tools (another game folder, translating again, checking the copy,
-opening the saved games, the data folder and the log, looking for
-updates). It hides while the game runs and
+language, the frame rate overlay, how much the log records, the update
+channel), Tools (another game folder, translating again, checking the
+copy, opening the saved games, the data folder and the log, looking for
+updates) and Patches (the same list as in the game). It hides while the game runs and
 comes back when it ends; an error opens a window with the game's
 message. `--install DIR` copies a folder in without the window.
 
@@ -330,9 +330,11 @@ three buttons: Patches, Settings ("Einstellungen") and "Keys and mouse"
 not ticked plays as in the original. A sub-patch stands indented under its
 patch and is grey while that one is off; a value (the speed of the
 keyboard camera, the speed at start) is a button that steps through its
-values. Comfort patches act at once, game patches from the next game
-(new or loaded) on. The list is in `runtime/patchlist.h`, which the
-launcher shows too.
+values. Every patch acts at once, in the running game too. Ticking a game
+patch asks first (the game shows a page, the launcher a window): it
+changes how the game plays, also in saved games loaded later, and a game
+started without it may run into errors. The list is in
+`runtime/patchlist.h`, which the launcher shows too.
 
 | Group | Patch (English / German) | Default | What it does |
 |---|---|---|---|
@@ -406,10 +408,11 @@ of the Roman campaign: only those maps mark harbour sites, the ship
 pictures are loaded only there, and only there does the shipyard have its
 button to switch from boats to ships. `patches/s2/seafaring.c` always
 loads the ship pictures, since a saved game may hold ships. The patch
-"Seafaring in free games" (off by default, read when a game starts) gives
-the shipyard that button on any map with harbour sites, so maps that bring
-their own sites work in free games. Its sub-patch "Generate harbour sites"
-gives a new free game on a map without sites some, where the campaign
+"Seafaring in free games" (off by default) gives the shipyard that button
+on any map with harbour sites, so maps that bring their own sites work in
+free games. Its sub-patch "Generate harbour sites" gives a free game on a
+map without sites some, when its map is loaded or, ticked during a game,
+right away, where the campaign
 maps have theirs: castle sites whose neighbours are land, with open sea
 two steps away, at least 10 nodes apart and at most 32. Maps without such coast (Afrika, Grönland, several
 of the Mission CD maps) get none.

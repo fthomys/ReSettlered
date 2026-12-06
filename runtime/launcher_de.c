@@ -22,7 +22,7 @@ const char *const launcher_de[T_COUNT] = {
         "Spieltempo bis 4x.",
     [T_GAME_PATCHES] = "Spiel-Patches einschalten",
     [T_GAME_HINT] = "Seefahrt im freien Spiel, mit Hafenplätzen für Karten, die keine "
-        "haben. Jeden Patch können Sie später unter Einstellungen, Patches schalten.",
+        "haben. Jeden Patch können Sie später unter Patches einzeln schalten.",
     [T_CHOOSE_FOLDER] = "Spielordner wählen…",
     [T_COPY_TITLE] = "Die Spieldateien werden kopiert",
     [T_COPY_FROM] = "aus %s",
@@ -63,6 +63,13 @@ const char *const launcher_de[T_COUNT] = {
     [T_SET_LANGUAGE] = "Sprache: Deutsch",
     [T_SET_PATCHES] = "Patches",
     [T_SET_FPS] = "Bildrate anzeigen: %s",
+    [T_RISK_TITLE] = "Spiel-Patch einschalten?",
+    [T_RISK_TEXT] = "Dieser Patch ändert, wie das Spiel abläuft. Er wirkt sofort, im "
+        "laufenden Spiel und in Spielständen, die Sie laden. Bei Spielen, die ohne ihn "
+        "begonnen wurden, kann es zu Fehlern kommen; speichern Sie vorher, wenn Ihnen ein "
+        "Spiel wichtig ist.",
+    [T_RISK_CONFIRM] = "Einschalten",
+    [T_RISK_CANCEL] = "Abbrechen",
     [T_SET_LOG] = "Log: %s",
     [T_ON] = "an",
     [T_OFF] = "aus",

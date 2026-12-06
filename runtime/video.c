@@ -5,6 +5,7 @@
  * switch; games using the VBE 2.0 linear framebuffer write there
  * directly. Frames are converted with the current palette and handed to
  * the platform layer at most once per display refresh. */
+#include <stdlib.h>
 #include <string.h>
 
 #include "host.h"
@@ -81,9 +82,11 @@ static uint64_t last_marked_frame;  /* last video_frame_end() from a patch */
 static struct {
     int x, y, w, h;
     float dx, dy;
+    uint32_t pixels;            /* the map's own picture, guest address */
+    int pitch;
 } shift;
 
-void video_frame_shift(int x, int y, int w, int h, float dx, float dy)
+void video_frame_shift(int x, int y, int w, int h, float dx, float dy, uint32_t pixels, int pitch)
 {
     shift.x = x;
     shift.y = y;
@@ -91,13 +94,56 @@ void video_frame_shift(int x, int y, int w, int h, float dx, float dy)
     shift.h = h;
     shift.dx = dx;
     shift.dy = dy;
+    shift.pixels = pixels;
+    shift.pitch = pitch;
+}
+
+/* Hands the shift on with a mask of the rectangle: 1 where the screen
+ * shows the map's own picture, 0 where something is drawn over it (the
+ * frame's corners, the toolbar, windows, the pointer), which must stay
+ * where it is. */
+static void hand_on_shift(const uint8_t *screen)
+{
+    static uint8_t *mask;
+    static size_t mask_size;
+    bool on = (shift.dx != 0 || shift.dy != 0) && shift.pixels && shift.w > 0 && shift.h > 0 &&
+              shift.x >= 0 && shift.y >= 0 && shift.x + shift.w <= (int)scr_w && shift.y + shift.h <= (int)scr_h;
+    if (!on) {
+        platform_frame_shift(0, 0, 0, 0, 0, 0, NULL);
+        return;
+    }
+    size_t n = (size_t)shift.w * shift.h;
+    if (mask_size < n) {
+        free(mask);
+        mask = malloc(n);
+        mask_size = mask ? n : 0;
+        if (!mask) {
+            platform_frame_shift(0, 0, 0, 0, 0, 0, NULL);
+            return;
+        }
+    }
+    size_t over = 0;
+    for (int j = 0; j < shift.h; j++) {
+        const uint8_t *s = screen + (size_t)(shift.y + j) * scr_pitch + shift.x;
+        const uint8_t *m = MEM + shift.pixels + (size_t)j * shift.pitch;
+        uint8_t *d = mask + (size_t)j * shift.w;
+        for (int i = 0; i < shift.w; i++)
+            over += !(d[i] = s[i] == m[i]);
+    }
+    /* The map was drawn anew but not yet copied to the screen: the screen
+     * still shows the last picture, and the last shift goes with it. */
+    if (over > n / 4) {
+        platform_keep_shift();
+        return;
+    }
+    platform_frame_shift(shift.x, shift.y, shift.w, shift.h, shift.dx, shift.dy, mask);
 }
 
 static void submit_current(void)
 {
-    platform_frame_shift(shift.x, shift.y, shift.w, shift.h, shift.dx, shift.dy);
-    shift.dx = shift.dy = 0;
     const uint8_t *src = cur_mode == 0x13 ? MEM + VGA_WINDOW : MEM + LFB_BASE + display_start;
+    hand_on_shift(src);
+    shift.dx = shift.dy = 0;
     platform_submit_frame(src, scr_w, scr_h, scr_pitch, pal32);
 }
 

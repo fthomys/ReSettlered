@@ -24,9 +24,9 @@
 13.5 click 400 563
 14.0 click 200 263
 14.5 shot settings
-14.7 click 400 385
-15.0 shot patches
-15.3 click 400 563
+14.7 click 400 563
+15.0 click 200 338
+15.3 shot patches
 15.6 click 400 563
 15.8 click 200 300
 16.2 shot tools

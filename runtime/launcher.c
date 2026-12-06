@@ -44,7 +44,7 @@ typedef enum {
     PAGE_MAIN,
     PAGE_MAPS,
     PAGE_SETTINGS,
-    PAGE_PATCHES,               /* below Einstellungen */
+    PAGE_PATCHES,
     PAGE_TOOLS,
     PAGE_UPDATE,
 } Page;
@@ -69,7 +69,8 @@ static struct {
     bool open;
     char text[512];
     char detail[1200];
-} modal;
+    int confirm;                /* a game patch to switch on once confirmed, or -1 */
+} modal = {.confirm = -1};
 
 /* settings.ini keys of the launcher's own */
 #define SET_LANGUAGE "launcher_language"   /* 1 German, 0 English, unset: the system's */
@@ -111,6 +112,7 @@ static void say(const char *fmt, ...)
 static void show_error(const char *text, const char *detail)
 {
     modal.open = true;
+    modal.confirm = -1;
     snprintf(modal.text, sizeof modal.text, "%s", text);
     snprintf(modal.detail, sizeof modal.detail, "%.1150s", detail ? detail : "");
     status[0] = 0;
@@ -1153,19 +1155,22 @@ static void page_update(void)
  * one at 380 (docs/game-notes.md), here in design pixels. A phone has the
  * column on stone left of the picture, with larger buttons. */
 #define COL_X (L.phone ? 28 : 60 * UI_GAME)
-#define COL_Y (L.phone ? 86 : 140 * UI_GAME)
+#define COL_Y (L.phone ? 80 : 140 * UI_GAME)
 #define COL_W (L.phone ? L.panel - 56 : 200 * UI_GAME)
 #define COL_H (L.phone ? L.btn : 21 * UI_GAME)
-#define COL_STEP (L.phone ? L.btn + 8 : 30 * UI_GAME)
-#define COL_QUIT (L.phone ? COL_Y + 4 * COL_STEP : 380 * UI_GAME)
+#define COL_STEP (L.phone ? L.btn + 4 : 30 * UI_GAME)
+#define COL_QUIT (L.phone ? COL_Y + 5 * COL_STEP : 380 * UI_GAME)
 
 static void bottom_lines(void)
 {
     char v[160];
     snprintf(v, sizeof v, "ReSettlered II - %s %s - %s", rt_platform, rt_arch, rt_revision);
+    /* on a phone the column holds five buttons and Quit, so the lines go
+     * onto the foot of the picture */
+    float x = L.phone ? main_picture_x() + 16 : COL_X;
     float y = L.phone ? L.h - 46 : 448 * UI_GAME, step = L.phone ? 20 : 16 * UI_GAME;
-    ui_gold(FONT_SMALL, COL_X, y, v);
-    ui_gold(FONT_SMALL, COL_X, y + step, edition());
+    ui_gold(FONT_SMALL, x, y, v);
+    ui_gold(FONT_SMALL, x, y + step, edition());
 }
 
 static void page_main(bool *quit)
@@ -1195,12 +1200,16 @@ static void page_main(bool *quit)
         status[0] = 0;
         page = PAGE_TOOLS;
     }
+    if (ui_button(COL_X, COL_Y + 4 * COL_STEP, COL_W, COL_H, tr(T_SET_PATCHES), BUTTON_GREEN) && !b) {
+        status[0] = 0;
+        page = PAGE_PATCHES;
+    }
     if ((ui_button(COL_X, COL_QUIT, COL_W, COL_H, tr(T_QUIT), BUTTON_RED) || ui_key(SDLK_ESCAPE)) && !b)
         *quit = true;
     /* on a phone the news goes over the picture, below its title, which
      * reaches down to about 95 design pixels */
     float sx = L.phone ? L.panel + 24 : COL_X;
-    float sy = L.phone ? 112 : COL_Y + 4 * COL_STEP + 16;
+    float sy = L.phone ? 112 : COL_Y + 5 * COL_STEP + 16;
     float sw = L.phone ? L.w - L.panel - 48 : 330;
     if (update_state() == UPD_AVAILABLE) {
         char line[200];
@@ -1339,10 +1348,6 @@ static void page_settings(void)
         settings_set("music", ds_music ? next_with_ds[m] : (m + 1) % 4);
     if (sub_button(tr(T_SET_LANGUAGE)))
         language_open = true;
-    if (sub_button(tr(T_SET_PATCHES))) {
-        status[0] = 0;
-        page = PAGE_PATCHES;
-    }
     int fps = settings_get("show_fps", 0);
     snprintf(label, sizeof label, tr(T_SET_FPS), tr(fps ? T_ON : T_OFF));
     if (sub_button(label))
@@ -1407,15 +1412,24 @@ static void page_patches(void)
                 }
             } else {
                 bool on = patch_get((PatchId)id) != 0;
-                if (ui_checkbox(ex, y, ew, tr(patch_name(id)), &on) && !busy())
-                    settings_set(d->key, on);
+                if (ui_checkbox(ex, y, ew, tr(patch_name(id)), &on) && !busy()) {
+                    /* a game patch also changes saved games: ask first */
+                    if (on && d->group == PATCH_GAME) {
+                        modal.open = true;
+                        modal.confirm = id;
+                        snprintf(modal.text, sizeof modal.text, "%s", tr(T_RISK_TEXT));
+                        modal.detail[0] = 0;
+                    } else {
+                        settings_set(d->key, on);
+                    }
+                }
             }
             ui_disabled(false);
             y += row;
         }
         y += L.phone ? 0 : 8;
     }
-    back_button(PAGE_SETTINGS);
+    back_button(PAGE_MAIN);
 }
 
 static void check_copy(void)
@@ -1479,11 +1493,24 @@ static void draw_modal(void)
     if (h > ph - (L.phone ? 24 : 80))
         h = ph - (L.phone ? 24 : 80);
     float y0 = (ph - h) / 2;
-    float y = ui_frame(x, y0, w, h, tr(T_ERROR));
-    y += 6 + ui_paragraph(FONT_BODY, x + 30, y, w - 60, UI_ERROR, modal.text);
+    bool confirm = modal.confirm >= 0;
+    float y = ui_frame(x, y0, w, h, tr(confirm ? T_RISK_TITLE : T_ERROR));
+    y += 6 + ui_paragraph(FONT_BODY, x + 30, y, w - 60, confirm ? UI_TEXT : UI_ERROR, modal.text);
     if (modal.detail[0])
         ui_paragraph(FONT_SMALL, x + 30, y + 4, w - 60, UI_TEXT, modal.detail);
     float by = y0 + h - 30 - bh;
+    if (confirm) {
+        if (ui_button(x + 30, by, 200, bh, tr(T_RISK_CANCEL), BUTTON_RED) || ui_key(SDLK_ESCAPE)) {
+            modal.open = false;
+            modal.confirm = -1;
+        } else if (ui_button(x + w - 30 - 200, by, 200, bh, tr(T_RISK_CONFIRM), BUTTON_GREEN) ||
+                   ui_key(SDLK_RETURN)) {
+            settings_set(patch_defs[modal.confirm].key, 1);
+            modal.open = false;
+            modal.confirm = -1;
+        }
+        return;
+    }
 #ifndef __ANDROID__
     if (ui_button(x + 30, by, 200, bh, tr(T_OPEN_LOG), BUTTON_GREEN))
         open_path(rt_log_path());

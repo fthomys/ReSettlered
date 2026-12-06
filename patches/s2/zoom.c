@@ -290,7 +290,7 @@ MOD_REPLACE(FN_MAP_DRAW)
         int x0, y0;
         origin(v, &x0, &y0);
         double dx = percent(v) > 100 ? v->sub_x : fx, dy = percent(v) > 100 ? v->sub_y : fy;
-        video_frame_shift(x0, y0, v->w, v->h, (float)dx, (float)dy);
+        video_frame_shift(x0, y0, v->w, v->h, (float)dx, (float)dy, v->pixels, v->pitch);
     }
 }
 
