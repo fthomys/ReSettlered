@@ -1,4 +1,4 @@
-# ReSettlered II page, Discord: switch "Discord-Status" off and on again. Run with
+# ReSettlered II, Einstellungen: switch "Discord-Status" off and on again. Run with
 # S2R_DISCORD_DIR naming a folder where tests/discord-standin.py listens:
 # its log shows the main menu line, the connection closing when switched
 # off, and a new connection with the main menu line when switched on.
@@ -8,12 +8,12 @@
 6.0 click 160 300
 7.5 mouse 320 380
 8.0 click 320 380
-9.0 mouse 320 270
-9.5 click 320 270
-10.5 mouse 320 90
-11.0 click 320 90
+9.0 mouse 320 170
+9.5 click 320 170
+10.5 mouse 320 212
+11.0 click 320 212
 12.0 shot off
-13.5 mouse 320 90
-14.0 click 320 90
+13.5 mouse 320 212
+14.0 click 320 212
 15.0 shot on
 18.0 quit

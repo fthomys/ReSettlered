@@ -83,6 +83,9 @@ void ui_backdrop_at(float x, float y, float w, float h);
  * while ui_block is on do nothing and take no focus. */
 void ui_dim(void);
 void ui_block(bool on);
+/* Widgets drawn while ui_disabled is on are grey, do nothing and take no
+ * focus: a sub-patch whose parent is off */
+void ui_disabled(bool on);
 
 /* Text: x, y is the top left of the line, drawn with a dark shadow so it
  * reads on the game's pictures. Returns the width. */

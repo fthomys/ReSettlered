@@ -18,11 +18,13 @@
  * and they get the background of the options page. */
 #define PAGE_FIRST_OURS  12
 
-/* Text styles: 0 plain, 5 page title; button styles: 3 green, 1 red */
+/* Text styles: 0 plain, 5 page title; button styles: 3 green, 1 red,
+ * 4 grey with grey letters (0 is grey with yellow ones, 7 bright green) */
 #define STYLE_TEXT   0
 #define STYLE_TITLE  5
 #define STYLE_GREEN  3
 #define STYLE_RED    1
+#define STYLE_GREY   4
 
 #define BUTTON_DESC_SIZE 20
 

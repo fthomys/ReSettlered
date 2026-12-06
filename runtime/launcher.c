@@ -31,6 +31,7 @@
 #include "host.h"
 #include "launcher.h"
 #include "module.h"
+#include "patchlist.h"
 #include "rt.h"
 #include "ui.h"
 #include "update.h"
@@ -43,13 +44,15 @@ typedef enum {
     PAGE_MAIN,
     PAGE_MAPS,
     PAGE_SETTINGS,
+    PAGE_PATCHES,               /* below Einstellungen */
     PAGE_TOOLS,
     PAGE_UPDATE,
 } Page;
 
 static Page page;
 static bool first_start;
-static bool improvements = true;  /* the first start's tick */
+/* the first start's ticks: the comfort and the game patches */
+static bool comfort_ticked = true, game_ticked = false;
 static bool update_asked;        /* Check for updates was pressed: say what came of it */
 static char config[256];        /* the copy's version, as the name of its config */
 static char data_dir[1100], game_path[1200], gen_path[1200], ds_path[1200];
@@ -70,7 +73,6 @@ static struct {
 
 /* settings.ini keys of the launcher's own */
 #define SET_LANGUAGE "launcher_language"   /* 1 German, 0 English, unset: the system's */
-#define SET_STYLE "playstyle"              /* 1 ReSettlered II, 0 the original */
 #define SET_LOG "log"                      /* 0 normal, 1 debug, 2 trace */
 #define SET_UPDATES "update_channel"      /* update.h: 0 off, 1 stable, 2 nightly */
 
@@ -299,30 +301,51 @@ static void open_path(const char *path)
 }
 #endif
 
-/* ---- the way to play ---- */
+/* ---- patches ---- */
 
-/* What the game's settings page offers beyond the original game, with its
- * value in ReSettlered II's default and in the original. The game itself
- * keeps reading them (patches/s2), so the original is simply each one
- * switched to how the game played in 1997. */
-static const struct {
-    const char *key;
-    int resettlered, original;
-} style_keys[] = {
-    {"camera_keys", 1, 0}, {"middle_drag", 1, 0}, {"drag_board", 1, 0}, {"wheel_zoom", 1, 0},
-    {"discord", 1, 0},
-};
-
-static void apply_style(bool resettlered)
+/* The first start's ticks switch every patch of their group. Sub-patches
+ * and values keep their defaults, so a group switched on later comes back
+ * as recommended. */
+static void apply_first_patches(bool comfort, bool game)
 {
-    for (size_t i = 0; i < sizeof style_keys / sizeof style_keys[0]; i++)
-        settings_set(style_keys[i].key, resettlered ? style_keys[i].resettlered : style_keys[i].original);
-    if (!resettlered) {
-        settings_set("speed", 1);
-        settings_set("seafaring", 0);
+    for (int id = 0; id < P_COUNT; id++) {
+        const PatchDef *d = &patch_defs[id];
+        if (d->parent == PATCH_NO_PARENT && !d->count)
+            settings_set(d->key, d->group == PATCH_GAME ? game : comfort);
     }
-    settings_set(SET_STYLE, resettlered);
-    INFO("launcher: way to play %s", resettlered ? "ReSettlered II" : "original");
+    INFO("launcher: comfort patches %s, game patches %s", comfort ? "on" : "off", game ? "on" : "off");
+}
+
+static Text patch_name(int id)
+{
+    static const Text names[P_COUNT] = {
+        [P_CAMERA_KEYS] = T_P_CAMERA_KEYS, [P_CAMERA_SPEED] = T_P_CAMERA_SPEED,
+        [P_MIDDLE_DRAG] = T_P_MIDDLE_DRAG, [P_DRAG_BOARD] = T_P_DRAG_BOARD,
+        [P_WHEEL_ZOOM] = T_P_WHEEL_ZOOM, [P_SPEED] = T_P_SPEED,
+        [P_SPEED_START] = T_P_SPEED_START, [P_SEAFARING] = T_P_SEAFARING,
+        [P_HARBOUR_SITES] = T_P_HARBOUR_SITES,
+    };
+#ifdef __ANDROID__
+    if (id == P_DRAG_BOARD)
+        return T_P_DRAG_BOARD_TOUCH;
+    if (id == P_WHEEL_ZOOM)
+        return T_P_WHEEL_ZOOM_TOUCH;
+    if (id == P_SPEED)
+        return T_P_SPEED_TOUCH;
+#endif
+    return names[id];
+}
+
+/* The label of a value: the camera's speed or the speed at start */
+static void patch_value_label(int id, char *out, size_t size)
+{
+    int v = patch_get((PatchId)id);
+    if (id == P_CAMERA_SPEED) {
+        static const Text speeds[] = {T_SLOW, T_NORMAL, T_FAST};
+        snprintf(out, size, tr(T_P_CAMERA_SPEED), tr(speeds[v >= 1 && v <= 3 ? v - 1 : 1]));
+    } else {
+        snprintf(out, size, tr(patch_name(id)), v);
+    }
 }
 
 /* ---- copying, maps and translating, on a thread of their own ---- */
@@ -467,7 +490,7 @@ static void job_done(void)
         load_pictures();
         count_maps();
         if (first_start) {
-            apply_style(improvements);
+            apply_first_patches(comfort_ticked, game_ticked);
             page = PAGE_DS;
             status[0] = 0;
         } else {
@@ -982,9 +1005,17 @@ static void page_welcome(bool *quit)
     float y = ui_frame(L.win_x, L.win_y, L.win_w, L.win_h, tr(T_WELCOME_TITLE));
     y += 12 + ui_paragraph(FONT_BODY, IN_X, y, IN_W, UI_TEXT, tr(T_WELCOME_TEXT));
     y += 18 + ui_paragraph(FONT_BODY, IN_X, y, IN_W, UI_TEXT, tr(T_WELCOME_COPY));
-    ui_checkbox(IN_X, y, IN_W, tr(T_IMPROVEMENTS), &improvements);
-    y += 30;
-    ui_paragraph(FONT_SMALL, IN_X + 30, y, IN_W - 30, UI_MUTED, tr(T_IMPROVEMENTS_HINT));
+#ifdef __ANDROID__
+    const char *comfort_hint = tr(T_COMFORT_HINT_TOUCH);
+#else
+    const char *comfort_hint = tr(T_COMFORT_HINT);
+#endif
+    ui_checkbox(IN_X, y, IN_W, tr(T_COMFORT_PATCHES), &comfort_ticked);
+    y += 28;
+    y += 10 + ui_paragraph(FONT_SMALL, IN_X + 30, y, IN_W - 30, UI_MUTED, comfort_hint);
+    ui_checkbox(IN_X, y, IN_W, tr(T_GAME_PATCHES), &game_ticked);
+    y += 28;
+    ui_paragraph(FONT_SMALL, IN_X + 30, y, IN_W - 30, UI_MUTED, tr(T_GAME_HINT));
     bool b = busy();
     if (ui_button(IN_X, BTN_Y, 180, L.btn, tr(T_QUIT), BUTTON_RED) || ui_key(SDLK_ESCAPE))
         *quit = true;
@@ -1179,18 +1210,23 @@ static bool sub_button(const char *label)
     return ui_button(r.x, r.y, r.w, r.h, label, BUTTON_GREEN) && !busy();
 }
 
+static void back_button(Page to)
+{
+    bool hit = L.phone ? ui_button(24, 14, 160, L.btn, tr(T_BACK), BUTTON_RED)
+                       : ui_button(275, 440 * UI_GAME, 250, COL_H, tr(T_BACK), BUTTON_RED);
+    if ((hit || ui_key(SDLK_ESCAPE)) && !busy()) {
+        status[0] = 0;
+        page = to;
+    }
+}
+
 static void sub_back(void)
 {
     if (L.phone)
         show_status(40, sub_end(), L.w - 80);
     else
         show_status(130, SUB_Y + 7 * SUB_STEP + 4, UI_W - 260);
-    bool hit = L.phone ? ui_button(24, 14, 160, L.btn, tr(T_BACK), BUTTON_RED)
-                       : ui_button(275, 440 * UI_GAME, 250, COL_H, tr(T_BACK), BUTTON_RED);
-    if ((hit || ui_key(SDLK_ESCAPE)) && !busy()) {
-        status[0] = 0;
-        page = PAGE_MAIN;
-    }
+    back_button(PAGE_MAIN);
 }
 
 static void page_maps(void)
@@ -1247,10 +1283,10 @@ static void page_settings(void)
         settings_set("music", ds_music ? next_with_ds[m] : (m + 1) % 4);
     if (sub_button(tr(T_SET_LANGUAGE)))
         language_open = true;
-    int style = settings_get(SET_STYLE, 1);
-    snprintf(label, sizeof label, tr(T_SET_STYLE), tr(style ? T_STYLE_RS : T_STYLE_ORIGINAL));
-    if (sub_button(label))
-        apply_style(!style);
+    if (sub_button(tr(T_SET_PATCHES))) {
+        status[0] = 0;
+        page = PAGE_PATCHES;
+    }
     static const Text logs[] = {T_LOG_NORMAL, T_LOG_DEBUG, T_LOG_TRACE};
     int log = settings_get(SET_LOG, 0);
     if (log < 0 || log > 2)
@@ -1274,6 +1310,52 @@ static void page_settings(void)
     }
 #endif
     sub_back();
+}
+
+/* The list of runtime/patchlist.h, as on the game's Patches page: a heading
+ * per group, a tick per switch, a button per value, sub-patches indented
+ * and grey while their parent is off. A phone puts each group in a column
+ * of its own. */
+static void page_patches(void)
+{
+    float top = sub_page(T_SET_PATCHES, tr(T_PATCHES_TEXT)) + 14;
+    const float indent = 30, row = L.phone ? 44 : 32;
+    float col_w = L.phone ? (L.w - 96) / 2 : 540;
+    float y = top;
+    for (int g = PATCH_COMFORT; g <= PATCH_GAME; g++) {
+        float x = L.phone ? 40 + (g - PATCH_COMFORT) * (col_w + 16) : 130;
+        if (L.phone)
+            y = top;
+        ui_gold(FONT_BODY, x, y, tr(g == PATCH_COMFORT ? T_GROUP_COMFORT : T_GROUP_GAME));
+        y += row;
+        for (int id = 0; id < P_COUNT; id++) {
+            const PatchDef *d = &patch_defs[id];
+            if (d->group != (PatchGroup)g || !PATCH_ON_THIS_DEVICE(id))
+                continue;
+            bool sub_entry = d->parent != PATCH_NO_PARENT;
+            float ex = x + (sub_entry ? indent : 0), ew = col_w - (sub_entry ? indent : 0);
+            ui_disabled(sub_entry && !patch_on((PatchId)d->parent));
+            if (d->count) {
+                char label[120];
+                patch_value_label(id, label, sizeof label);
+                float bh = L.phone ? L.btn - 8 : 28;
+                if (ui_button(ex, y - (bh - 20) / 2, SDL_min(ew, 340.f), bh, label, BUTTON_GREEN) && !busy()) {
+                    int i = 0;
+                    while (i < d->count && d->values[i] != patch_get((PatchId)id))
+                        i++;
+                    settings_set(d->key, d->values[(i + 1) % d->count]);
+                }
+            } else {
+                bool on = patch_get((PatchId)id) != 0;
+                if (ui_checkbox(ex, y, ew, tr(patch_name(id)), &on) && !busy())
+                    settings_set(d->key, on);
+            }
+            ui_disabled(false);
+            y += row;
+        }
+        y += L.phone ? 0 : 8;
+    }
+    back_button(PAGE_SETTINGS);
 }
 
 static void check_copy(void)
@@ -1413,6 +1495,7 @@ int launcher_run(int argc, char **argv)
         case PAGE_MAIN: page_main(&quit); break;
         case PAGE_MAPS: page_maps(); break;
         case PAGE_SETTINGS: page_settings(); break;
+        case PAGE_PATCHES: page_patches(); break;
         case PAGE_TOOLS: page_tools(); break;
         case PAGE_UPDATE: page_update(); break;
         }

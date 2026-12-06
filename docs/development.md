@@ -179,9 +179,10 @@ first map of the "ReSettlered" section; `tests/scripts/ds-maps.txt`
 `dsmaps/` `--ds-maps` filled from a cartridge image;
 `tests/scripts/launcher.txt` drives the launcher window instead of the
 game (see above);
-`tests/scripts/settings-pages.txt` opens every page of the ReSettlered II
-settings and goes back up each level (use a scratch `--user-dir`, it
-switches the scaling);
+`tests/scripts/patches-page.txt` opens the ReSettlered II pages, switches
+the keyboard camera off, seafaring on and its harbour sites off, then
+shows Einstellungen and the key overview (use a scratch `--user-dir`, it
+changes `settings.ini`);
 `tests/scripts/discord.txt` switches the Discord status off and on, run
 against `tests/discord-standin.py`, which stands in for Discord and logs
 what it gets:

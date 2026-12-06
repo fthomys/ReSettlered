@@ -13,13 +13,18 @@ What is open, roughly in the order the owner asked for it.
   revision>" flush left above the copyright line of the main menu. Binary
   `build/resettlered`, settings and saved games in the player's data
   folder (`~/.local/share/ReSettlered2/` on Linux).
-- **ReSettlered II page**: done. Options has a "ReSettlered II" button that
-  opens a page in the game's style with one button per category (owner's
-  wish, 2026-12-04): Bild (fullscreen, sharp or smooth scaling), Steuerung
-  (keyboard scrolling and its speed, middle-button dragging, wheel zoom,
-  the key overview), Spiel (game speed, seafaring), Ton (the music
-  synthesizer), Discord (the status). "Zurück" goes up one level
-  (`patches/s2/options.c`, `menu.c`).
+- **ReSettlered II pages**: done. Options has a "ReSettlered II" button that
+  opens a page in the game's style with Patches, Einstellungen and the key
+  overview (`patches/s2/options.c`, `menu.c`). Owner's decision of
+  2026-12-06: Patches lists every switchable change to the game, what is
+  not ticked plays as the original; comfort patches (on by default, act at
+  once) and game patches (off by default, from the next game), sub-patches
+  indented and grey while their parent is off, values as sub-entries. The
+  base the game needs (frame, resolutions, name, map buttons) is not
+  listed. Einstellungen has fullscreen, scaling, music and Discord. The
+  launcher shows the same list (`runtime/patchlist.h`) and asks for the
+  two groups at the first start. A phone leaves out what needs a keyboard
+  or mouse, and Discord.
 - **Game speed**: done, 1x/2x/4x with V or on the page (`speed.c`).
 - **Camera**: done, smooth scrolling with the arrows and W, A, S, D, and
   dragging with the middle button (`camera.c`).
@@ -38,11 +43,11 @@ What is open, roughly in the order the owner asked for it.
   resolution buttons follow the game's language (`LANGUAGE` in the
   address table), from one UTF-8 file per language (`patches/s2/lang_de.c`,
   `lang_en.c`), with English as the fallback.
-- **Ships and harbours in free games**: switchable on the ReSettlered II
-  page ("Seefahrt im freien Spiel", off by default; `seafaring.c`). The
-  ship pictures are always loaded, the shipyard's ships/boats button shows
-  on maps with harbour sites, and with the switch on a new free game gets
-  generated harbour sites. Tested headless: sites appear and the harbour
+- **Ships and harbours in free games**: the game patch "Seefahrt im freien
+  Spiel" (off by default; `seafaring.c`). The ship pictures are always
+  loaded; with the patch the shipyard's ships/boats button shows on maps
+  with harbour sites, and its sub-patch "Hafenplätze erzeugen" gives a new
+  free game generated harbour sites. Tested headless: sites appear and the harbour
   is offered at one. Not yet tested in play: building a harbour and ships,
   ships sailing between harbours, expeditions; the owner plays that.
 - **ReSettlered II maps**: done. `maps/` holds maps that come with
@@ -101,9 +106,9 @@ What is open, roughly in the order the owner asked for it.
   cartridge, translates `S2.EXE` with a built-in recompiler and TinyCC
   and starts the game; no make, Python or MSYS2 for players. In
   progress, plan and state in [launcher.md](launcher.md).
-- **Camera drag**: done. "Rechts ziehen" on the ReSettlered II page (and the
-  launcher's way of playing) picks between grabbing the map, the default
-  with the ReSettlered II improvements, and the original camera direction
+- **Camera drag**: done. The comfort patch "Rechte Maustaste greift Karte"
+  picks between grabbing the map (on by default) and the original camera
+  direction
   (setting `drag_board`, `camera.c`, `zoom.c`). The game's right-drag
   moved unevenly on diagonals in Windows fullscreen: SDL scales relative
   motion to the frame, and each event's fraction was rounded away on its

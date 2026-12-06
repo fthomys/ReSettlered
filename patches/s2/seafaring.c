@@ -13,10 +13,12 @@
  *   campaign; without it a shipyard builds boats.
  *
  * Here the ship pictures are loaded in every game, since a saved game may
- * hold ships whatever the setting is now, and the shipyard's button shows
- * whenever the map has harbour sites. With "seafaring" on in settings.ini
- * (the ReSettlered II page), a new free game on a map without harbour sites
- * (.wld or .swd) gets them where the campaign maps have theirs: castle sites whose six
+ * hold ships whatever the patch is set to now; without ships nothing
+ * draws them. The rest follows the patch P_SEAFARING, read when a game
+ * starts so that switching it changes the next game and not this one:
+ * the shipyard's button shows when the map has harbour sites, and with
+ * the sub-patch P_HARBOUR_SITES a new free game on a map without harbour
+ * sites (.wld or .swd) gets them where the campaign maps have theirs: castle sites whose six
  * neighbours are land, with open sea two steps away. The rule finds 33 of
  * the 36 sites of the campaign maps. The game itself checks only for the
  * mark and a castle site, so a mark inland would offer a harbour that no
@@ -26,6 +28,7 @@
 #include <strings.h>
 
 #include "features.h"
+#include "patchlist.h"
 
 #define MAX_AREAS       250
 #define AREA_SIZE       9       /* type, x, y (16 bits each), size (32 bits) */
@@ -46,6 +49,8 @@
 #define MAX_SITES       32
 
 static int map_w, map_h;
+/* P_SEAFARING as it was when the running game started */
+static bool active;
 
 static uint32_t at(uint32_t layer, int x, int y)
 {
@@ -167,7 +172,8 @@ static bool new_free_map(void)
 MOD_REPLACE(FN_MAP_LOAD)
 {
     MOD_ORIGINAL(FN_MAP_LOAD);
-    if (settings_get("seafaring", 0) && new_free_map() && !has_harbour_sites())
+    active = patch_on(P_SEAFARING);
+    if (patch_on(P_HARBOUR_SITES) && new_free_map() && !has_harbour_sites())
         add_sites();
 }
 
@@ -175,7 +181,7 @@ MOD_REPLACE(FN_MAP_LOAD)
 MOD_REPLACE(FN_BUILDING_WINDOW)
 {
     uint16_t type = RW(GAME_TYPE);
-    bool show = type != 1 && has_harbour_sites();
+    bool show = type != 1 && active && has_harbour_sites();
     if (show)
         WW(GAME_TYPE, 1);
     MOD_ORIGINAL(FN_BUILDING_WINDOW);
@@ -191,6 +197,9 @@ void seafaring_frame(void)
     uint32_t g = RD(GRAPHICS);
     if (!g || RD(SHIP_GRAPHICS))
         return;
+    /* the game frees the pictures when it ends, so this is a game starting,
+     * new or loaded */
+    active = patch_on(P_SEAFARING);
     CPU saved = cpu;
     EAX = RW(PICTURE_SET_Y) ? SHIP_FILE_Y : SHIP_FILE_Z;
     MOD_CALL(FN_ARCHIVE_LOAD);

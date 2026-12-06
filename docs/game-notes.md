@@ -104,7 +104,7 @@ The menu "Optionen > Bildschirm-Auflösung im Spiel":
 
 | Address | What |
 |---|---|
-| 0x5fd7cc | Button descriptors, 20 bytes each: x, y, w, h (int16), text ID (int32), style (int16, 3 green, 1 red), item ID (int16), help text ID (int32). Entries: 640, 800, 1024, then "Zurück". |
+| 0x5fd7cc | Button descriptors, 20 bytes each: x, y, w, h (int16), text ID (int32), style (int16, 3 green, 1 red, 4 grey with grey letters, 0 grey with yellow ones, 7 bright green), item ID (int16), help text ID (int32). Entries: 640, 800, 1024, then "Zurück". |
 | 0x460cb3 | Builds the page from those four descriptors: `0x47fba4(0x23)` allocates, `0x44e258(this, descriptor)` constructs, `0x46101f(page, widget)` adds. Then it disables the buttons above the 0x4236f4 limit and prints the memory line. |
 | 0x45ee7a | Menu event handler: item ID in BX, `ret 4`. IDs are looked up in a word list at 0x45ed7a (43 entries), with the jump table at 0x45edce. |
 | 0x2db6-0x2db9 | Resolution items for index 0-3 (0x2db9 has no button in the game). The case at 0x45f29c stores the index, writes `SAVE\RES.DAT` and returns to the options page (`0x461338(page, 4)`). |
@@ -134,9 +134,10 @@ The menu "Optionen > Bildschirm-Auflösung im Spiel":
 
 The event handler 0x45ee7a returns 0 for items it handled. Text and item
 IDs from 0x3a00 are free: `patches/s2/resolution.c` uses 0x3a00 up,
-`patches/s2/options.c` 0x3b00 up (settings 0x3b10 up, categories 0x3b30
-up), and `maps.c` 0x3c00 and 0x3c01, and page numbers from 12 (12 the
-ReSettlered II page, 13 the key overview, 14 up one per category)
+`patches/s2/options.c` 0x3b00 up (settings 0x3b10 up, patches 0x3b40 up,
+their boxes 0x3b50 up and names 0x3b60 up), and `maps.c` 0x3c00 and
+0x3c01, and page numbers from 12 (12 the ReSettlered II page, 13 the key
+overview, 14 Patches, 15 Einstellungen)
 (`menu.h`). Texts are in code page 437 (ü 0x81, ö 0x94, ß 0xe1).
 
 The main menu's nine buttons (descriptors at 0x5fd6f0) are 200 by 20

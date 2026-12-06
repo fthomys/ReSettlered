@@ -15,11 +15,15 @@ const char *const launcher_en[T_COUNT] = {
     [T_WELCOME_COPY] = "Choose the folder The Settlers II is installed in (the one with "
         "S2.EXE). The game files are copied into ReSettlered II's data folder, so the "
         "folder is not needed afterwards.",
-    [T_IMPROVEMENTS] = "Turn on the ReSettlered II improvements",
-    [T_IMPROVEMENTS_HINT] = "Move the map with the keys, grab it with the middle or "
-        "right mouse button, zoom with the wheel, show your game in Discord. Without the "
-        "tick the game starts like the original, and you can turn on each improvement "
-        "later in the game under Options, ReSettlered II.",
+    [T_COMFORT_PATCHES] = "Turn on the comfort patches",
+    [T_COMFORT_HINT] = "Move the map with the keys, grab it with the middle or right "
+        "mouse button, zoom with the wheel, game speed up to 4x.",
+    [T_COMFORT_HINT_TOUCH] = "Grab the map with a finger, zoom with two fingers, game "
+        "speed up to 4x.",
+    [T_GAME_PATCHES] = "Turn on the game patches",
+    [T_GAME_HINT] = "Seafaring in free games, with harbour sites for maps that have none. "
+        "Without a tick the game plays as the original; each patch can be switched later "
+        "under Settings, Patches.",
     [T_CHOOSE_FOLDER] = "Choose game folder…",
     [T_COPY_TITLE] = "Copying the game files",
     [T_COPY_FROM] = "from %s",
@@ -57,7 +61,7 @@ const char *const launcher_en[T_COUNT] = {
     [T_SET_SCALING] = "Scaling: %s",
     [T_SET_MUSIC] = "Music: %s",
     [T_SET_LANGUAGE] = "Language: English",
-    [T_SET_STYLE] = "Mode: %s",
+    [T_SET_PATCHES] = "Patches",
     [T_SET_LOG] = "Log: %s",
     [T_ON] = "on",
     [T_OFF] = "off",
@@ -67,8 +71,25 @@ const char *const launcher_en[T_COUNT] = {
     [T_MUSIC_FM] = "FM",
     [T_MUSIC_GM] = "General MIDI",
     [T_MUSIC_DS] = "Settlers DS",
-    [T_STYLE_RS] = "ReSettlered II",
-    [T_STYLE_ORIGINAL] = "original",
+    [T_PATCHES_TEXT] = "What is not ticked stays as in the original. The game has the "
+        "same list under Options, ReSettlered II.",
+    [T_GROUP_COMFORT] = "Comfort",
+    [T_GROUP_GAME] = "Game",
+    [T_P_CAMERA_KEYS] = "Move the map with keys",
+    [T_P_CAMERA_SPEED] = "Key scrolling speed: %s",
+    [T_SLOW] = "slow",
+    [T_NORMAL] = "normal",
+    [T_FAST] = "fast",
+    [T_P_MIDDLE_DRAG] = "Middle button drags the map",
+    [T_P_DRAG_BOARD] = "Right button grabs the map",
+    [T_P_DRAG_BOARD_TOUCH] = "Finger grabs the map",
+    [T_P_WHEEL_ZOOM] = "Wheel zoom",
+    [T_P_WHEEL_ZOOM_TOUCH] = "Zoom with two fingers",
+    [T_P_SPEED] = "Game speed up to 4x (V)",
+    [T_P_SPEED_TOUCH] = "Game speed up to 4x",
+    [T_P_SPEED_START] = "Speed at start: %dx",
+    [T_P_SEAFARING] = "Seafaring in free games",
+    [T_P_HARBOUR_SITES] = "Generate harbour sites",
     [T_LOG_NORMAL] = "normal",
     [T_LOG_DEBUG] = "detailed",
     [T_LOG_TRACE] = "everything",

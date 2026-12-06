@@ -73,7 +73,7 @@ static int nkeys;
 static int focus = -1, activated = -1;
 static bool show_focus;
 static int nbuttons, last_nbuttons;
-static bool over_button, blocked;
+static bool over_button, blocked, disabled;
 
 /* text quads, sent to the renderer in batches */
 #define MAXQUADS 1024
@@ -551,6 +551,11 @@ void ui_block(bool on)
     blocked = on;
 }
 
+void ui_disabled(bool on)
+{
+    disabled = on;
+}
+
 /* ---- shapes ---- */
 
 /* design rectangle to screen pixels, with edges on whole pixels */
@@ -873,10 +878,11 @@ float ui_frame(float x, float y, float w, float h, const char *title)
 bool ui_button(float x, float y, float w, float h, const char *label, UiButtonStyle style)
 {
 #define IN(px, py) ((px) >= x && (px) < x + w && (py) >= y && (py) < y + h)
-    int id = blocked ? -1 : nbuttons++;
-    bool hover = !blocked && IN(mouse_x, mouse_y);
+    bool dead = blocked || disabled;
+    int id = dead ? -1 : nbuttons++;
+    bool hover = !dead && IN(mouse_x, mouse_y);
     bool pressed = hover && held && IN(down_x, down_y);
-    bool hit = !blocked && ((released && IN(down_x, down_y) && IN(up_x, up_y)) || activated == id);
+    bool hit = !dead && ((released && IN(down_x, down_y) && IN(up_x, up_y)) || activated == id);
 #undef IN
     if (hover)
         over_button = true;
@@ -889,7 +895,11 @@ bool ui_button(float x, float y, float w, float h, const char *label, UiButtonSt
     SDL_FRect in = inset(r, p);
     edges(in, 2 * p, pressed, x * 3 + y);
     SDL_FRect face = inset(in, 2 * p);
-    textured(style == BUTTON_RED ? tex_red : tex_green, face, x * 7 + y * 3, y * 2, (float)tex_w, (float)tex_h);
+    /* disabled, as the game's grey buttons with grey letters */
+    if (disabled)
+        fill(face, (UiColor){0x4a, 0x4d, 0x56, 0xff});
+    else
+        textured(style == BUTTON_RED ? tex_red : tex_green, face, x * 7 + y * 3, y * 2, (float)tex_w, (float)tex_h);
     if (hover)
         fill(face, (UiColor){0xff, 0xf0, 0xb0, 0x16});
 
@@ -898,7 +908,10 @@ bool ui_button(float x, float y, float w, float h, const char *label, UiButtonSt
     float push = pressed ? p : 0;
     float tx = roundf(r.x + (r.w - tw) / 2 + push);
     float base = roundf(r.y + r.h / 2 + ft->size * scale * 0.32f + push);
-    gold_run(ft, tx, base, label, false);
+    if (disabled)
+        run(ft, tx, base, UI_MUTED, UI_MUTED, 0, 1, label, true);
+    else
+        gold_run(ft, tx, base, label, false);
 
     if (show_focus && focus == id) {
         SDL_FRect ring = inset(r, -2 * p);
@@ -917,9 +930,10 @@ bool ui_checkbox(float x, float y, float w, const char *label, bool *on)
     float lh = ui_line_height(FONT_BODY);
     float h = SDL_max(box, lh);
 #define IN(px, py) ((px) >= x && (px) < x + w && (py) >= y && (py) < y + h)
-    int id = blocked ? -1 : nbuttons++;
-    bool hover = !blocked && IN(mouse_x, mouse_y);
-    bool hit = !blocked && ((released && IN(down_x, down_y) && IN(up_x, up_y)) || activated == id);
+    bool dead = blocked || disabled;
+    int id = dead ? -1 : nbuttons++;
+    bool hover = !dead && IN(mouse_x, mouse_y);
+    bool hit = !dead && ((released && IN(down_x, down_y) && IN(up_x, up_y)) || activated == id);
 #undef IN
     if (hover)
         over_button = true;
@@ -932,10 +946,10 @@ bool ui_checkbox(float x, float y, float w, const char *label, bool *on)
     SDL_FRect inside = inset(r, p);
     fill(inside, (UiColor){0x06, 0x08, 0x0a, 0xff});
     if (*on)
-        gradient(inset(inside, 2 * p), UI_YELLOW, UI_GOLD);
+        gradient(inset(inside, 2 * p), disabled ? UI_MUTED : UI_YELLOW, disabled ? UI_MUTED : UI_GOLD);
     else if (hover)
         fill(inset(inside, 2 * p), (UiColor){0xff, 0xbe, 0x30, 0x40});
-    ui_text(FONT_BODY, x + box + 10, y + (h - lh) / 2, UI_TEXT, label);
+    ui_text(FONT_BODY, x + box + 10, y + (h - lh) / 2, disabled ? UI_MUTED : UI_TEXT, label);
     if (show_focus && focus == id) {
         SDL_FRect ring = inset(r, -2 * p);
         UiColor gold = UI_GOLD;
@@ -974,6 +988,7 @@ void ui_begin(void)
     nbuttons = 0;
     over_button = false;
     blocked = false;
+    disabled = false;
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 0xff);
     SDL_RenderClear(renderer);
     SDL_FRect all = rect(0, 0, design_w, design_h);

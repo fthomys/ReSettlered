@@ -163,7 +163,8 @@ original file embedded, registered in `gen/drivers.c`. Helpers are in
 | `discord.c` | Discord's Rich Presence over the Discord client's local socket (a named pipe on Windows), on a thread of its own; the patches say what to show (`discord_show`) |
 | `icon.h` | The window icon in several sizes, from `build/icon.c`; `platform_sdl.c` sets it |
 | `userdata.c` | The player's data folder (SDL's pref path or `--user-dir`): mounts what the game writes there (config `user_data`) and fills a new save directory from the game's |
-| `settings.c` | The runtime's own preferences, `settings.ini` in the player's data folder; the ReSettlered II page and the patches read and write them, from any thread |
+| `settings.c` | The runtime's own preferences, `settings.ini` in the player's data folder; the ReSettlered II pages, the launcher and the patches read and write them, from any thread |
+| `patchlist.h` | The patches a player can switch: key in `settings.ini`, group (comfort or game), parent, default, values, whether a phone offers it; shared by the game's Patches page and the launcher, header only so TinyCC needs no export |
 | `version.c` | Git revision, OS and CPU for the main menu line; the Makefile writes `build/version.h` |
 | `mod.c`, `mod.h` | Mod and patch interface |
 | `platform_sdl.c` | Window, presenting frames (pixel art or smooth scaling), fullscreen, screenshots, input capture, headless mode, input scripts |
@@ -299,7 +300,7 @@ The patches:
 | File | What |
 |---|---|
 | `menu.c`, `menu.h` | Owns the menu functions (page builder, events, texts, backgrounds) and lets the other files hook in, since a function can be replaced only once |
-| `options.c` | The ReSettlered II page, one page per category of settings, and the key overview |
+| `options.c` | The ReSettlered II pages: Patches (the list of `runtime/patchlist.h` with ticks, sub-patches and values), Einstellungen and the key overview |
 | `lang.h`, `lang.c`, `lang_en.c`, `lang_de.c` | The texts of the patches, one UTF-8 table per language, picked by the game's language word with English as the fallback; `menu_set_string` turns them into the fonts' code page 437 |
 | `name.c` | The ReSettlered II line on the main menu |
 | `resolution.c` | Modern sizes in the resolution menu |
@@ -312,7 +313,7 @@ The patches:
 | `cdfiles.c` | A picture of the game's own for the credits picture the German and English (UK) versions leave on the CD |
 | `maps.c` | The map chooser's "ReSettlered" section (the short name: its buttons are narrow), listing `maps/`, and "Siedler DS", listing the maps `--ds-maps` (`runtime/dsmaps.c`) put into the data folder |
 | `heap.c` | Large requests to the game's heap (a quarter megabyte and up) with their caller in the log at the debug level, for "HEAP: Out of memory" |
-| `discord.c` | What the Discord status says: main menu, or kind of game, map title and start time; switched on the ReSettlered II page |
+| `discord.c` | What the Discord status says: main menu, or kind of game, map title and start time; switched under ReSettlered II, Einstellungen |
 | `features.h` | What these files call in each other |
 
 ## Configuration (config/*.json)

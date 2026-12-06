@@ -15,11 +15,15 @@ const char *const launcher_de[T_COUNT] = {
     [T_WELCOME_COPY] = "Wählen Sie den Ordner, in dem Die Siedler II installiert ist "
         "(mit der S2.EXE darin). Die Spieldateien werden in den Datenordner von "
         "ReSettlered II kopiert, der Ordner wird danach nicht mehr gebraucht.",
-    [T_IMPROVEMENTS] = "ReSettlered-II-Verbesserungen einschalten",
-    [T_IMPROVEMENTS_HINT] = "Karte mit Tasten bewegen, mit der mittleren oder rechten "
-        "Maustaste ziehen, mit dem Mausrad zoomen, das Spiel in Discord anzeigen. Ohne "
-        "Haken startet das Spiel wie das Original, und Sie können jede Verbesserung "
-        "später im Spiel unter Optionen, ReSettlered II einschalten.",
+    [T_COMFORT_PATCHES] = "Komfort-Patches einschalten",
+    [T_COMFORT_HINT] = "Karte mit Tasten bewegen, mit der mittleren oder rechten "
+        "Maustaste greifen, mit dem Mausrad zoomen, Spieltempo bis 4x.",
+    [T_COMFORT_HINT_TOUCH] = "Karte mit dem Finger greifen, mit zwei Fingern zoomen, "
+        "Spieltempo bis 4x.",
+    [T_GAME_PATCHES] = "Spiel-Patches einschalten",
+    [T_GAME_HINT] = "Seefahrt im freien Spiel, mit Hafenplätzen für Karten, die keine "
+        "haben. Ohne Haken bleibt das Spiel wie das Original; jeden Patch können Sie "
+        "später unter Einstellungen, Patches einzeln schalten.",
     [T_CHOOSE_FOLDER] = "Spielordner wählen…",
     [T_COPY_TITLE] = "Die Spieldateien werden kopiert",
     [T_COPY_FROM] = "aus %s",
@@ -58,7 +62,7 @@ const char *const launcher_de[T_COUNT] = {
     [T_SET_SCALING] = "Skalierung: %s",
     [T_SET_MUSIC] = "Musik: %s",
     [T_SET_LANGUAGE] = "Sprache: Deutsch",
-    [T_SET_STYLE] = "Spielweise: %s",
+    [T_SET_PATCHES] = "Patches",
     [T_SET_LOG] = "Log: %s",
     [T_ON] = "an",
     [T_OFF] = "aus",
@@ -68,8 +72,25 @@ const char *const launcher_de[T_COUNT] = {
     [T_MUSIC_FM] = "FM",
     [T_MUSIC_GM] = "General MIDI",
     [T_MUSIC_DS] = "Siedler DS",
-    [T_STYLE_RS] = "ReSettlered II",
-    [T_STYLE_ORIGINAL] = "Original",
+    [T_PATCHES_TEXT] = "Was keinen Haken hat, bleibt wie im Original. Im Spiel finden "
+        "Sie dieselbe Liste unter Optionen, ReSettlered II.",
+    [T_GROUP_COMFORT] = "Komfort",
+    [T_GROUP_GAME] = "Spiel",
+    [T_P_CAMERA_KEYS] = "Karte mit Tasten bewegen",
+    [T_P_CAMERA_SPEED] = "Tempo der Tasten: %s",
+    [T_SLOW] = "langsam",
+    [T_NORMAL] = "normal",
+    [T_FAST] = "schnell",
+    [T_P_MIDDLE_DRAG] = "Mittlere Maustaste zieht Karte",
+    [T_P_DRAG_BOARD] = "Rechte Maustaste greift Karte",
+    [T_P_DRAG_BOARD_TOUCH] = "Finger greift Karte",
+    [T_P_WHEEL_ZOOM] = "Mausrad-Zoom",
+    [T_P_WHEEL_ZOOM_TOUCH] = "Zoom mit zwei Fingern",
+    [T_P_SPEED] = "Spieltempo bis 4x (V)",
+    [T_P_SPEED_TOUCH] = "Spieltempo bis 4x",
+    [T_P_SPEED_START] = "Tempo beim Start: %dx",
+    [T_P_SEAFARING] = "Seefahrt im freien Spiel",
+    [T_P_HARBOUR_SITES] = "Hafenplätze erzeugen",
     [T_LOG_NORMAL] = "normal",
     [T_LOG_DEBUG] = "ausführlich",
     [T_LOG_TRACE] = "alles",

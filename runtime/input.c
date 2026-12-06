@@ -9,6 +9,7 @@
 #include <SDL3/SDL_mutex.h>
 
 #include "module.h"
+#include "patchlist.h"
 #include "rt.h"
 
 #define QSIZE 256
@@ -97,7 +98,7 @@ int input_host_pointer(int *x, int *y)
 
 bool input_drag_board(void)
 {
-    return settings_get("drag_board", settings_get("playstyle", 1)) != 0;
+    return patch_get(P_DRAG_BOARD) != 0;
 }
 
 void input_push_mouse(int x, int y, int buttons)

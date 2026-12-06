@@ -12,41 +12,46 @@
 #define S2R_LANG_H
 
 typedef enum {
-    /* the ReSettlered II pages: the categories */
-    L_CAT_DISPLAY,
-    L_CAT_CONTROLS,
-    L_CAT_GAME,
-    L_CAT_SOUND,
-    L_CAT_DISCORD,
-    /* the settings */
+    /* the ReSettlered II pages */
+    L_PATCHES,
+    L_SETTINGS,
     L_KEYS,                 /* button and title of the key overview */
     L_ON,
     L_OFF,
-    L_SPEED,
-    L_SPEED_1,
-    L_SPEED_2,
-    L_SPEED_4,
+    /* the settings */
     L_FULLSCREEN,
     L_SCALING,
     L_SHARP,
     L_SMOOTH,
+    L_MUSIC,
+    L_MUSIC_AUTO,
+    L_MUSIC_FM,
+    L_MUSIC_GM,
+    L_MUSIC_DS,
+    L_DISCORD,
+    /* the patches (runtime/patchlist.h): the groups, then the patches and
+     * their values; _TOUCH is the name on a phone */
+    L_GROUP_COMFORT,
+    L_GROUP_GAME,
+    L_CHECKED,              /* in the box of a patch that is on */
     L_CAMERA_KEYS,
     L_CAMERA_SPEED,
     L_SLOW,
     L_NORMAL,
     L_FAST,
     L_MIDDLE_DRAG,
-    L_RIGHT_DRAG,
     L_DRAG_BOARD,
-    L_DRAG_ORIGINAL,
+    L_DRAG_BOARD_TOUCH,
     L_WHEEL_ZOOM,
-    L_MUSIC,
-    L_MUSIC_AUTO,
-    L_MUSIC_FM,
-    L_MUSIC_GM,
-    L_MUSIC_DS,
+    L_WHEEL_ZOOM_TOUCH,
+    L_SPEED,
+    L_SPEED_TOUCH,
+    L_SPEED_START,
+    L_SPEED_1,
+    L_SPEED_2,
+    L_SPEED_4,
     L_SEAFARING,
-    L_DISCORD,
+    L_HARBOUR_SITES,
     /* the key overview, one line each */
     L_KEY_SPEED,
     L_KEY_ARROWS,

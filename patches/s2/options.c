@@ -1,43 +1,65 @@
 /* The ReSettlered II pages of the options menu.
  *
  * A green "ReSettlered II" button on the game's options page opens a page of
- * our own (number PAGE_SETTINGS) in the same style, with one button per
- * category. Each category has a page with one button per setting whose
- * label shows the current value, and "Zurück", which leads back up one
- * level. Choosing a setting moves it to its next value, stores it in the
- * runtime's settings.ini and builds the page again so the label follows.
- * The controls page also leads to the key overview. The texts come from
- * lang.h and are set each time a page is built, since the game's language
- * is only final once its command line has been read. */
+ * our own (PAGE_HUB) in the same style: Patches, Einstellungen, the key
+ * overview and "Zurück".
+ *
+ * The Patches page lists what runtime/patchlist.h offers on this device,
+ * grouped under headings. A switch is a small box, marked when the patch
+ * is on, and its name; both are buttons with the same item. A sub-patch
+ * stands indented under its parent, and while the parent is off its
+ * buttons are grey and do nothing. A value (such as the camera's speed)
+ * is one indented button whose label shows it; choosing it steps on.
+ *
+ * Einstellungen holds what is no patch: fullscreen, scaling, music and the
+ * Discord status. Every choice is stored in the runtime's settings.ini at
+ * once and the page is built again so the labels follow. The texts come
+ * from lang.h and are set each time a page is built, since the game's
+ * language is only final once its command line has been read. */
 #include <stdio.h>
 
 #include "features.h"
 #include "lang.h"
 #include "menu.h"
+#include "patchlist.h"
 
-#define PAGE_SETTINGS  PAGE_FIRST_OURS
+#define PAGE_HUB       PAGE_FIRST_OURS
 #define PAGE_KEYS      (PAGE_FIRST_OURS + 1)
-#define PAGE_CATEGORY  (PAGE_FIRST_OURS + 2)   /* + category index */
+#define PAGE_PATCHES   (PAGE_FIRST_OURS + 2)
+#define PAGE_PREFS     (PAGE_FIRST_OURS + 3)
 
 /* Item and text IDs from 0x3b00, unused by the game */
 #define ITEM_OPEN      0x3b00
-#define ITEM_BACK      0x3b01
+#define ITEM_BACK      0x3b01   /* to the game's options */
 #define ITEM_KEYS      0x3b02
-#define ITEM_KEYS_BACK 0x3b03
-#define ITEM_CAT_BACK  0x3b04
-#define ITEM_ROW       0x3b10   /* + option index */
-#define ITEM_CAT       0x3b30   /* + category index */
+#define ITEM_UP        0x3b03   /* back to PAGE_HUB */
+#define ITEM_PATCHES   0x3b05
+#define ITEM_PREFS     0x3b06
+#define ITEM_PREF      0x3b10   /* + setting index */
+#define ITEM_PATCH     0x3b40   /* + PatchId */
 #define TEXT_OPEN      0x3b00
 #define TEXT_KEYS      0x3b02
-#define TEXT_ROW       0x3b10
-#define TEXT_CAT       0x3b30
+#define TEXT_PATCHES   0x3b05
+#define TEXT_PREFS     0x3b06
+#define TEXT_PREF      0x3b10
+#define TEXT_BOX       0x3b50   /* + PatchId */
+#define TEXT_PATCH     0x3b60   /* + PatchId */
 #define TEXT_BACK      0x189    /* the game's "Zurück" */
 
 #define LABEL_SIZE  64
-#define CAT_Y       100
-#define CAT_STEP    40
-#define ROW_Y       80
-#define ROW_STEP    28
+#define HUB_Y       120
+#define HUB_STEP    40
+#define PREF_Y      100
+#define PREF_STEP   34
+#define PATCH_Y     56
+#define PATCH_STEP  29
+#define PATCH_X     110
+#define PATCH_W     420
+#define BOX_W       24
+#define INDENT      30
+#define BACK_Y      440
+
+/* ---- Einstellungen ---- */
 
 typedef struct {
     LangText name;
@@ -46,8 +68,8 @@ typedef struct {
     int count;
     int values[5];
     LangText shown[5];
-    void (*apply)(int value);   /* NULL if the feature reads the setting */
-} Option;
+    void (*apply)(int value);   /* NULL if the runtime reads the setting */
+} Pref;
 
 static void apply_fullscreen(int on)
 {
@@ -59,49 +81,106 @@ static void apply_smooth(int on)
     platform_set_smooth(on);
 }
 
-enum { OPT_SPEED, OPT_FULLSCREEN, OPT_SCALING, OPT_CAMERA_KEYS, OPT_CAMERA_SPEED,
-       OPT_MIDDLE_DRAG, OPT_RIGHT_DRAG, OPT_WHEEL_ZOOM, OPT_MUSIC, OPT_SEAFARING, OPT_DISCORD, NOPTIONS };
+enum { PREF_FULLSCREEN, PREF_SCALING, PREF_MUSIC, PREF_DISCORD, NPREFS };
 
-/* a fallback that is the way of playing chosen in the launcher (1 with the
- * ReSettlered II improvements, 0 as the original) */
-#define FOLLOW_STYLE -1
-
-static Option options[NOPTIONS] = {
-    [OPT_SPEED] = {L_SPEED, "speed", 1, 3, {1, 2, 4}, {L_SPEED_1, L_SPEED_2, L_SPEED_4}, speed_apply},
-    [OPT_FULLSCREEN] = {L_FULLSCREEN, "fullscreen", 0, 2, {0, 1}, {L_OFF, L_ON}, apply_fullscreen},
-    [OPT_SCALING] = {L_SCALING, "smooth", 0, 2, {0, 1}, {L_SHARP, L_SMOOTH}, apply_smooth},
-    [OPT_CAMERA_KEYS] = {L_CAMERA_KEYS, "camera_keys", 1, 2, {1, 0}, {L_ON, L_OFF}, NULL},
-    [OPT_CAMERA_SPEED] = {L_CAMERA_SPEED, "camera_speed", 2, 3, {1, 2, 3},
-                          {L_SLOW, L_NORMAL, L_FAST}, NULL},
-    [OPT_MIDDLE_DRAG] = {L_MIDDLE_DRAG, "middle_drag", 1, 2, {1, 0}, {L_ON, L_OFF}, NULL},
-    [OPT_RIGHT_DRAG] = {L_RIGHT_DRAG, "drag_board", FOLLOW_STYLE, 2, {1, 0},
-                        {L_DRAG_BOARD, L_DRAG_ORIGINAL}, NULL},
-    [OPT_WHEEL_ZOOM] = {L_WHEEL_ZOOM, "wheel_zoom", 1, 2, {1, 0}, {L_ON, L_OFF}, NULL},
+static Pref prefs[NPREFS] = {
+    [PREF_FULLSCREEN] = {L_FULLSCREEN, "fullscreen", 0, 2, {0, 1}, {L_OFF, L_ON}, apply_fullscreen},
+    [PREF_SCALING] = {L_SCALING, "smooth", 0, 2, {0, 1}, {L_SHARP, L_SMOOTH}, apply_smooth},
     /* "Siedler DS" (MUSIC_DS) only once the pieces are imported, see init */
-    [OPT_MUSIC] = {L_MUSIC, "music", 0, 4, {0, 1, 2, 3, 4},
-                   {L_MUSIC_AUTO, L_MUSIC_FM, L_MUSIC_GM, L_OFF, L_MUSIC_DS}, NULL},
-    [OPT_SEAFARING] = {L_SEAFARING, "seafaring", 0, 2, {0, 1}, {L_OFF, L_ON}, NULL},
-    [OPT_DISCORD] = {L_DISCORD, "discord", 1, 2, {1, 0}, {L_ON, L_OFF}, discord_apply},
+    [PREF_MUSIC] = {L_MUSIC, "music", 0, 4, {0, 1, 2, 3, 4},
+                    {L_MUSIC_AUTO, L_MUSIC_FM, L_MUSIC_GM, L_OFF, L_MUSIC_DS}, NULL},
+    [PREF_DISCORD] = {L_DISCORD, "discord", 1, 2, {1, 0}, {L_ON, L_OFF}, discord_apply},
 };
 
-#define MAX_IN_CATEGORY 6
+/* A phone is always on the whole screen and has no Discord client */
+#ifdef __ANDROID__
+static const int shown_prefs[] = {PREF_SCALING, PREF_MUSIC};
+#else
+static const int shown_prefs[] = {PREF_FULLSCREEN, PREF_SCALING, PREF_MUSIC, PREF_DISCORD};
+#endif
+#define NSHOWN_PREFS (int)(sizeof shown_prefs / sizeof shown_prefs[0])
 
+static int pref_index(const Pref *p)
+{
+    int v = settings_get(p->key, p->fallback);
+    for (int i = 0; i < p->count; i++)
+        if (p->values[i] == v)
+            return i;
+    return 0;
+}
+
+/* ---- Patches ---- */
+
+static const struct {
+    LangText name, touch;       /* touch: the name on a phone, 0 for the same */
+    LangText shown[3];          /* for values */
+} patch_texts[P_COUNT] = {
+    [P_CAMERA_KEYS] = {L_CAMERA_KEYS, 0, {0}},
+    [P_CAMERA_SPEED] = {L_CAMERA_SPEED, 0, {L_SLOW, L_NORMAL, L_FAST}},
+    [P_MIDDLE_DRAG] = {L_MIDDLE_DRAG, 0, {0}},
+    [P_DRAG_BOARD] = {L_DRAG_BOARD, L_DRAG_BOARD_TOUCH, {0}},
+    [P_WHEEL_ZOOM] = {L_WHEEL_ZOOM, L_WHEEL_ZOOM_TOUCH, {0}},
+    [P_SPEED] = {L_SPEED, L_SPEED_TOUCH, {0}},
+    [P_SPEED_START] = {L_SPEED_START, 0, {L_SPEED_1, L_SPEED_2, L_SPEED_4}},
+    [P_SEAFARING] = {L_SEAFARING, 0, {0}},
+    [P_HARBOUR_SITES] = {L_HARBOUR_SITES, 0, {0}},
+};
+
+static const LangText group_names[] = {
+    [PATCH_COMFORT] = L_GROUP_COMFORT,
+    [PATCH_GAME] = L_GROUP_GAME,
+};
+#define NGROUPS (int)(sizeof group_names / sizeof group_names[0])
+
+/* What the Patches page shows, top to bottom: a heading (group >= 0) or a
+ * patch (id >= 0) */
 typedef struct {
-    LangText name;
-    int count;
-    int option[MAX_IN_CATEGORY];
-    bool keys;                  /* ends with the button for the key overview */
-} Category;
+    int group, id;
+} Row;
 
-static const Category categories[] = {
-    {L_CAT_DISPLAY, 2, {OPT_FULLSCREEN, OPT_SCALING}, false},
-    {L_CAT_CONTROLS, 5, {OPT_CAMERA_KEYS, OPT_CAMERA_SPEED, OPT_MIDDLE_DRAG, OPT_RIGHT_DRAG, OPT_WHEEL_ZOOM}, true},
-    {L_CAT_GAME, 2, {OPT_SPEED, OPT_SEAFARING}, false},
-    {L_CAT_SOUND, 1, {OPT_MUSIC}, false},
-    {L_CAT_DISCORD, 1, {OPT_DISCORD}, false},
-};
-#define NCATEGORIES (int)(sizeof categories / sizeof categories[0])
-#define CAT_CONTROLS 1
+static Row rows[NGROUPS + P_COUNT];
+static int nrows;
+
+static void layout_patches(void)
+{
+    nrows = 0;
+    for (int g = 0; g < NGROUPS; g++) {
+        bool any = false;
+        for (int id = 0; id < P_COUNT; id++)
+            any |= patch_defs[id].group == (PatchGroup)g && PATCH_ON_THIS_DEVICE(id);
+        if (!any)
+            continue;
+        rows[nrows++] = (Row){g, -1};
+        for (int id = 0; id < P_COUNT; id++)
+            if (patch_defs[id].group == (PatchGroup)g && PATCH_ON_THIS_DEVICE(id))
+                rows[nrows++] = (Row){-1, id};
+    }
+}
+
+static bool parent_on(int id)
+{
+    int parent = patch_defs[id].parent;
+    return parent == PATCH_NO_PARENT || patch_on((PatchId)parent);
+}
+
+static int patch_index(int id)
+{
+    const PatchDef *d = &patch_defs[id];
+    int v = patch_get((PatchId)id);
+    for (int i = 0; i < d->count; i++)
+        if (d->values[i] == v)
+            return i;
+    return 0;
+}
+
+/* Comfort patches act at once; the game patches are read when a game starts */
+static void patch_changed(int id)
+{
+    if (id == P_SPEED || id == P_SPEED_START)
+        speed_patch_changed();
+}
+
+/* ---- the widgets ---- */
 
 static const LangText key_lines[] = {
     L_KEY_SPEED, L_KEY_ARROWS, L_KEY_MIDDLE, L_KEY_RIGHT,
@@ -109,63 +188,113 @@ static const LangText key_lines[] = {
 };
 #define NKEYLINES (int)(sizeof key_lines / sizeof key_lines[0])
 
-static uint32_t title, page_title, open_label, keys_label;
-static uint32_t labels[NOPTIONS], cat_labels[NCATEGORIES], key_texts[NKEYLINES];
-static uint32_t open_desc, settings_descs, keys_back_desc, cat_descs[NCATEGORIES];
-static int cat_buttons[NCATEGORIES];
+#ifdef __ANDROID__
+#define HUB_KEYS 0              /* no keyboard, no mouse */
+#else
+#define HUB_KEYS 1
+#endif
+#define NHUB (2 + HUB_KEYS + 1)
 
-static int current(const Option *o)
-{
-    int fallback = o->fallback == FOLLOW_STYLE ? settings_get("playstyle", 1) : o->fallback;
-    int v = settings_get(o->key, fallback);
-    for (int i = 0; i < o->count; i++)
-        if (o->values[i] == v)
-            return i;
-    return 0;
-}
+static uint32_t title, page_title, open_label, keys_label, patches_label, prefs_label;
+static uint32_t pref_labels[NPREFS], box_labels[P_COUNT], patch_labels[P_COUNT];
+static uint32_t group_labels[NGROUPS], key_texts[NKEYLINES];
+static uint32_t open_desc, hub_descs, up_desc, prefs_descs, patch_descs;
 
-static void update_label(int k)
+static void set_pref_label(int k)
 {
     char s[LABEL_SIZE];
-    snprintf(s, sizeof s, "%s: %s", lang(options[k].name), lang(options[k].shown[current(&options[k])]));
-    menu_set_string(labels[k], LABEL_SIZE, s);
+    snprintf(s, sizeof s, "%s: %s", lang(prefs[k].name), lang(prefs[k].shown[pref_index(&prefs[k])]));
+    menu_set_string(pref_labels[k], LABEL_SIZE, s);
 }
 
-/* The category whose page shows option k */
-static int category_of(int k)
+static void set_patch_labels(int id)
 {
-    for (int c = 0; c < NCATEGORIES; c++)
-        for (int i = 0; i < categories[c].count; i++)
-            if (categories[c].option[i] == k)
-                return c;
-    return 0;
+    const PatchDef *d = &patch_defs[id];
+    char s[LABEL_SIZE];
+    LangText name = patch_texts[id].name;
+#ifdef __ANDROID__
+    if (patch_texts[id].touch)
+        name = patch_texts[id].touch;
+#endif
+    if (d->count)
+        snprintf(s, sizeof s, "%s: %s", lang(name), lang(patch_texts[id].shown[patch_index(id)]));
+    else
+        snprintf(s, sizeof s, "%s", lang(name));
+    menu_set_string(patch_labels[id], LABEL_SIZE, s);
+    menu_set_string(box_labels[id], 4, !d->count && patch_get((PatchId)id) ? lang(L_CHECKED) : "");
+}
+
+/* The Patches page's buttons, made anew each time since a parent's switch
+ * turns its sub-patches grey; returns how many */
+static int patch_buttons(void)
+{
+    int n = 0;
+    for (int r = 0; r < nrows; r++) {
+        int id = rows[r].id;
+        if (id < 0)
+            continue;
+        const PatchDef *d = &patch_defs[id];
+        int y = PATCH_Y + PATCH_STEP * r;
+        int x = PATCH_X + (d->parent == PATCH_NO_PARENT ? 0 : INDENT);
+        int style = parent_on(id) ? STYLE_GREEN : STYLE_GREY;
+        /* a value lines up with the names of the sub-patches */
+        if (d->count)
+            x = PATCH_X + INDENT + BOX_W + 6;
+        set_patch_labels(id);
+        if (!d->count) {
+            menu_button_desc(patch_descs + BUTTON_DESC_SIZE * n++, x, y, BOX_W, 20,
+                             TEXT_BOX + id, style, ITEM_PATCH + id);
+            x += BOX_W + 6;
+        }
+        menu_button_desc(patch_descs + BUTTON_DESC_SIZE * n++, x, y, PATCH_X + PATCH_W - x, 20,
+                         TEXT_PATCH + id, style, ITEM_PATCH + id);
+    }
+    menu_button_desc(patch_descs + BUTTON_DESC_SIZE * n++, 220, BACK_Y, 200, 20,
+                     TEXT_BACK, STYLE_RED, ITEM_UP);
+    return n;
 }
 
 static void built(uint32_t page, int number)
 {
-    int c = number - PAGE_CATEGORY;
-    if (number == PAGE_OPTIONS) {
+    switch (number) {
+    case PAGE_OPTIONS:
         menu_add_buttons(page, open_desc, 1);
-    } else if (number == PAGE_SETTINGS) {
+        break;
+    case PAGE_HUB:
         menu_add_text(page, 70, 20, 500, 20, STYLE_TITLE, title);
-        for (int i = 0; i < NCATEGORIES; i++)
-            menu_set_string(cat_labels[i], LABEL_SIZE, lang(categories[i].name));
-        menu_add_buttons(page, settings_descs, NCATEGORIES + 1);
-    } else if (c >= 0 && c < NCATEGORIES) {
-        menu_set_string(page_title, LABEL_SIZE, lang(categories[c].name));
-        menu_add_text(page, 70, 20, 500, 20, STYLE_TITLE, page_title);
-        for (int i = 0; i < categories[c].count; i++)
-            update_label(categories[c].option[i]);
+        menu_set_string(patches_label, LABEL_SIZE, lang(L_PATCHES));
+        menu_set_string(prefs_label, LABEL_SIZE, lang(L_SETTINGS));
         menu_set_string(keys_label, LABEL_SIZE, lang(L_KEYS));
-        menu_add_buttons(page, cat_descs[c], cat_buttons[c]);
-    } else if (number == PAGE_KEYS) {
+        menu_add_buttons(page, hub_descs, NHUB);
+        break;
+    case PAGE_PATCHES:
+        menu_set_string(page_title, LABEL_SIZE, lang(L_PATCHES));
+        menu_add_text(page, 70, 20, 500, 20, STYLE_TITLE, page_title);
+        for (int r = 0; r < nrows; r++) {
+            int g = rows[r].group;
+            if (g < 0)
+                continue;
+            menu_set_string(group_labels[g], LABEL_SIZE, lang(group_names[g]));
+            menu_add_text(page, PATCH_X, PATCH_Y + PATCH_STEP * r, PATCH_W, 20, STYLE_TEXT, group_labels[g]);
+        }
+        menu_add_buttons(page, patch_descs, patch_buttons());
+        break;
+    case PAGE_PREFS:
+        menu_set_string(page_title, LABEL_SIZE, lang(L_SETTINGS));
+        menu_add_text(page, 70, 20, 500, 20, STYLE_TITLE, page_title);
+        for (int i = 0; i < NSHOWN_PREFS; i++)
+            set_pref_label(shown_prefs[i]);
+        menu_add_buttons(page, prefs_descs, NSHOWN_PREFS + 1);
+        break;
+    case PAGE_KEYS:
         menu_set_string(page_title, LABEL_SIZE, lang(L_KEYS));
         menu_add_text(page, 70, 20, 500, 20, STYLE_TITLE, page_title);
         for (int i = 0; i < NKEYLINES; i++) {
             menu_set_string(key_texts[i], LABEL_SIZE, lang(key_lines[i]));
             menu_add_text(page, 20, 90 + 30 * i, 600, 20, STYLE_TEXT, key_texts[i]);
         }
-        menu_add_buttons(page, keys_back_desc, 1);
+        menu_add_buttons(page, up_desc, 1);
+        break;
     }
 }
 
@@ -173,8 +302,8 @@ static bool event(uint32_t page, uint16_t *item)
 {
     switch (*item) {
     case ITEM_OPEN:
-    case ITEM_CAT_BACK:
-        menu_show(page, PAGE_SETTINGS);
+    case ITEM_UP:
+        menu_show(page, PAGE_HUB);
         return true;
     case ITEM_BACK:
         menu_show(page, PAGE_OPTIONS);
@@ -182,37 +311,53 @@ static bool event(uint32_t page, uint16_t *item)
     case ITEM_KEYS:
         menu_show(page, PAGE_KEYS);
         return true;
-    case ITEM_KEYS_BACK:
-        menu_show(page, PAGE_CATEGORY + CAT_CONTROLS);
+    case ITEM_PATCHES:
+        menu_show(page, PAGE_PATCHES);
+        return true;
+    case ITEM_PREFS:
+        menu_show(page, PAGE_PREFS);
         return true;
     }
-    int c = *item - ITEM_CAT;
-    if (c >= 0 && c < NCATEGORIES) {
-        menu_show(page, PAGE_CATEGORY + c);
+    int id = *item - ITEM_PATCH;
+    if (id >= 0 && id < P_COUNT) {
+        const PatchDef *d = &patch_defs[id];
+        if (parent_on(id)) {
+            int v = d->count ? d->values[(patch_index(id) + 1) % d->count] : !patch_get((PatchId)id);
+            settings_set(d->key, v);
+            patch_changed(id);
+        }
+        menu_show(page, PAGE_PATCHES);
         return true;
     }
-    int k = *item - ITEM_ROW;
-    if (k < 0 || k >= NOPTIONS)
+    int k = *item - ITEM_PREF;
+    if (k < 0 || k >= NPREFS)
         return false;
-    const Option *o = &options[k];
-    int v = o->values[(current(o) + 1) % o->count];
-    settings_set(o->key, v);
-    if (o->apply)
-        o->apply(v);
-    menu_show(page, PAGE_CATEGORY + category_of(k));
+    const Pref *p = &prefs[k];
+    int v = p->values[(pref_index(p) + 1) % p->count];
+    settings_set(p->key, v);
+    if (p->apply)
+        p->apply(v);
+    menu_show(page, PAGE_PREFS);
     return true;
 }
 
 static uint32_t text(uint32_t id, uint32_t ret)
 {
+    (void)ret;
     if (id == TEXT_OPEN)
         return open_label;
     if (id == TEXT_KEYS)
         return keys_label;
-    if (id >= TEXT_ROW && id < TEXT_ROW + NOPTIONS)
-        return labels[id - TEXT_ROW];
-    if (id >= TEXT_CAT && id < TEXT_CAT + NCATEGORIES)
-        return cat_labels[id - TEXT_CAT];
+    if (id == TEXT_PATCHES)
+        return patches_label;
+    if (id == TEXT_PREFS)
+        return prefs_label;
+    if (id >= TEXT_PREF && id < TEXT_PREF + NPREFS)
+        return pref_labels[id - TEXT_PREF];
+    if (id >= TEXT_BOX && id < TEXT_BOX + P_COUNT)
+        return box_labels[id - TEXT_BOX];
+    if (id >= TEXT_PATCH && id < TEXT_PATCH + P_COUNT)
+        return patch_labels[id - TEXT_PATCH];
     return 0;
 }
 
@@ -221,21 +366,28 @@ static MenuHook hook = {.built = built, .event = event, .text = text};
 static void init(void)
 {
     if (dsmusic_imported()) {
-        Option *m = &options[OPT_MUSIC];
+        Pref *m = &prefs[PREF_MUSIC];
         m->values[3] = MUSIC_DS;
         m->shown[3] = L_MUSIC_DS;
         m->values[4] = MUSIC_OFF;
         m->shown[4] = L_OFF;
         m->count = 5;
     }
+    layout_patches();
     title = menu_string("ReSettlered II", 16);
     open_label = menu_string("ReSettlered II", 16);
     page_title = menu_string("", LABEL_SIZE);
     keys_label = menu_string("", LABEL_SIZE);
-    for (int k = 0; k < NOPTIONS; k++)
-        labels[k] = menu_string("", LABEL_SIZE);
-    for (int c = 0; c < NCATEGORIES; c++)
-        cat_labels[c] = menu_string("", LABEL_SIZE);
+    patches_label = menu_string("", LABEL_SIZE);
+    prefs_label = menu_string("", LABEL_SIZE);
+    for (int k = 0; k < NPREFS; k++)
+        pref_labels[k] = menu_string("", LABEL_SIZE);
+    for (int id = 0; id < P_COUNT; id++) {
+        box_labels[id] = menu_string("", 4);
+        patch_labels[id] = menu_string("", LABEL_SIZE);
+    }
+    for (int g = 0; g < NGROUPS; g++)
+        group_labels[g] = menu_string("", LABEL_SIZE);
     for (int i = 0; i < NKEYLINES; i++)
         key_texts[i] = menu_string("", LABEL_SIZE);
 
@@ -243,35 +395,28 @@ static void init(void)
     open_desc = mod_alloc(BUTTON_DESC_SIZE);
     menu_button_desc(open_desc, 170, 370, 300, 20, TEXT_OPEN, STYLE_GREEN, ITEM_OPEN);
 
-    /* the categories, then "Zurück" to the game's options */
-    settings_descs = mod_alloc(BUTTON_DESC_SIZE * (NCATEGORIES + 1));
-    for (int c = 0; c < NCATEGORIES; c++)
-        menu_button_desc(settings_descs + BUTTON_DESC_SIZE * c, 170, CAT_Y + CAT_STEP * c, 300, 20,
-                         TEXT_CAT + c, STYLE_GREEN, ITEM_CAT + c);
-    menu_button_desc(settings_descs + BUTTON_DESC_SIZE * NCATEGORIES, 220, 440, 200, 20,
+    hub_descs = mod_alloc(BUTTON_DESC_SIZE * NHUB);
+    menu_button_desc(hub_descs, 170, HUB_Y, 300, 20, TEXT_PATCHES, STYLE_GREEN, ITEM_PATCHES);
+    menu_button_desc(hub_descs + BUTTON_DESC_SIZE, 170, HUB_Y + HUB_STEP, 300, 20,
+                     TEXT_PREFS, STYLE_GREEN, ITEM_PREFS);
+    if (HUB_KEYS)
+        menu_button_desc(hub_descs + BUTTON_DESC_SIZE * 2, 170, HUB_Y + 2 * HUB_STEP, 300, 20,
+                         TEXT_KEYS, STYLE_GREEN, ITEM_KEYS);
+    menu_button_desc(hub_descs + BUTTON_DESC_SIZE * (NHUB - 1), 220, BACK_Y, 200, 20,
                      TEXT_BACK, STYLE_RED, ITEM_BACK);
 
-    /* each category: its settings, the key overview on the controls
-     * page, then "Zurück" to the categories */
-    for (int c = 0; c < NCATEGORIES; c++) {
-        const Category *cat = &categories[c];
-        int n = 0;
-        cat_buttons[c] = cat->count + cat->keys + 1;
-        cat_descs[c] = mod_alloc(BUTTON_DESC_SIZE * cat_buttons[c]);
-        for (; n < cat->count; n++)
-            menu_button_desc(cat_descs[c] + BUTTON_DESC_SIZE * n, 120, ROW_Y + ROW_STEP * n, 400, 20,
-                             TEXT_ROW + cat->option[n], STYLE_GREEN, ITEM_ROW + cat->option[n]);
-        if (cat->keys) {
-            menu_button_desc(cat_descs[c] + BUTTON_DESC_SIZE * n, 170, ROW_Y + ROW_STEP * n + 12,
-                             300, 20, TEXT_KEYS, STYLE_GREEN, ITEM_KEYS);
-            n++;
-        }
-        menu_button_desc(cat_descs[c] + BUTTON_DESC_SIZE * n, 220, 440, 200, 20,
-                         TEXT_BACK, STYLE_RED, ITEM_CAT_BACK);
-    }
+    up_desc = mod_alloc(BUTTON_DESC_SIZE);
+    menu_button_desc(up_desc, 220, BACK_Y, 200, 20, TEXT_BACK, STYLE_RED, ITEM_UP);
 
-    keys_back_desc = mod_alloc(BUTTON_DESC_SIZE);
-    menu_button_desc(keys_back_desc, 220, 440, 200, 20, TEXT_BACK, STYLE_RED, ITEM_KEYS_BACK);
+    prefs_descs = mod_alloc(BUTTON_DESC_SIZE * (NSHOWN_PREFS + 1));
+    for (int i = 0; i < NSHOWN_PREFS; i++)
+        menu_button_desc(prefs_descs + BUTTON_DESC_SIZE * i, 120, PREF_Y + PREF_STEP * i, 400, 20,
+                         TEXT_PREF + shown_prefs[i], STYLE_GREEN, ITEM_PREF + shown_prefs[i]);
+    menu_button_desc(prefs_descs + BUTTON_DESC_SIZE * NSHOWN_PREFS, 220, BACK_Y, 200, 20,
+                     TEXT_BACK, STYLE_RED, ITEM_UP);
+
+    /* two buttons per switch, one per value, and "Zurück" */
+    patch_descs = mod_alloc(BUTTON_DESC_SIZE * (2 * P_COUNT + 1));
     menu_hook(&hook);
 }
 

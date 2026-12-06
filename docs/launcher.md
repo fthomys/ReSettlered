@@ -163,13 +163,13 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      main menu picture, the pages below have two columns and Back in the
      top left corner, and the buttons that do nothing there (fullscreen,
      updates, opening folders and the log) are left out. The first start, in a framed window on a dark stone
-     backdrop, asks for the game folder, has the tick "ReSettlered-II-
-     Verbesserungen einschalten" (on by default; off, the game starts as
-     the original: keyboard camera, grabbing the map with the middle and
-     the right button (`drag_board`; off, right-drag moves the camera as
-     in 1996), wheel zoom and the
-     Discord status off, speed 1x, seafaring off, each one switchable on
-     the game's ReSettlered II page), copies the game with a progress bar,
+     backdrop, asks for the game folder, has two ticks: "Komfort-Patches
+     einschalten" (on by default: keyboard camera, grabbing the map with
+     the middle and the right button, wheel zoom, speed up to 4x) and
+     "Spiel-Patches einschalten" (off by default: seafaring). Each switches
+     every patch of its group in `runtime/patchlist.h`; off, that part
+     plays as the original. Every patch can be switched later on the
+     game's Patches page or the launcher's. Then it copies the game with a progress bar,
      offers the Die Siedler DS image and translates `S2.EXE`.
      Afterwards the window is built like the game's menus. The main page
      is the game's main menu picture (`GFX/PICS/SETUP010.LBM` of the copy,
@@ -181,7 +181,8 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      copy's `WORLDS`, which the map chooser lists under "Eigene", checked
      and given a DOS name like the DS maps, `map_import` in `dsmaps.c`;
      opening that folder), Einstellungen (fullscreen, scaling, music,
-     language, the way to play ReSettlered II or original, the log: normal,
+     language, Patches (the same list as the game's, sub-patches grey while
+     their parent is off), the log: normal,
      detailed or everything, which the window hands to the game as
      `-v`), Werkzeuge (another game folder, translating again, checking
      the copy, opening the saved games, the data folder and the log).

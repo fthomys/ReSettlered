@@ -8,8 +8,9 @@
 #include "mod.h"
 
 /* speed.c */
-void speed_apply(int factor);
 int speed_get(void);
+/* The speed patch or its starting speed changed on the Patches page */
+void speed_patch_changed(void);
 /* After the game handled key `key` with the speed at `before` */
 void speed_after_key(int key, int before);
 

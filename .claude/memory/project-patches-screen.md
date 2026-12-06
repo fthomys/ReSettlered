@@ -1,0 +1,36 @@
+---
+name: project-patches-screen
+description: Owner's decisions (2026-12-06) for turning the ReSettlered II settings page into a Patches page with checkboxes and sub-patches
+metadata:
+  type: project
+---
+
+Owner decided on 2026-12-06: the game's ReSettlered II page becomes a
+Patches page. Unchecked means unpatched (the game as in 1996).
+
+- Only patches that change the game are on it (keyboard camera, middle
+  drag, grabbing the map, wheel zoom, speed, seafaring, later bug fixes).
+  Fullscreen, scaling, music and Discord stay settings on a page of their
+  own.
+- Base patches the game needs or that are the project's frame (map frame
+  for any resolution, big resolutions, name in the main menu, the map
+  buttons ReSettlered II and Siedler DS) are always on and not listed.
+- Sub-patches stand indented under their patch and are grey while it is
+  off. Patches with a value (camera speed, starting speed) get a
+  sub-entry that steps through the values.
+- One page with group headings (Komfort, Spiel, later Fehlerbehebungen).
+- Defaults: comfort patches on, game-changing ones (seafaring, fixes) off.
+- Game-changing patches take effect from the next game; comfort ones at
+  once.
+- First start of the launcher: two ticks, "Komfort-Patches" (on) and
+  "Spiel-Patches" (off); the launcher's settings page gets the same
+  patch list as the game.
+- Android: everything that makes no sense on a phone is left out
+  (Discord, keyboard camera, middle mouse button).
+
+**Why:** the owner wants players to see exactly what differs from the
+original and switch each piece.
+
+**How to apply:** new gameplay changes (like the seafaring fixes the owner
+asked for after a Reddit thread) are added as patches in this list, off by
+default. See [[ts2ge-architecture]].

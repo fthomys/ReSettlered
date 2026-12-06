@@ -51,10 +51,10 @@ builds instead, or not look at all.
 | Music, General MIDI | works with a SoundFont (`make soundfont`) |
 | Music, FM synthesis (AdLib/Sound Blaster sound) | works; the drivers are recompiled from the game's `DRIVERS/` |
 | Map zoom with the mouse wheel (100% to 600%) | works |
-| ReSettlered II page: game speed, smooth camera, display and music settings | works |
+| ReSettlered II pages: patches to switch (game speed, smooth camera, seafaring, ...), display and music settings | works |
 | Harbours and ships in free games | can be switched on; the harbour is offered, ships and expeditions are not tested in play yet |
 | ReSettlered II maps in the map chooser | works; `maps/` holds them, the chooser lists them under "ReSettlered" |
-| Discord status ("Rich Presence"): menu or game, kind of game, map, time | works; on by default, can be switched off on the ReSettlered II page |
+| Discord status ("Rich Presence"): menu or game, kind of game, map, time | works; on by default, can be switched off under ReSettlered II, Settings |
 | Window and task bar icon | works; the R of the ReSettlered II logo |
 | Maps from Die Siedler DS | works; `--ds-maps` takes them from your own cartridge image, the chooser lists them under "Siedler DS" |
 | Music from Die Siedler DS | works; `--ds-maps` takes it along, the music setting "Siedler DS" plays it with the game's music switch and volume |
@@ -169,7 +169,7 @@ build/resettlered -g /path/to/settlers2
 | `--res WxH` | start in this resolution, e.g. `1920x1080`; the in-game menu offers modern sizes too |
 | `--scroll-speed P` | right-drag map scrolling in percent; 100 is the original, 33 moves the map with the mouse |
 | `--fullscreen`, `--window` | start in borderless fullscreen or in a window; Alt+Enter switches and the choice is remembered |
-| `--music M` | `auto` (default), `fm`, `gm`, `ds` or `off`, see below; without it the choice on the ReSettlered II page counts |
+| `--music M` | `auto` (default), `fm`, `gm`, `ds` or `off`, see below; without it the choice under ReSettlered II, Settings counts |
 | `--soundfont FILE` | General MIDI SoundFont (.sf2) for the music |
 | `--nosound` | no sound effects and no music |
 | `--wav FILE` | record sound effects to FILE and music to FILE.music.wav |
@@ -199,13 +199,13 @@ build/resettlered-tcc
 Started without `-g`, it opens the launcher window, in German or English
 (the language button at the top lists both).
 The first start asks for the folder Die Siedler II is installed in, offers
-to start with the original game's behaviour instead of ReSettlered II's
-improvements, copies the game into the data folder, takes the maps of a
-Die Siedler DS cartridge image if you have one and translates `S2.EXE`.
+two ticks, the comfort patches (on) and the game patches (off), copies
+the game into the data folder, takes the maps of a Die Siedler DS
+cartridge image if you have one and translates `S2.EXE`.
 Afterwards the window looks like the game's main menu, on its own
 picture: Play, Maps (DS maps, importing maps into the game's "Eigene"
 list, opening that folder), Settings (fullscreen, scaling, music,
-language, the way to play, how much the log records, the update channel)
+language, the patches, how much the log records, the update channel)
 and Tools (another game folder, translating again, checking the copy,
 opening the saved games, the data folder and the log, looking for
 updates). It hides while the game runs and
@@ -223,7 +223,7 @@ first start, while the new one is still empty (`runtime/userdata.c`):
 
 | Path | What |
 |---|---|
-| `settings.ini` | the choices of the ReSettlered II page, fullscreen, zoom level |
+| `settings.ini` | the patches and settings of the ReSettlered II pages, fullscreen, zoom level |
 | `s2_v151/SAVE/` | the German game's saved games, campaign progress and resolution |
 | `s2_v151_en/`, `s2_v151_gog/` | the same for the English and GOG builds |
 | `s2_v151/REMAP.DAT`, `HEAP.LOG`, `SYSTEM.LOG` | a colour table the game rebuilds at every start, and its error logs |
@@ -318,37 +318,51 @@ part is cut from that, so 100% is the farthest out
 Observation windows keep the game's own scale and magnifier; over them the
 wheel and the middle button leave the map alone.
 
-### The ReSettlered II page
+### The ReSettlered II pages
 
 The options menu has a green "ReSettlered II" button that opens a page in the
-game's own style (`patches/s2/options.c`), in the game's language. It has
-one button per category; each opens a page with that category's settings,
-and "Zurück" goes back up one level:
+game's own style (`patches/s2/options.c`), in the game's language, with
+three buttons: Patches, Settings ("Einstellungen") and "Keys and mouse"
+("Tastenbelegung", which lists the keys). "Zurück" goes back up one level.
 
-| Category | Setting (English / German) | Values |
-|---|---|---|
-| Display / Bild | Fullscreen / Vollbild | on, off (same as Alt+Enter) |
-| | Scaling / Skalierung | sharp pixels or smooth scaling |
-| Controls / Steuerung | Move the map with keys / Karte mit Tasten bewegen | arrow keys and W, A, S, D scroll smoothly while held |
-| | Key scrolling speed / Tempo der Tasten | slow, normal, fast |
-| | Middle button drags the map / Mittlere Maustaste zieht Karte | drag the map with the middle button |
-| | Right-drag / Rechts ziehen | grabs the map (it follows the pointer, as in today's games; the default with the ReSettlered II improvements) or as in the original (the camera moves the way the pointer goes) |
-| | Wheel zoom / Mausrad-Zoom | on, off |
-| Game / Spiel | Game speed / Spieltempo | 1x, 2x, 4x |
-| | Seafaring in free games / Seefahrt im freien Spiel | off (default), on; see below |
-| Sound / Ton | Music (after a restart) / Musik (ab Neustart) | automatic, FM, General MIDI, off |
-| Discord | Discord status / Discord-Status | on (default), off; see below |
+**Patches** lists every change to the game that can be switched. What is
+not ticked plays as in the original. A sub-patch stands indented under its
+patch and is grey while that one is off; a value (the speed of the
+keyboard camera, the speed at start) is a button that steps through its
+values. Comfort patches act at once, game patches from the next game
+(new or loaded) on. The list is in `runtime/patchlist.h`, which the
+launcher shows too.
 
-On the controls page, "Keys and mouse" ("Tastenbelegung") lists the keys. The texts are in one file
+| Group | Patch (English / German) | Default | What it does |
+|---|---|---|---|
+| Comfort / Komfort | Move the map with keys / Karte mit Tasten bewegen | on | arrow keys and W, A, S, D scroll smoothly while held |
+| | Key scrolling speed / Tempo der Tasten | normal | slow, normal, fast |
+| | Middle button drags the map / Mittlere Maustaste zieht Karte | on | drag the map with the middle button |
+| | Right button grabs the map / Rechte Maustaste greift Karte | on | the map follows the pointer, as in today's games; off, right-drag moves the camera the way the pointer goes, as in 1996 |
+| | Wheel zoom / Mausrad-Zoom | on | zoom 100% to 600% with the wheel |
+| | Game speed up to 4x (V) / Spieltempo bis 4x (V) | on | V steps through 1x, 2x and 4x, and the speed is kept for the next start; off, V switches between 1x and 2x as in the original |
+| | Speed at start / Tempo beim Start | 1x | 1x, 2x, 4x |
+| Game / Spiel | Seafaring in free games / Seefahrt im freien Spiel | off | the shipyard builds ships on maps with harbour sites; see below |
+| | Generate harbour sites / Hafenplätze erzeugen | on | a new free game on a map without harbour sites gets them |
+
+On a phone the page leaves out what needs a keyboard or a mouse, and
+calls the rest by its touch name ("Finger grabs the map", "Zoom with two
+fingers").
+
+**Settings** holds what changes no game: fullscreen (same as Alt+Enter),
+scaling (sharp pixels or smooth), music (after a restart: automatic, FM,
+General MIDI, off) and the Discord status (on by default; see below). A
+phone shows only scaling and music.
+
+The texts are in one file
 per language, `patches/s2/lang_en.c` and `lang_de.c`; a text a language
 lacks shows in English. The game's language comes from the build (the
 German one starts in German) or from its command line, `-- DT` or
 `-- ENG` after the other options. That works only with the game's texts
 for that language in `DATA/TXT/` (`*.GER`, `*.ENG`): the English (UK)
 installation has both, the German and the GOG ones only their own. Game speed uses the factor the game
-already has: V switched between normal and double speed in the original,
-here it steps through 1x, 2x and 4x, and the map shows the game's own marker
-while it is above 1x (`patches/s2/speed.c`). The original scrolls 96
+already has (`patches/s2/speed.c`), and the map shows the game's own marker
+while it is above 1x. The original scrolls 96
 pixels per arrow key press; with "Move the map with keys" on, the arrows
 and W, A, S, D scroll smoothly instead and S no longer reaches the game
 (`patches/s2/camera.c`).
@@ -362,8 +376,8 @@ started or was loaded, in the game's language. ReSettlered II talks to the
 Discord client over its local socket, on Windows its named pipe
 (`runtime/discord.c`), without Discord's SDK; the Flatpak and Snap
 versions of Discord work too. Without
-Discord nothing happens, and switching "Discord status" off on the
-ReSettlered II page takes ReSettlered II out of Discord at once. The picture next
+Discord nothing happens, and switching "Discord status" off under
+ReSettlered II, Settings takes ReSettlered II out of Discord at once. The picture next
 to it is the ReSettlered II logo, `assets/logo.png`, uploaded as the art asset
 "logo" of the ReSettlered II application in Discord's developer portal;
 resting the pointer on it shows "Static recompilation of The Settlers II"
@@ -376,12 +390,13 @@ The game has harbours, ships and expeditions, but only in a few chapters
 of the Roman campaign: only those maps mark harbour sites, the ship
 pictures are loaded only there, and only there does the shipyard have its
 button to switch from boats to ships. `patches/s2/seafaring.c` always
-loads the ship pictures and gives the shipyard its button on any map with
-harbour sites, so maps that bring their own sites work in free games.
-With "Seafaring in free games" on, a new free game on a map without sites
-gets them where the campaign maps have theirs: castle sites whose
-neighbours are land, with open sea two steps away, at least 10 nodes
-apart and at most 32. Maps without such coast (Afrika, Grönland, several
+loads the ship pictures, since a saved game may hold ships. The patch
+"Seafaring in free games" (off by default, read when a game starts) gives
+the shipyard that button on any map with harbour sites, so maps that bring
+their own sites work in free games. Its sub-patch "Generate harbour sites"
+gives a new free game on a map without sites some, where the campaign
+maps have theirs: castle sites whose neighbours are land, with open sea
+two steps away, at least 10 nodes apart and at most 32. Maps without such coast (Afrika, Grönland, several
 of the Mission CD maps) get none.
 
 ### ReSettlered II maps
