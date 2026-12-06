@@ -176,6 +176,15 @@ The language is the word at 0x5f7924: 1 for German (`.GER` text files,
 
 In the original, V toggles the speed factor between 1 and 2; with the
 cheat on, Alt+1 to Alt+6 set 1, 2, 5, 10, 25 and 100.
+
+The game draws as often as it is let. Measured on 2026-12-06 with the
+frame cap of `video.c` at 60 and at 240: it made 60 and 239 frames a
+second, and the game time went on at 7.5 a second both times, so more
+frames do not speed the game up. Without scrolling, only 15 of 120 frames
+(60 cap) and 15 of 480 (240 cap) differed from the one before: the map
+changes 7.5 times a second, once per simulation step, so figures move in
+steps of a whole step, whatever the frame rate. Frames above 60 only make
+the pointer and scrolling smoother.
 `patches/s2/speed.c` makes V step through 1, 2 and 4.
 
 ## The frame around the map
