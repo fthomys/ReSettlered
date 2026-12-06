@@ -72,6 +72,8 @@ bool ui_key(SDL_Keycode k);
  * screenshot of the next frame as a PNG file */
 void ui_click(float x, float y);
 void ui_press(SDL_Keycode k);
+/* the mouse wheel turned by steps (away from the player > 0) at x, y */
+void ui_wheel(float x, float y, float steps);
 void ui_shot(const char *path);
 
 /* The picture behind the page: a picture of the game (w x h ARGB, copied),
@@ -110,6 +112,17 @@ float ui_frame(float x, float y, float w, float h, const char *title);
 bool ui_button(float x, float y, float w, float h, const char *label, UiButtonStyle style);
 /* a box with a label beside it; flips *on when clicked */
 bool ui_checkbox(float x, float y, float w, const char *label, bool *on);
+/* A list taller than its room: the mouse wheel, a scroll bar at the right
+ * and, on a phone, dragging the list move it. Between ui_scroll_begin and
+ * ui_scroll_end everything is cut to the room and takes clicks only
+ * there; draw the list at y - s->offset. */
+typedef struct {
+    float offset;               /* design pixels scrolled down */
+    float start;                /* offset when the press began */
+    bool held, thumb, list;
+} UiScroll;
+void ui_scroll_begin(UiScroll *s, float x, float y, float w, float h, float content_h);
+void ui_scroll_end(void);
 /* fraction from 0 to 1, or below 0 for a task of unknown length */
 void ui_progress(float x, float y, float w, float h, float fraction);
 

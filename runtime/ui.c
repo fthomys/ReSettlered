@@ -65,6 +65,12 @@ static float mouse_x = -1, mouse_y = -1;
 static bool held;                 /* left button down */
 static float down_x, down_y;      /* where it went down */
 static bool released;
+static float wheel_steps;         /* mouse wheel since the last frame, away from the player > 0 */
+static bool drag_claimed;         /* a drag scrolled a list: its release clicks nothing */
+/* ui_scroll_begin's area in design pixels: widgets outside take no clicks */
+static bool clip_on;
+static float clip_x0, clip_y0, clip_x1, clip_y1;
+#define IN_CLIP(px, py) (!clip_on || ((px) >= clip_x0 && (px) < clip_x1 && (py) >= clip_y0 && (py) < clip_y1))
 static float up_x, up_y;
 static SDL_Keycode keys[16];
 static int nkeys;
@@ -481,6 +487,9 @@ void ui_event(const SDL_Event *e)
             released = true;
         }
         break;
+    case SDL_EVENT_MOUSE_WHEEL:
+        wheel_steps += e->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -e->wheel.y : e->wheel.y;
+        break;
     case SDL_EVENT_WINDOW_MOUSE_LEAVE:
         mouse_x = mouse_y = -1;
         break;
@@ -516,6 +525,13 @@ void ui_click(float x, float y)
     mouse_x = down_x = up_x = x;
     mouse_y = down_y = up_y = y;
     released = true;
+}
+
+void ui_wheel(float x, float y, float steps)
+{
+    mouse_x = x;
+    mouse_y = y;
+    wheel_steps += steps;
 }
 
 void ui_press(SDL_Keycode k)
@@ -909,9 +925,10 @@ bool ui_button(float x, float y, float w, float h, const char *label, UiButtonSt
 #define IN(px, py) ((px) >= x && (px) < x + w && (py) >= y && (py) < y + h)
     bool dead = blocked || disabled;
     int id = dead ? -1 : nbuttons++;
-    bool hover = !dead && IN(mouse_x, mouse_y);
-    bool pressed = hover && held && IN(down_x, down_y);
-    bool hit = !dead && ((released && IN(down_x, down_y) && IN(up_x, up_y)) || activated == id);
+    bool hover = !dead && IN(mouse_x, mouse_y) && IN_CLIP(mouse_x, mouse_y);
+    bool pressed = hover && held && IN(down_x, down_y) && !drag_claimed;
+    bool hit = !dead && ((released && !drag_claimed && IN(down_x, down_y) && IN(up_x, up_y) && IN_CLIP(up_x, up_y)) ||
+                         activated == id);
 #undef IN
     if (hover)
         over_button = true;
@@ -964,8 +981,9 @@ bool ui_checkbox(float x, float y, float w, const char *label, bool *on)
 #define IN(px, py) ((px) >= x && (px) < x + w && (py) >= y - pad && (py) < y + h + pad)
     bool dead = blocked || disabled;
     int id = dead ? -1 : nbuttons++;
-    bool hover = !dead && IN(mouse_x, mouse_y);
-    bool hit = !dead && ((released && IN(down_x, down_y) && IN(up_x, up_y)) || activated == id);
+    bool hover = !dead && IN(mouse_x, mouse_y) && IN_CLIP(mouse_x, mouse_y);
+    bool hit = !dead && ((released && !drag_claimed && IN(down_x, down_y) && IN(up_x, up_y) && IN_CLIP(up_x, up_y)) ||
+                         activated == id);
 #undef IN
     if (hover)
         over_button = true;
@@ -1052,5 +1070,63 @@ bool ui_end(void)
     released = false;
     activated = -1;
     nkeys = 0;
+    wheel_steps = 0;
+    if (!held)
+        drag_claimed = false;
     return again;
+}
+
+/* ---- scrolling ---- */
+
+void ui_scroll_begin(UiScroll *s, float x, float y, float w, float h, float content_h)
+{
+    const float bar = compact ? 18 : 12, gap = 8;
+    float max = content_h > h ? content_h - h : 0;
+    bool inside = mouse_x >= x && mouse_x < x + w && mouse_y >= y && mouse_y < y + h;
+    if (inside && !blocked)
+        s->offset -= wheel_steps * 48;
+
+    float track_x = x + w - bar, thumb_h = max > 0 ? SDL_max(32.f, h * h / content_h) : h;
+    float thumb_y = y + (max > 0 ? (h - thumb_h) * s->offset / max : 0);
+    /* a new press: on the thumb it drags it, in the list a drag of more
+     * than a few pixels moves the list (a finger) and clicks nothing */
+    if (held && !s->held) {
+        s->start = s->offset;
+        s->thumb = max > 0 && down_x >= track_x && down_x < x + w && down_y >= thumb_y && down_y < thumb_y + thumb_h;
+        s->list = !s->thumb && down_x >= x && down_x < track_x && down_y >= y && down_y < y + h;
+    }
+    s->held = held && !blocked;
+    if (!s->held) {
+        s->thumb = s->list = false;
+    } else if (s->thumb && h > thumb_h) {
+        s->offset = s->start + (mouse_y - down_y) * max / (h - thumb_h);
+    } else if (s->list && max > 0 && (drag_claimed || fabsf(mouse_y - down_y) > 8)) {
+        drag_claimed = true;
+        s->offset = s->start - (mouse_y - down_y);
+    }
+    s->offset = s->offset < 0 ? 0 : s->offset > max ? max : s->offset;
+
+    if (max > 0) {
+        thumb_y = y + (h - thumb_h) * s->offset / max;
+        SDL_FRect track = rect(track_x, y, bar, h), thumb = rect(track_x, thumb_y, bar, thumb_h);
+        float p = gpx();
+        fill(track, (UiColor){0x06, 0x08, 0x0a, 0xc0});
+        fill(thumb, (UiColor){0x5d, 0x61, 0x6d, 0xff});
+        edges(inset(thumb, p), 2 * p, s->thumb, track_x);
+    }
+    flush();
+    SDL_FRect r = rect(x, y, w - (max > 0 ? bar + gap : 0), h);
+    SDL_SetRenderClipRect(renderer, &(SDL_Rect){(int)r.x, (int)r.y, (int)r.w, (int)r.h});
+    clip_on = true;
+    clip_x0 = x;
+    clip_y0 = y;
+    clip_x1 = x + w - (max > 0 ? bar + gap : 0);
+    clip_y1 = y + h;
+}
+
+void ui_scroll_end(void)
+{
+    flush();
+    SDL_SetRenderClipRect(renderer, NULL);
+    clip_on = false;
 }

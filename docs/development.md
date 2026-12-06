@@ -181,7 +181,8 @@ first map of the "ReSettlered" section; `tests/scripts/ds-maps.txt`
 game (see above); with `S2R_PHONE=2340x1080` (any width and height) the
 launcher lays out as a phone of that size, to check the phone's pages on a
 computer (the buttons only Android leaves out stay, and its clicks need the
-phone's coordinates);
+phone's coordinates); its scripts know `click X Y`, `key NAME`,
+`choose PATH`, `wheel X Y STEPS` and `shot NAME`;
 `tests/scripts/patches-page.txt` opens the ReSettlered II pages, switches
 the keyboard camera off, seafaring on and its harbour sites off, then
 shows Einstellungen and the key overview (use a scratch `--user-dir`, it

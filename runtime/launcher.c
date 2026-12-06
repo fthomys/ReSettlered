@@ -592,9 +592,11 @@ static bool run_script(void)
     double t = (host_time_us() - script_start) / 1e6;
     while (next_step < nsteps && steps[next_step].t <= t) {
         Step *st = &steps[next_step++];
-        float x, y;
+        float x, y, z;
         if (!strcmp(st->action, "click") && sscanf(st->arg, "%f %f", &x, &y) == 2) {
             ui_click(x, y);
+        } else if (!strcmp(st->action, "wheel") && sscanf(st->arg, "%f %f %f", &x, &y, &z) == 3) {
+            ui_wheel(x, y, z);
         } else if (!strcmp(st->action, "key")) {
             ui_press(SDL_GetKeyFromName(st->arg));
         } else if (!strcmp(st->action, "choose")) {
@@ -1385,15 +1387,30 @@ static void page_settings(void)
 static void page_patches(void)
 {
     float top = sub_page(T_SET_PATCHES, tr(T_PATCHES_TEXT)) + 14;
-    const float indent = 30, row = L.phone ? 44 : 32;
-    float col_w = L.phone ? (L.w - 96) / 2 : 540;
+    const float indent = 30, row = L.phone ? 44 : 32, head = L.phone ? 34 : row;
+    /* the list scrolls in the room between the text and Back (on a phone
+     * Back is in the corner above, so the room goes down to the foot) */
+    static UiScroll scroll;
+    float area_x = L.phone ? 24 : 120, area_w = L.phone ? L.w - 48 : 570;
+    float area_y = top - 6, area_h = (L.phone ? L.h - 8 : 440 * UI_GAME - 12) - area_y;
+    float content = 0;
+    for (int g = PATCH_COMFORT; g <= PATCH_GAME; g++) {
+        int n = 0;
+        for (int id = 0; id < P_COUNT; id++)
+            n += patch_defs[id].group == (PatchGroup)g && PATCH_ON_THIS_DEVICE(id);
+        float h = head + n * row + (L.phone ? 0 : 8);
+        content = L.phone ? SDL_max(content, h) : content + h;
+    }
+    ui_scroll_begin(&scroll, area_x, area_y, area_w, area_h, content + 12);
+    float col_w = L.phone ? (L.w - 96 - 26) / 2 : 520;
+    top -= scroll.offset;
     float y = top;
     for (int g = PATCH_COMFORT; g <= PATCH_GAME; g++) {
         float x = L.phone ? 40 + (g - PATCH_COMFORT) * (col_w + 16) : 130;
         if (L.phone)
             y = top;
         ui_gold(FONT_BODY, x, y, tr(g == PATCH_COMFORT ? T_GROUP_COMFORT : T_GROUP_GAME));
-        y += L.phone ? 34 : row;
+        y += head;
         for (int id = 0; id < P_COUNT; id++) {
             const PatchDef *d = &patch_defs[id];
             if (d->group != (PatchGroup)g || !PATCH_ON_THIS_DEVICE(id))
@@ -1430,6 +1447,7 @@ static void page_patches(void)
         }
         y += L.phone ? 0 : 8;
     }
+    ui_scroll_end();
     back_button(PAGE_MAIN);
 }
 

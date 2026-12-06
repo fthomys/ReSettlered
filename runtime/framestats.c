@@ -6,7 +6,8 @@
  * whether it showed a new game frame or the old one again, and how long
  * uploading the picture took. Once a second the numbers become one line,
  * drawn in the corner of the window when the setting "show_fps" or --fps
- * is on, and logged at debug level (-v) always.
+ * is on, and logged: at the normal level with --fps, at debug level (-v -v)
+ * otherwise.
  *
  * The overlay is a tool for measuring, in SDL's built-in 8x8 font; its
  * labels are the units, the same in every language. */
@@ -74,8 +75,12 @@ static void summarize(uint64_t now, int refresh_hz)
              w.presents / secs, refresh_hz, w.shown / secs, w.repeated / secs);
     snprintf(line[2], sizeof line[2], "upload %4.1f (%4.1f) ms  longest gap %4.1f ms",
              ms(w.upload / pf), ms(w.upload_max), ms(w.gap_max));
-    for (int i = 0; i < NLINES; i++)
-        DEBUG("frames: %s", line[i]);
+    for (int i = 0; i < NLINES; i++) {
+        if (opt_fps)
+            INFO("frames: %s", line[i]);
+        else
+            DEBUG("frames: %s", line[i]);
+    }
 }
 
 void stats_present(uint64_t upload_us, bool new_frame, int refresh_hz)

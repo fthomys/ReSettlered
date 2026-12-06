@@ -193,7 +193,11 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      the copy, opening the saved games, the data folder and the log), and
      below it Patches (owner's wish, 2026-12-06: its own button on the main
      page instead of inside Einstellungen; the same list as the game's,
-     sub-patches grey while their parent is off). On a phone the column
+     sub-patches grey while their parent is off). The list scrolls in the room
+     between its text and Zurück (`ui_scroll_begin` in `ui.c`): mouse
+     wheel, a scroll bar at the right whose thumb can be dragged, and on a
+     phone dragging the list, which then clicks nothing; what lies outside
+     the room is cut off and takes no clicks. On a phone the column
      then holds five buttons and Beenden, 46 high, and the version lines
      go onto the foot of the picture.
      Whatever goes wrong (copying, maps, translating, the game's end)
