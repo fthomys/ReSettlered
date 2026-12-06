@@ -25,7 +25,7 @@ made anew for every push:
 | Windows 10 and 11, 64 bit | `ReSettlered2-…-windows-x86_64-setup.exe`, an installer that needs no administrator rights, or the same as a `.zip` to unpack anywhere |
 | macOS 11 or later, Apple Silicon | `ReSettlered2-…-macos-arm64.dmg`: drag ReSettlered II into Applications |
 | macOS 11 or later, Intel | `ReSettlered2-…-macos-x86_64.dmg`, only in the nightly so far: built, not tried on a Mac |
-| Linux x86-64 | `ReSettlered2-…-linux-x86_64.AppImage`: make it executable and start it |
+| Linux x86-64 | `ReSettlered2-…-linux-x86_64.AppImage`: make it executable and start it; or `ReSettlered2-…-linux-x86_64.tar.gz`: unpack it anywhere and start `resettlered2` (no updates from inside, unpack a new one instead) |
 | Android 10 or later, early test | `ReSettlered2-…-android.apk`: install it, copy your game folder onto the phone and choose it in the app ([Android](#android-early-test)) |
 
 They hold the launcher program, no game code. Its first start asks for
@@ -60,7 +60,7 @@ builds instead, or not look at all.
 | Music from Die Siedler DS | works; `--ds-maps` takes it along, the music setting "Siedler DS" plays it with the game's music switch and volume |
 | Launcher window (`make tcc`): first start with your game folder and DS image, copies the game in, translates `S2.EXE` itself, starts the game | works on Linux, Windows and Android; on macOS not tried yet |
 | Launcher updates from GitHub (stable or nightly) | built; tried on Windows against a stand-in, not yet with a real release |
-| Packages: Windows installer and zip, macOS DMG, Linux AppImage, Android APK, built by GitHub Actions | built for every push to `main` and every tag `v*`; the AppImage passes the launcher test, the DMG is not tried yet |
+| Packages: Windows installer and zip, macOS DMG, Linux AppImage and tar.gz, Android APK, built by GitHub Actions | built for every push to `main` and every tag `v*`; the AppImage passes the launcher test, the DMG is not tried yet |
 | Mods (C code that replaces or wraps game functions) | works, see [mods/README.md](mods/README.md) |
 | Credits | work; without the CD the German and English (UK) versions show them on the options page's picture |
 | Intro video (`VIDEO\INTRO.SMK`) | not played yet, as there is no player for Smacker videos; "Intro" ends the game, and the launcher window starts it again |

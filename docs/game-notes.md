@@ -343,6 +343,68 @@ when the game ends. The free game's own map list reads headers
 with 0x415660; the game loads a map as an archive of blocks with
 0x41463d (`[0x601230]`).
 
+### Ship transport
+
+Read from `gen/` on 2026-12-06 and not yet tried in a game. Players
+report that ships bring nothing to islands, that figures vanish from
+storehouses and that it gets worse with more ships. The code has no
+limit of 6 ships (the ship window, 0x46891d, takes text 0x100c8 + index
+for the first 39, then "%s %d").
+
+The game keeps its objects in pools: base pointer, record size, 16-bit
+count, set up by 0x4798c8.
+
+| Pool | Record | What |
+|---|---|---|
+| `[0x5fab00]`, list `[0x601d00]` | 0xaa | Ship: +0 state (bits 0-2: 1 free, 2 sailing, 3 idle) and mission (bits 3-5: 0x08 transport, 0x18 expedition, 0x20 to an anchorage), +1 owner, +2 figure, +4 target harbour (or expedition x, y), +8 route, +0xa 31 words of wares, +0x48 30 words of figures, +0x97/+0x98 their counts, +0x99 the water area it sails in, +0xa8 serial number. Cargo is counts only: a figure on board has no link to the building that asked for it. |
+| `[0x5fab14]`, list `[0x601ce8]` | 0x103 | Harbour: +0 building, +2 31 words of wares wanted on its island, +0x40 30 words of figures wanted, +0x7c/+0xba what it ordered by land, +0xf6 owner, +0xf7..+0xfc up to six water areas, +0xfd waiting age, +0xfe..+0x102 the expedition. Freed: +0 = 0xffff. |
+| `[0x5faab0]`, list `[0x601cd8]` | 0xc | Request: +3 state (3 assigned), +5 ware or job, +8 the harbour it waits at (0xffff none). |
+| `[0x5faac4]`, list `[0x601d04]` | 0x24 | Routes, at most 2000, shared by ships and figures walking off the roads. |
+
+| Address | What |
+|---|---|
+| 0x44153c | Ship tick. 0x44105f: an idle ship; 0x4413db: arrival (unload 0x440ae7, choose the next harbour, load, sail) |
+| 0x442e96 | Chooses the next harbour: per pair, the sum over wares and jobs of weight times min(stock at the source, want at the target), both ways, plus the waiting age, plus 1000 for an expedition |
+| 0x4431ad, 0x4430f4 | Loads at most 40. A ware's amount is want at the target times stock divided by the want of all the owner's harbours, rounded down, less what the source wants itself |
+| 0x43c124, 0x43c2fc | Source search for a ware or a figure; with no source but a harbour on the way, the request waits at the harbour and its want goes up by one (0x442b7b, 0x442b95) |
+| 0x443685 | Every 100 ticks: orders by land what no other connected harbour has in stock |
+| 0x440b57 | A harbour destroyed: resets its ships and requests (0x443541) |
+
+What follows from that, each to be confirmed in play:
+
+- Choosing and loading disagree. A trip scores with min(stock, want),
+  the load rounds down (1 ware for 2 wanting harbours is 0) and holds back
+  what the source wants, so a ship can sail empty between the same two
+  harbours for ever. 0x443685 orders nothing by land while another harbour
+  has even one of the ware, so nothing breaks the loop.
+- Neither choice nor load counts what the target has or what is already
+  at sea, so every ship loads the full want again. A soldier request adds
+  want to all five ranks (0x442b95 loops over jobs 0x16 to 0x1a), and each
+  rank is ordered by land.
+- Rebuilding a road (0x4289fc) deletes its unassigned carrier requests at
+  0x429143 and 0x4291ed without taking their want off the harbour, so on
+  an island its harbour keeps asking for carriers.
+- 0x44105f (route at 0x4411ea) and 0x4412c3 (route at 0x4412de) leave a
+  route unfreed on an early return.
+- 0x440b57 resets only ships on mission 0x08. A ship on its way to the
+  destroyed harbour's anchorage (0x20) keeps the freed harbour in +4 and
+  later reads building 0xffff.
+- The shipwright (0x438927 to 0x43893b) creates a ship with 0x4418d5 even
+  when its shipyard (figure +0xe) is gone, which would explain boats from
+  a destroyed shipyard.
+
+### "Version 1.52"
+
+A file `s2ger152.exe` passes as an official German 1.52 patch. It is a
+7-Zip archive from 2009 (with a UPX-packed unpacker) and holds no
+program: the German texts of 1.51 renamed to `.ENG`, so that an English
+or GOG `S2.EXE` shows German, with the title line changed to "Platinum -
+V1.52, (c) BlubbSoft 2004-05, Deutsche Version - 01.01.2005", "Geologe"
+for "Gelehrter", longer help texts, and the German maps under the
+English file names (`MAPS3\OMAP*.WLD`, `MAPS4\MAP*.WLD`, byte for byte
+the German ones). It changes nothing in the game's code, the ships
+included.
+
 ## Files the game writes
 
 | Path | When |

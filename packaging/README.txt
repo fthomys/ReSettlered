@@ -14,7 +14,8 @@ Starting it
   macOS    ReSettlered2.app; drag it into Applications. It is not signed:
            the first time, open it, then allow it under System Settings,
            Privacy & Security ("Open Anyway").
-  Linux    The AppImage: make it executable (chmod +x) and start it.
+  Linux    The AppImage: make it executable (chmod +x) and start it. Or
+           unpack the .tar.gz anywhere and start resettlered2 in it.
 
 Data folder: saved games, settings, the copy of the game, resettlered.log
   Windows  %APPDATA%\ReSettlered2
@@ -44,7 +45,8 @@ Starten
            signiert: Beim ersten Mal öffnen und dann unter
            Systemeinstellungen, Datenschutz & Sicherheit erlauben
            ("Dennoch öffnen").
-  Linux    Das AppImage ausführbar machen (chmod +x) und starten.
+  Linux    Das AppImage ausführbar machen (chmod +x) und starten. Oder das
+           .tar.gz irgendwo entpacken und darin resettlered2 starten.
 
 Datenordner: Spielstände, Einstellungen, die Kopie des Spiels,
 resettlered.log; die Pfade stehen oben.

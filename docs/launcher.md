@@ -280,6 +280,12 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      the oldest runner, so the package runs on systems with glibc 2.35 or
      newer. The AppImage from the CI passes `tests/scripts/launcher.txt`
      (first start, DS maps, a game and back).
+     The same program also comes as `ReSettlered2-VERSION-linux-x86_64.tar.gz`
+     (owner's wish, 2026-12-06): a folder `ReSettlered2/` with
+     `resettlered2`, `lib/` holding SDL3 (run path `$ORIGIN/lib`), `tcc/`,
+     `maps/`, the licenses, the README, the `.desktop` file and the icon,
+     to unpack anywhere. It does not update itself (the updater only
+     replaces an AppImage); the data folder is the same as the AppImage's.
    - macOS: `ReSettlered2.app` in a DMG with a link to Applications. The
      program is `Contents/MacOS/ReSettlered2`, `tcc/` and `maps/` are in
      `Contents/Resources/` (where `SDL_GetBasePath` points in an app),

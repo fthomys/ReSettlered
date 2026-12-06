@@ -1,5 +1,5 @@
 # Builds the launcher program for players on Linux, macOS and Windows and
-# packs it with tools/package.sh: an AppImage, a DMG, and a Windows
+# packs it with tools/package.sh: an AppImage and a tar.gz, a DMG, and a Windows
 # installer with a zip next to it; tools/android.sh adds an Android APK.
 #
 # Every push to main leaves the packages as artifacts of the run and in the
@@ -87,6 +87,11 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           path: dist/ReSettlered2-${{ needs.version.outputs.version }}-linux-x86_64.AppImage
+          archive: false
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/ReSettlered2-${{ needs.version.outputs.version }}-linux-x86_64.tar.gz
           archive: false
           if-no-files-found: error
 
@@ -249,7 +254,7 @@ jobs:
           } > notes.md
           # the Intel build is not tried on a Mac yet; only the nightly has it
           rm -f dist/*-macos-x86_64.dmg
-          gh release create "$VERSION" dist/*.{AppImage,dmg,exe,zip,apk} --title "ReSettlered II $VERSION" \
+          gh release create "$VERSION" dist/*.{AppImage,tar.gz,dmg,exe,zip,apk} --title "ReSettlered II $VERSION" \
             --notes-file notes.md --generate-notes "${pre[@]}"
 
   # the launcher's nightly channel: one pre-release, replaced by every push
@@ -277,5 +282,5 @@ jobs:
             echo "<!-- resettlered-build sha=${GITHUB_SHA::7} time=$(git log -1 --format=%ct) version=$VERSION -->"
           } > notes.md
           gh release delete nightly --yes --cleanup-tag || true
-          gh release create nightly dist/*.{AppImage,dmg,exe,zip,apk} --prerelease --latest=false --target "$GITHUB_SHA" \
+          gh release create nightly dist/*.{AppImage,tar.gz,dmg,exe,zip,apk} --prerelease --latest=false --target "$GITHUB_SHA" \
             --title "ReSettlered II nightly" --notes-file notes.md

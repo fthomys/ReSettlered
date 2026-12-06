@@ -41,7 +41,7 @@ unless noted; only `pngtoc.c` and `bin2c.c` are part of the build.
 | `peek.py` | Prints bytes or strings of the relocated image at a guest address, for reading the game's tables. |
 | `logo.py` | Draws the logo and the window icons in `assets/` from the font in `third_party/unifrakturcook`. Needs Pillow; not part of the build. |
 | `pngtoc.c` | Turns `assets/icon-*.png` into `build/icon.c` for the window icon. C with its own inflate, so the build needs no Python; the runtime cannot decode PNGs with SDL itself, since `SDL_LoadPNG_IO` is new in SDL 3.4 and the program also runs on 3.2. |
-| `package.sh` | Packs the launcher program for players on the system it runs on: AppImage, DMG, or a Windows folder and zip, with SDL3, `tcc/`, `maps/`, the licenses and a README. The CI runs it; `make dist` too. |
+| `package.sh` | Packs the launcher program for players on the system it runs on: AppImage and tar.gz, DMG, or a Windows folder and zip, with SDL3, `tcc/`, `maps/`, the licenses and a README. The CI runs it; `make dist` too. |
 | `bin2c.c` | Turns the launcher window's fonts into `build/fonts.c`, so the window can show its pages and errors even when nothing next to the program can be read. |
 | `addrmap.py` | Finds the addresses of one build of the game in another (German and English 1.51, for example) by pairing their relocation records, and checks each result against the bytes. Not part of the build. |
 

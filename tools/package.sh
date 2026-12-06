@@ -5,7 +5,7 @@
 #
 #   tools/package.sh VERSION [OUTDIR]
 #
-#   Linux    OUTDIR/ReSettlered2-VERSION-linux-x86_64.AppImage
+#   Linux    OUTDIR/ReSettlered2-VERSION-linux-x86_64.AppImage and .tar.gz
 #            (appimagetool from $APPIMAGETOOL or the PATH)
 #   macOS    OUTDIR/ReSettlered2-VERSION-macos-ARCH.dmg (arm64 or x86_64)
 #   Windows  OUTDIR/ReSettlered2/ and OUTDIR/ReSettlered2-VERSION-windows-x86_64.zip
@@ -100,6 +100,20 @@ linux)
     # appimagetool is an AppImage itself; extracting it needs no FUSE
     ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "${APPIMAGETOOL:-appimagetool}" --no-appstream \
         "$app" "$out/ReSettlered2-$version-linux-x86_64.AppImage"
+
+    # The same program as a folder to unpack anywhere, for systems without
+    # FUSE or players who want no AppImage; SDL3 sits in lib/ beside it.
+    dir=$stage/tgz/ReSettlered2
+    mkdir -p "$dir/lib"
+    cp "$exe" "$dir/resettlered2"
+    resources "$dir"
+    licenses "$dir"
+    readme "$dir/README.txt"
+    cp -L "$sdl" "$dir/lib/$(basename "$sdl")"
+    patchelf --set-rpath '$ORIGIN/lib' "$dir/resettlered2"
+    cp "$root/packaging/linux/resettlered2.desktop" "$dir/"
+    cp "$root/assets/icon-256.png" "$dir/resettlered2.png"
+    tar -C "$stage/tgz" -czf "$out/ReSettlered2-$version-linux-x86_64.tar.gz" ReSettlered2
     ;;
 macos)
     app=$stage/dmg/ReSettlered2.app
