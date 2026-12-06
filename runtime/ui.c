@@ -333,7 +333,14 @@ bool ui_open(const char *title)
 #ifdef __ANDROID__
     android_window_flags(&flags);
 #endif
-    window = SDL_CreateWindow(title, (int)(UI_W * cs), (int)(UI_H * cs), flags);
+    int ww = (int)(UI_W * cs), wh = (int)(UI_H * cs), pw, ph;
+    const char *phone = SDL_getenv("S2R_PHONE");
+    if (phone && SDL_sscanf(phone, "%dx%d", &pw, &ph) == 2 && pw > 0 && ph > 0) {
+        ww = pw;
+        wh = ph;
+        flags &= ~SDL_WINDOW_HIGH_PIXEL_DENSITY;
+    }
+    window = SDL_CreateWindow(title, ww, wh, flags);
     if (!window) {
         WARN("SDL_CreateWindow: %s", SDL_GetError());
         return false;
@@ -368,6 +375,10 @@ void ui_attach(SDL_Window *w, SDL_Renderer *r)
 #ifdef __ANDROID__
     compact = true;
 #endif
+    /* S2R_PHONE=WxH lays a computer's window out as a phone of that size, to
+     * check the phone's pages without one */
+    if (SDL_getenv("S2R_PHONE"))
+        compact = true;
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
     for (int q = 0; q < MAXQUADS; q++) {
         static const int corner[6] = {0, 1, 2, 1, 3, 2};
@@ -752,17 +763,35 @@ float ui_line_height(UiFont f)
     return fonts[f].line / scale;
 }
 
-void ui_title(float x, float y, const char *s)
+/* the split of ui_title: the words in FONT_TITLE, a closing Roman numeral
+ * in FONT_NUMERAL; returns where the numeral starts in s, or NULL */
+static const char *title_numeral(const char *s, char *head, size_t size)
 {
-    /* A Roman numeral at the end goes in FONT_NUMERAL, Roman capitals as in
-     * the logo: UnifrakturCook's I reads as J */
-    char head[96];
     const char *num = strrchr(s, ' ');
     if (num && num[1] && strspn(num + 1, "IVX") == strlen(num + 1))
         num++;
     else
         num = NULL;
-    snprintf(head, sizeof head, "%.*s", num ? (int)(num - s) : (int)strlen(s), s);
+    snprintf(head, size, "%.*s", num ? (int)(num - s) : (int)strlen(s), s);
+    return num;
+}
+
+float ui_title_width(const char *s)
+{
+    char head[96];
+    const char *num = title_numeral(s, head, sizeof head);
+    float w = run(&fonts[FONT_TITLE], 0, 0, UI_GOLD, UI_GOLD, 0, 1, head, false);
+    if (num)
+        w += run(&fonts[FONT_NUMERAL], 0, 0, UI_GOLD, UI_GOLD, 0, 1, num, false);
+    return w / scale;
+}
+
+void ui_title(float x, float y, const char *s)
+{
+    /* A Roman numeral at the end goes in FONT_NUMERAL, Roman capitals as in
+     * the logo: UnifrakturCook's I reads as J */
+    char head[96];
+    const char *num = title_numeral(s, head, sizeof head);
     Font *ft = &fonts[FONT_TITLE], *fn = &fonts[FONT_NUMERAL];
     float top = roundf(oy + y * scale), base = roundf(top + ft->ascent);
     float sh = SDL_max(1.f, roundf(2 * scale)), x0 = ox + x * scale;
@@ -929,7 +958,10 @@ bool ui_checkbox(float x, float y, float w, const char *label, bool *on)
     const float box = 20;
     float lh = ui_line_height(FONT_BODY);
     float h = SDL_max(box, lh);
-#define IN(px, py) ((px) >= x && (px) < x + w && (py) >= y && (py) < y + h)
+    /* a finger needs more than the line: on a phone the tick takes taps
+     * from 10 design pixels above and below it too */
+    float pad = compact ? 10 : 0;
+#define IN(px, py) ((px) >= x && (px) < x + w && (py) >= y - pad && (py) < y + h + pad)
     bool dead = blocked || disabled;
     int id = dead ? -1 : nbuttons++;
     bool hover = !dead && IN(mouse_x, mouse_y);

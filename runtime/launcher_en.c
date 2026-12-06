@@ -22,8 +22,7 @@ const char *const launcher_en[T_COUNT] = {
         "speed up to 4x.",
     [T_GAME_PATCHES] = "Turn on the game patches",
     [T_GAME_HINT] = "Seafaring in free games, with harbour sites for maps that have none. "
-        "Without a tick the game plays as the original; each patch can be switched later "
-        "under Settings, Patches.",
+        "Each patch can be switched later under Settings, Patches.",
     [T_CHOOSE_FOLDER] = "Choose game folder…",
     [T_COPY_TITLE] = "Copying the game files",
     [T_COPY_FROM] = "from %s",

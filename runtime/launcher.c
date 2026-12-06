@@ -923,6 +923,14 @@ static void layout(void)
 #define IN_W (L.win_w - 60)
 #define BTN_Y (L.win_y + L.win_h - 30 - L.btn)
 
+/* On a phone the main menu's picture stands right of the buttons, whole,
+ * and moves further right where the name above the buttons is wider than
+ * their column; its right edge then leaves the screen. */
+static float main_picture_x(void)
+{
+    return SDL_max(L.w - L.h * 4 / 3, 28 + ui_title_width("ReSettlered II") + 12);
+}
+
 /* the game's pictures are 4:3: on a phone the main menu's stands right
  * of the buttons, whole, and the options picture fills the screen */
 static void place_backdrop(Picture *p)
@@ -930,7 +938,7 @@ static void place_backdrop(Picture *p)
     if (!L.phone) {
         ui_backdrop_at(0, 0, UI_W, UI_H);
     } else if (p == &pic_main) {
-        ui_backdrop_at(L.w - L.h * 4 / 3, 0, L.h * 4 / 3, L.h);
+        ui_backdrop_at(main_picture_x(), 0, L.h * 4 / 3, L.h);
     } else {
         float w = L.w, h = L.w * 3 / 4;
         if (h < L.h) {
@@ -999,29 +1007,77 @@ static void show_status(float x, float y, float w)
         ui_paragraph(FONT_BODY, x, y, w, UI_GOLD, status);
 }
 
+static const char *comfort_hint(void)
+{
+#ifdef __ANDROID__
+    return tr(T_COMFORT_HINT_TOUCH);
+#else
+    return tr(T_COMFORT_HINT);
+#endif
+}
+
+/* the heights the welcome page's two blocks take at width w */
+static float welcome_text_height(UiFont f, float w)
+{
+    return 12 + ui_paragraph_height(f, w, tr(T_WELCOME_TEXT)) + 18 +
+           ui_paragraph_height(f, w, tr(T_WELCOME_COPY));
+}
+
+static float welcome_ticks_height(float w)
+{
+    return 2 * 28 + 10 + ui_paragraph_height(FONT_SMALL, w - 30, comfort_hint()) +
+           ui_paragraph_height(FONT_SMALL, w - 30, tr(T_GAME_HINT));
+}
+
 static void page_welcome(bool *quit)
 {
     header();
-    float y = ui_frame(L.win_x, L.win_y, L.win_w, L.win_h, tr(T_WELCOME_TITLE));
-    y += 12 + ui_paragraph(FONT_BODY, IN_X, y, IN_W, UI_TEXT, tr(T_WELCOME_TEXT));
-    y += 18 + ui_paragraph(FONT_BODY, IN_X, y, IN_W, UI_TEXT, tr(T_WELCOME_COPY));
-#ifdef __ANDROID__
-    const char *comfort_hint = tr(T_COMFORT_HINT_TOUCH);
-#else
-    const char *comfort_hint = tr(T_COMFORT_HINT);
-#endif
-    ui_checkbox(IN_X, y, IN_W, tr(T_COMFORT_PATCHES), &comfort_ticked);
+    float top = ui_frame(L.win_x, L.win_y, L.win_w, L.win_h, tr(T_WELCOME_TITLE));
+    /* A phone is too low for everything in one column: the texts go left,
+     * the ticks with their notes right, split where the taller of the two
+     * comes out lowest, and in the small font when the body font does not
+     * fit above the buttons (a 16:9 screen is narrower than a 20:9 one). */
+    float tx = IN_X, tw = IN_W, cx = IN_X, cw = IN_W;
+    UiFont font = FONT_BODY;
+    if (L.phone) {
+        const float gap = 32, room = BTN_Y - 10 - top;
+        float best = 1e9f, best_share = 0.5f;
+        for (int f = 0; f < 2 && best > room; f++) {
+            font = f ? FONT_SMALL : FONT_BODY;
+            best = 1e9f;
+            for (float share = 0.3f; share <= 0.651f; share += 0.025f) {
+                float w = (IN_W - gap) * share;
+                float h = SDL_max(welcome_text_height(font, w), welcome_ticks_height(IN_W - gap - w));
+                if (h < best) {
+                    best = h;
+                    best_share = share;
+                }
+            }
+        }
+        tw = (IN_W - gap) * best_share;
+        cx = IN_X + tw + gap;
+        cw = IN_W - tw - gap;
+    }
+    float y = top;
+    y += 12 + ui_paragraph(font, tx, y, tw, UI_TEXT, tr(T_WELCOME_TEXT));
+    y += 18 + ui_paragraph(font, tx, y, tw, UI_TEXT, tr(T_WELCOME_COPY));
+    if (L.phone)
+        y = top;
+    ui_checkbox(cx, y, cw, tr(T_COMFORT_PATCHES), &comfort_ticked);
     y += 28;
-    y += 10 + ui_paragraph(FONT_SMALL, IN_X + 30, y, IN_W - 30, UI_MUTED, comfort_hint);
-    ui_checkbox(IN_X, y, IN_W, tr(T_GAME_PATCHES), &game_ticked);
+    y += 10 + ui_paragraph(FONT_SMALL, cx + 30, y, cw - 30, UI_MUTED, comfort_hint());
+    ui_checkbox(cx, y, cw, tr(T_GAME_PATCHES), &game_ticked);
     y += 28;
-    ui_paragraph(FONT_SMALL, IN_X + 30, y, IN_W - 30, UI_MUTED, tr(T_GAME_HINT));
+    ui_paragraph(FONT_SMALL, cx + 30, y, cw - 30, UI_MUTED, tr(T_GAME_HINT));
     bool b = busy();
-    if (ui_button(IN_X, BTN_Y, 180, L.btn, tr(T_QUIT), BUTTON_RED) || ui_key(SDLK_ESCAPE))
+    /* a phone shares the row between three buttons */
+    float bw = L.phone ? (IN_W - 2 * 16) / 3 : 0;
+    if (ui_button(IN_X, BTN_Y, L.phone ? bw : 180, L.btn, tr(T_QUIT), BUTTON_RED) || ui_key(SDLK_ESCAPE))
         *quit = true;
     if (L.phone)
-        language_button(IN_X + 200, BTN_Y, 240, L.btn);
-    if ((ui_button(IN_X + IN_W - 260, BTN_Y, 260, L.btn, tr(T_CHOOSE_FOLDER), BUTTON_GREEN) ||
+        language_button(IN_X + bw + 16, BTN_Y, bw, L.btn);
+    float fw = L.phone ? bw : 260;
+    if ((ui_button(IN_X + IN_W - fw, BTN_Y, fw, L.btn, tr(T_CHOOSE_FOLDER), BUTTON_GREEN) ||
          ui_key(SDLK_RETURN)) && !b)
         open_dialog(JOB_INSTALL);
 }
@@ -1115,7 +1171,7 @@ static void bottom_lines(void)
 static void page_main(bool *quit)
 {
     set_backdrop(&pic_main);
-    float px = L.phone ? L.w - L.h * 4 / 3 : 0;
+    float px = L.phone ? main_picture_x() : 0;
     if (L.phone) {
         /* the logo beside it would push the name into the picture */
         ui_title(COL_X, 8, "ReSettlered II");
@@ -1331,7 +1387,7 @@ static void page_patches(void)
         if (L.phone)
             y = top;
         ui_gold(FONT_BODY, x, y, tr(g == PATCH_COMFORT ? T_GROUP_COMFORT : T_GROUP_GAME));
-        y += row;
+        y += L.phone ? 34 : row;
         for (int id = 0; id < P_COUNT; id++) {
             const PatchDef *d = &patch_defs[id];
             if (d->group != (PatchGroup)g || !PATCH_ON_THIS_DEVICE(id))

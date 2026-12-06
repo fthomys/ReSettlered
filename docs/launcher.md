@@ -162,7 +162,13 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      9 mm), the main page has its buttons on stone left of the whole
      main menu picture, the pages below have two columns and Back in the
      top left corner, and the buttons that do nothing there (fullscreen,
-     updates, opening folders and the log) are left out. The first start, in a framed window on a dark stone
+     updates, opening folders and the log) are left out. On the phone
+     the first start puts its texts left and the two ticks right, split
+     where both fit above the buttons (the small font on a 16:9 screen),
+     the three buttons share the row, the main menu picture moves right of
+     the name "ReSettlered II" where that is wider than the button column,
+     and a tick takes taps from 10 design pixels above and below. The
+     first start, in a framed window on a dark stone
      backdrop, asks for the game folder, has two ticks: "Komfort-Patches
      einschalten" (on by default: keyboard camera, grabbing the map with
      the middle and the right button, wheel zoom, speed up to 4x) and

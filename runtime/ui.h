@@ -96,6 +96,7 @@ float ui_text_width(UiFont f, const char *s);
 float ui_line_height(UiFont f);
 /* the title in the logo's gold, shaded from top to bottom */
 void ui_title(float x, float y, const char *s);
+float ui_title_width(const char *s);
 /* Text wrapped at width w, at spaces or, for a long path, anywhere;
  * returns the height it takes. ui_paragraph_height only measures. */
 float ui_paragraph(UiFont f, float x, float y, float w, UiColor c, const char *s);

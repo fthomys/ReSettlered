@@ -178,7 +178,10 @@ first map of the "ReSettlered" section; `tests/scripts/ds-maps.txt`
 (1360x768) does the same in "Siedler DS" and needs a `--user-dir` whose
 `dsmaps/` `--ds-maps` filled from a cartridge image;
 `tests/scripts/launcher.txt` drives the launcher window instead of the
-game (see above);
+game (see above); with `S2R_PHONE=2340x1080` (any width and height) the
+launcher lays out as a phone of that size, to check the phone's pages on a
+computer (the buttons only Android leaves out stay, and its clicks need the
+phone's coordinates);
 `tests/scripts/patches-page.txt` opens the ReSettlered II pages, switches
 the keyboard camera off, seafaring on and its harbour sites off, then
 shows Einstellungen and the key overview (use a scratch `--user-dir`, it

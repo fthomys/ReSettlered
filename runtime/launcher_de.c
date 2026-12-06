@@ -22,8 +22,7 @@ const char *const launcher_de[T_COUNT] = {
         "Spieltempo bis 4x.",
     [T_GAME_PATCHES] = "Spiel-Patches einschalten",
     [T_GAME_HINT] = "Seefahrt im freien Spiel, mit Hafenplätzen für Karten, die keine "
-        "haben. Ohne Haken bleibt das Spiel wie das Original; jeden Patch können Sie "
-        "später unter Einstellungen, Patches einzeln schalten.",
+        "haben. Jeden Patch können Sie später unter Einstellungen, Patches schalten.",
     [T_CHOOSE_FOLDER] = "Spielordner wählen…",
     [T_COPY_TITLE] = "Die Spieldateien werden kopiert",
     [T_COPY_FROM] = "aus %s",
