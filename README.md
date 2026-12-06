@@ -352,8 +352,13 @@ fingers").
 
 **Settings** holds what changes no game: fullscreen (same as Alt+Enter),
 scaling (sharp pixels or smooth), music (after a restart: automatic, FM,
-General MIDI, off), the Discord status (on by default; see below) and
-"Show frame rate". A phone shows only scaling, music and the frame rate.
+General MIDI, off), the Discord status (on by default; see below), the
+frame rate ("as the display", the default, or at most 60, 120, 144 or 240
+frames a second, for instance to save a phone's battery) and "Show frame
+rate". A phone shows only scaling, music and the two frame rate settings.
+The game's speed stays the same at any frame rate; the map itself changes
+only 7.5 times a second, so more frames make the pointer and scrolling
+smoother, not the figures.
 
 "Show frame rate" (`runtime/framestats.c`, or `--fps`) puts three lines in
 the top left corner, renewed once a second: how many frames the game

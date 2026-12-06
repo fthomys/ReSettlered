@@ -20,6 +20,10 @@ static SDL_Mutex *frame_lock;
 static uint32_t *frame_pixels;
 static int frame_w, frame_h;
 static bool frame_new;
+/* for the game's pacing (video.c): pictures the main thread has taken, and
+ * the display's refresh rate at the last present */
+static SDL_AtomicInt frames_taken, display_hz;
+static SDL_Condition *frame_taken;  /* signalled under frame_lock when one is */
 static char pending_title[96];
 static bool title_new;
 static int pending_fullscreen = -1;
@@ -76,6 +80,7 @@ static bool SDLCALL app_events(void *data, SDL_Event *e)
 void platform_init(void)
 {
     frame_lock = SDL_CreateMutex();
+    frame_taken = SDL_CreateCondition();
     if (opt_headless) {
         /* tests can pretend a screen size */
         const char *d = getenv("S2R_DESKTOP");
@@ -169,6 +174,28 @@ static void set_scale_mode(void)
         SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_LINEAR);
     else if (!SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_PIXELART))
         SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
+}
+
+int platform_frames_taken(void)
+{
+    return SDL_GetAtomicInt(&frames_taken);
+}
+
+int platform_display_hz(void)
+{
+    return SDL_GetAtomicInt(&display_hz);
+}
+
+bool platform_wait_taken(int before, int ms)
+{
+    if (!frame_lock)
+        return true;
+    SDL_LockMutex(frame_lock);
+    if (SDL_GetAtomicInt(&frames_taken) == before)
+        SDL_WaitConditionTimeout(frame_taken, frame_lock, ms);
+    bool taken = SDL_GetAtomicInt(&frames_taken) != before;
+    SDL_UnlockMutex(frame_lock);
+    return taken;
 }
 
 void platform_submit_frame(const uint8_t *indexed, int w, int h, int pitch, const uint32_t *pal)
@@ -303,9 +330,13 @@ static void present(void)
         }
         SDL_UpdateTexture(texture, NULL, frame_pixels, frame_w * 4);
         frame_new = false;
+        SDL_AddAtomicInt(&frames_taken, 1);
+        SDL_BroadcastCondition(frame_taken);
     }
     SDL_UnlockMutex(frame_lock);
-    stats_present(host_time_us() - upload_start, shown_new, refresh_hz());
+    int hz = refresh_hz();
+    SDL_SetAtomicInt(&display_hz, hz);
+    stats_present(host_time_us() - upload_start, shown_new, hz);
 #ifdef __ANDROID__
     hud_present(texture, tex_w, tex_h);
 #else

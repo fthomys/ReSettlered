@@ -12,7 +12,7 @@
  * is one indented button whose label shows it; choosing it steps on.
  *
  * Einstellungen holds what is no patch: fullscreen, scaling, music, the
- * Discord status and the frame times (framestats.c). Every choice is stored in the runtime's settings.ini at
+ * Discord status, the frame rate limit and the frame times (framestats.c). Every choice is stored in the runtime's settings.ini at
  * once and the page is built again so the labels follow. The texts come
  * from lang.h and are set each time a page is built, since the game's
  * language is only final once its command line has been read. */
@@ -81,7 +81,7 @@ static void apply_smooth(int on)
     platform_set_smooth(on);
 }
 
-enum { PREF_FULLSCREEN, PREF_SCALING, PREF_MUSIC, PREF_DISCORD, PREF_FPS, NPREFS };
+enum { PREF_FULLSCREEN, PREF_SCALING, PREF_MUSIC, PREF_DISCORD, PREF_MAX_FPS, PREF_FPS, NPREFS };
 
 static Pref prefs[NPREFS] = {
     [PREF_FULLSCREEN] = {L_FULLSCREEN, "fullscreen", 0, 2, {0, 1}, {L_OFF, L_ON}, apply_fullscreen},
@@ -90,15 +90,18 @@ static Pref prefs[NPREFS] = {
     [PREF_MUSIC] = {L_MUSIC, "music", 0, 4, {0, 1, 2, 3, 4},
                     {L_MUSIC_AUTO, L_MUSIC_FM, L_MUSIC_GM, L_OFF, L_MUSIC_DS}, NULL},
     [PREF_DISCORD] = {L_DISCORD, "discord", 1, 2, {1, 0}, {L_ON, L_OFF}, discord_apply},
+    /* video.c reads it once a second; 0 follows the display */
+    [PREF_MAX_FPS] = {L_MAX_FPS, "max_fps", 0, 5, {0, 60, 120, 144, 240},
+                      {L_FPS_DISPLAY, L_FPS_60, L_FPS_120, L_FPS_144, L_FPS_240}, NULL},
     /* framestats.c reads it once a second */
     [PREF_FPS] = {L_SHOW_FPS, "show_fps", 0, 2, {0, 1}, {L_OFF, L_ON}, NULL},
 };
 
 /* A phone is always on the whole screen and has no Discord client */
 #ifdef __ANDROID__
-static const int shown_prefs[] = {PREF_SCALING, PREF_MUSIC, PREF_FPS};
+static const int shown_prefs[] = {PREF_SCALING, PREF_MUSIC, PREF_MAX_FPS, PREF_FPS};
 #else
-static const int shown_prefs[] = {PREF_FULLSCREEN, PREF_SCALING, PREF_MUSIC, PREF_DISCORD, PREF_FPS};
+static const int shown_prefs[] = {PREF_FULLSCREEN, PREF_SCALING, PREF_MUSIC, PREF_DISCORD, PREF_MAX_FPS, PREF_FPS};
 #endif
 #define NSHOWN_PREFS (int)(sizeof shown_prefs / sizeof shown_prefs[0])
 

@@ -84,26 +84,67 @@ static void submit_current(void)
     platform_submit_frame(src, scr_w, scr_h, scr_pitch, pal32);
 }
 
-/* Presents the finished frame, then holds the game at 60 frames per
- * second; it renders as fast as the CPU allows otherwise. Interrupts keep
- * being serviced while waiting. */
 static uint64_t frame_started;     /* when the wait after the last frame ended */
 
+/* The shortest time between two frames. The setting max_fps names a rate;
+ * 0, the default, follows the display, and then the wait for the present
+ * below sets the pace, so the interval is a little shorter than the
+ * display's period and only keeps a display without vsync in bounds.
+ * Headless runs and an unknown rate get 60. The game's speed does not
+ * depend on it (docs/game-notes.md, "Game loop and speed"). */
+static uint64_t frame_interval(void)
+{
+    static uint64_t checked;
+    static int setting;
+    uint64_t now = host_time_us();
+    if (!checked || now - checked > 1000000) {
+        setting = settings_get("max_fps", 0);
+        checked = now;
+    }
+    int hz = setting;
+    bool follow = hz <= 0;
+    if (follow)
+        hz = opt_headless ? 60 : platform_display_hz();
+    if (hz < 30)
+        hz = 60;
+    if (hz > 360)
+        hz = 360;
+    return follow && !opt_headless ? 900000u / (unsigned)hz : 1000000u / (unsigned)hz;
+}
+
+/* Presents the finished frame, then holds the game until the main thread
+ * has taken it and the interval has passed: the game draws in step with
+ * the display instead of beside it, where a frame now and then came twice
+ * or not at all. It renders as fast as the CPU allows otherwise.
+ * Interrupts keep being serviced while waiting. */
 static void banked_frame_done(void)
 {
     uint64_t now = host_time_us();
+    int taken_before = platform_frames_taken();
     submit_current();
     uint64_t converted = host_time_us();
     if (frame_started)
         stats_game_frame(now - frame_started, converted - now);
     last_present = now;
-    uint64_t deadline = last_banked_frame + 16667;
+    uint64_t deadline = last_banked_frame + frame_interval();
+    /* a hidden or minimized window may present nothing for a while */
+    uint64_t give_up = now + 100000;
     last_banked_frame = now > deadline ? now : deadline;
-    while ((now = host_time_us()) < deadline) {
+    for (;;) {
+        now = host_time_us();
+        bool taken = opt_headless || platform_frames_taken() != taken_before || now >= give_up;
+        if (now >= deadline && taken)
+            break;
         if (rt_irq_pending)
             rt_service_irq();
-        uint64_t left = deadline - now;
-        host_sleep_us(left > 1000 ? 1000 : left);
+        if (now < deadline) {
+            uint64_t left = deadline - now;
+            host_sleep_us(left > 500 ? 500 : left);
+        } else {
+            /* woken the moment the picture is taken: at 240 Hz a frame has
+             * about 4 ms, and polling would lose part of it */
+            platform_wait_taken(taken_before, 1);
+        }
     }
     frame_started = host_time_us();
     if (opt_headless)

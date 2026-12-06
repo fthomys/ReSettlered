@@ -29,6 +29,12 @@ typedef enum {
     L_MUSIC_GM,
     L_MUSIC_DS,
     L_DISCORD,
+    L_MAX_FPS,
+    L_FPS_DISPLAY,
+    L_FPS_60,
+    L_FPS_120,
+    L_FPS_144,
+    L_FPS_240,
     L_SHOW_FPS,
     /* the patches (runtime/patchlist.h): the groups, then the patches and
      * their values; _TOUCH is the name on a phone */

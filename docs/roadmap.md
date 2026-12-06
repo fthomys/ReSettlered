@@ -81,9 +81,12 @@ What is open, roughly in the order the owner asked for it.
   as patches in a group "Fehlerbehebungen", off by default.
 - **Smoother picture** (owner 2026-12-06, first priority): the game
   feels jerky next to Return to the Roots, on the phone too. Plan:
-  measure frame times (done: "Show frame rate", `framestats.c`), draw the
-  pointer in the runtime at the display's rate, tie the game's frame cap
-  to the display, convert and upload less per frame. Return to the Roots
+  measure frame times (done: "Show frame rate", `framestats.c`); the game
+  in step with the display at its refresh rate (done, setting `max_fps`,
+  239 frames at 240 Hz); next scrolling by fractions of a pixel (the
+  presented picture shifted by what the camera has beyond whole pixels),
+  then figures moved between simulation steps (the game redraws the map
+  only 7.5 times a second); convert and upload less per frame. Return to the Roots
   is GPL: ideas only, no code. On Windows at 1920x1080 the game holds 60
   frames at about 2.5 ms of work each; the phone is still to be measured.
 - **Discord presence**: done for Linux and Windows, on macOS tried only

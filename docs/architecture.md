@@ -242,8 +242,14 @@ segment values are paragraphs instead of selectors.
 
 Banked VESA modes copy the 64 KB window to and from a VRAM buffer on every
 bank switch. A patch marks the end of a frame with `video_frame_end()`
-(`patches/s2/present.c`): the runtime presents it and caps at 60 frames per
-second, servicing interrupts while it waits. Without such marks for a
+(`patches/s2/present.c`): the runtime presents it, then waits until the
+main thread has taken the picture (woken by a condition variable the
+moment it is) and a shortest interval has passed, servicing interrupts
+meanwhile. So the game draws in step with the display, at its refresh
+rate (measured: 238 to 239 frames on a 240 Hz monitor, one or two shown
+twice a second), instead of at 60 beside it. The setting `max_fps` (0,
+the default, follows the display; 60, 120, 144, 240) sets the interval;
+headless runs keep 60. The game's speed does not depend on it. Without such marks for a
 quarter second, a switch back to bank 0 is taken as the end of a frame
 instead. That guess breaks for games that copy only changed rectangles: at
 2560 pixels a bank holds 25 rows, and with the pointer near the top edge

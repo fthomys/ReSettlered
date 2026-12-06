@@ -271,6 +271,13 @@ typedef struct {
 void platform_init(void);
 void platform_run(void);        /* main thread loop, returns on quit */
 void platform_submit_frame(const uint8_t *indexed, int w, int h, int pitch, const uint32_t *pal);
+/* How many submitted pictures the presenting side has taken so far, and the
+ * display's refresh rate (0 before the first present or when unknown) */
+int platform_frames_taken(void);
+int platform_display_hz(void);
+/* Waits up to ms for the picture after `before` (a platform_frames_taken
+ * value) to be taken; true once it is */
+bool platform_wait_taken(int before, int ms);
 
 /* framestats.c: frame times; video.c reports game frames, the presenting
  * side its presents, and stats_draw puts the numbers in the window */
