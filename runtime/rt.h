@@ -210,6 +210,12 @@ void video_frame_tick(void);
 /* For patches: the game has finished a frame. In banked modes this then
  * replaces the guess that a switch back to bank 0 ends one. */
 void video_frame_end(void);
+/* For patches: in the frame being drawn, the rectangle x, y, w, h of the
+ * screen shows the map, which is dx, dy of the game's pixels further on
+ * than the game could draw it (fractions, below 1 in size). The window
+ * shows that part shifted by them, so scrolling is smooth where a game
+ * pixel covers several of the display's. Holds for the next frame only. */
+void video_frame_shift(int x, int y, int w, int h, float dx, float dy);
 void video_vbe_window_fn(void);
 int video_width(void);
 extern RT_DATA uint32_t video_custom_w, video_custom_h;
@@ -275,6 +281,11 @@ void platform_submit_frame(const uint8_t *indexed, int w, int h, int pitch, cons
  * display's refresh rate (0 before the first present or when unknown) */
 int platform_frames_taken(void);
 int platform_display_hz(void);
+/* video.c: the shift of video_frame_shift for the next submitted picture */
+void platform_frame_shift(int x, int y, int w, int h, float dx, float dy);
+/* the shift of the picture on screen now, false without one; hud.c draws
+ * it on a phone */
+bool platform_shown_shift(float *x, float *y, float *w, float *h, float *dx, float *dy);
 /* Waits up to ms for the picture after `before` (a platform_frames_taken
  * value) to be taken; true once it is */
 bool platform_wait_taken(int before, int ms);

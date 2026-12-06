@@ -21,6 +21,8 @@ bool camera_key(uint32_t game, int key);
  * inside says whether the pointer is over it and not over an observation
  * window */
 void camera_frame(uint32_t window, int percent, bool inside);
+/* The camera's position beyond whole map pixels, in map pixels */
+void camera_fraction(uint32_t window, double *fx, double *fy);
 /* a map window's flag for the game's right-drag scrolling, set by the
  * right button's press (event type 4 of FN_MAP_EVENT) */
 #define MAP_RIGHT_DRAG 0x23

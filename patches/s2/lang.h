@@ -51,6 +51,7 @@ typedef enum {
     L_DRAG_BOARD_TOUCH,
     L_WHEEL_ZOOM,
     L_WHEEL_ZOOM_TOUCH,
+    L_SMOOTH_SCROLL,
     L_SPEED,
     L_SPEED_TOUCH,
     L_SPEED_START,

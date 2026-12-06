@@ -86,6 +86,7 @@ const char *const launcher_de[T_COUNT] = {
     [T_P_DRAG_BOARD_TOUCH] = "Finger greift Karte",
     [T_P_WHEEL_ZOOM] = "Mausrad-Zoom",
     [T_P_WHEEL_ZOOM_TOUCH] = "Zoom mit zwei Fingern",
+    [T_P_SMOOTH_SCROLL] = "Weiches Scrollen",
     [T_P_SPEED] = "Spieltempo bis 4x (V)",
     [T_P_SPEED_TOUCH] = "Spieltempo bis 4x",
     [T_P_SPEED_START] = "Tempo beim Start: %dx",

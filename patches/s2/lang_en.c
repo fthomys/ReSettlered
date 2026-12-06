@@ -38,6 +38,7 @@ const char *const lang_en[L_COUNT] = {
     [L_DRAG_BOARD_TOUCH] = "Finger grabs the map",
     [L_WHEEL_ZOOM] = "Wheel zoom",
     [L_WHEEL_ZOOM_TOUCH] = "Zoom with two fingers",
+    [L_SMOOTH_SCROLL] = "Smooth scrolling",
     [L_SPEED] = "Game speed up to 4x (V)",
     [L_SPEED_TOUCH] = "Game speed up to 4x",
     [L_SPEED_START] = "Speed at start",

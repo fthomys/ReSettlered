@@ -25,8 +25,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <math.h>
+
 #include "features.h"
 #include "host.h"
+#include "patchlist.h"
 
 MOD("zoom", NULL);
 
@@ -41,6 +44,8 @@ typedef struct {
     bool zoomed;                /* the buffer holds the enlarged picture */
     int level;
     double ox, oy;              /* top left of the shown part, buffer pixels */
+    double fx, fy;              /* camera_fraction at the last render, map pixels */
+    double sub_x, sub_y;        /* what enlarge left of it, in buffer pixels */
 } View;
 
 static View views[2];
@@ -154,7 +159,7 @@ static void clamp_origin(View *v)
     v->oy = v->oy < 0 ? 0 : v->oy > v->h - vh ? v->h - vh : v->oy;
 }
 
-static void enlarge(const View *v)
+static void enlarge(View *v)
 {
     static int *xmap;
     static int xmap_len;
@@ -163,12 +168,31 @@ static void enlarge(const View *v)
         xmap_len = v->w;
     }
     double step = 100.0 / percent(v);
+    /* the camera's fraction goes in here in whole buffer pixels; what is
+     * left below one is shown by the runtime (smooth scrolling) */
+    double ox = v->ox, oy = v->oy;
+    v->sub_x = v->sub_y = 0;
+    if (patch_on(P_SMOOTH_SCROLL)) {
+        /* the zoom's own origin is fractional too; a position a hair below
+         * a whole pixel counts as that pixel, or the rows would flicker */
+        double gx = (v->ox + v->fx) / step, gy = (v->oy + v->fy) / step;
+        double ix = floor(gx + 1e-3), iy = floor(gy + 1e-3);
+        double nx = ix * step, ny = iy * step;
+        if (nx >= 0 && nx <= v->w - v->w * step) {
+            ox = nx;
+            v->sub_x = gx > ix ? gx - ix : 0;
+        }
+        if (ny >= 0 && ny <= v->h - v->h * step) {
+            oy = ny;
+            v->sub_y = gy > iy ? gy - iy : 0;
+        }
+    }
     for (int x = 0; x < v->w; x++)
-        xmap[x] = (int)(v->ox + x * step);
+        xmap[x] = (int)(ox + x * step);
     uint8_t *dst = MEM + v->pixels;
     int prev = -1;
     for (int y = 0; y < v->h; y++) {
-        int sy = (int)(v->oy + y * step);
+        int sy = (int)(oy + y * step);
         uint8_t *d = dst + (size_t)y * v->pitch;
         if (sy == prev) {
             memcpy(d, d - v->pitch, (size_t)v->w);
@@ -232,6 +256,16 @@ MOD_REPLACE(FN_MAP_DRAW)
     update_geometry(v);
     if (v->w > 0)
         camera_frame(v->window, percent(v), has_pointer(v));
+    /* smooth scrolling: a changed fraction needs a new enlargement when
+     * zoomed in; at 100% the runtime alone shifts the picture */
+    double fx = 0, fy = 0;
+    bool smooth = patch_on(P_SMOOTH_SCROLL);
+    if (smooth)
+        camera_fraction(v->window, &fx, &fy);
+    if (percent(v) > 100 && (fx != v->fx || fy != v->fy))
+        WW(v->window + 0x39, 1);
+    v->fx = fx;
+    v->fy = fy;
     /* the wheel zooms the view under the pointer, or this one if the
      * pointer is on neither; switched off on the ReSettlered II page it
      * leaves the view at 100% */
@@ -252,6 +286,12 @@ MOD_REPLACE(FN_MAP_DRAW)
     cur = v;
     MOD_ORIGINAL(FN_MAP_DRAW);
     cur = saved;
+    if (smooth && v->w > 0) {
+        int x0, y0;
+        origin(v, &x0, &y0);
+        double dx = percent(v) > 100 ? v->sub_x : fx, dy = percent(v) > 100 ? v->sub_y : fy;
+        video_frame_shift(x0, y0, v->w, v->h, (float)dx, (float)dy);
+    }
 }
 
 /* The landscape renderer, called by 0x448b58 */

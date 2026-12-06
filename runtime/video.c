@@ -78,8 +78,25 @@ static void pal_update(int i)
 static uint64_t last_banked_frame;
 static uint64_t last_marked_frame;  /* last video_frame_end() from a patch */
 
+static struct {
+    int x, y, w, h;
+    float dx, dy;
+} shift;
+
+void video_frame_shift(int x, int y, int w, int h, float dx, float dy)
+{
+    shift.x = x;
+    shift.y = y;
+    shift.w = w;
+    shift.h = h;
+    shift.dx = dx;
+    shift.dy = dy;
+}
+
 static void submit_current(void)
 {
+    platform_frame_shift(shift.x, shift.y, shift.w, shift.h, shift.dx, shift.dy);
+    shift.dx = shift.dy = 0;
     const uint8_t *src = cur_mode == 0x13 ? MEM + VGA_WINDOW : MEM + LFB_BASE + display_start;
     platform_submit_frame(src, scr_w, scr_h, scr_pitch, pal32);
 }

@@ -249,7 +249,17 @@ meanwhile. So the game draws in step with the display, at its refresh
 rate (measured: 238 to 239 frames on a 240 Hz monitor, one or two shown
 twice a second), instead of at 60 beside it. The setting `max_fps` (0,
 the default, follows the display; 60, 120, 144, 240) sets the interval;
-headless runs keep 60. The game's speed does not depend on it. Without such marks for a
+headless runs keep 60. The game's speed does not depend on it.
+
+A patch can also say that a rectangle of the frame shows the map a
+fraction of a game pixel further on than the game drew it
+(`video_frame_shift`; `zoom.c` does, with the camera's position beyond
+whole map pixels from `camera.c`). The presenting side draws the picture,
+then that rectangle again from a source moved by the fraction, so on a
+scaled display the map moves in screen pixels instead of game pixels.
+Zoomed in, `zoom.c` takes whole buffer pixels of the fraction into its
+enlargement and passes on only the rest. The toolbar and the pointer lie
+inside the map's rectangle and move with it by less than a game pixel. Without such marks for a
 quarter second, a switch back to bank 0 is taken as the end of a frame
 instead. That guess breaks for games that copy only changed rectangles: at
 2560 pixels a bank holds 25 rows, and with the pointer near the top edge

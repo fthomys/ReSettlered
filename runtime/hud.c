@@ -149,6 +149,13 @@ void hud_present(SDL_Texture *tex, int fw, int fh)
         if (!btn_shown && game_at.w < pw - 2)
             blurred_sides(tex, (SDL_FRect){0, 0, (float)pw, (float)ph}, game_at);
         SDL_RenderTexture(renderer, tex, NULL, &game_at);
+        /* the map part moved on by the fraction the game could not scroll */
+        float mx, my, mw, mh, dx, dy;
+        if (platform_shown_shift(&mx, &my, &mw, &mh, &dx, &dy)) {
+            float kx = game_at.w / fw, ky = game_at.h / fh;
+            SDL_RenderTexture(renderer, tex, &(SDL_FRect){mx + dx, my + dy, mw, mh},
+                              &(SDL_FRect){game_at.x + mx * kx, game_at.y + my * ky, mw * kx, mh * ky});
+        }
         frame_w = fw;
         frame_h = fh;
     }

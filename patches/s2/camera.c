@@ -99,9 +99,9 @@ void camera_frame(uint32_t window, int percent, bool inside)
             rest_y -= my;
             if (mx || my)
                 scroll(window, mx, my);
-        } else {
-            rest_x = rest_y = 0;
         }
+        /* the fraction stays when the keys are let go: zoom.c shows it, so
+         * dropping it would make the map jump back */
     }
 
     int px, py, buttons = input_mouse_buttons();
@@ -114,7 +114,6 @@ void camera_frame(uint32_t window, int percent, bool inside)
             drag_view = window;
             drag_x = px;
             drag_y = py;
-            drag_rest_x = drag_rest_y = 0;
         }
     } else if (window == drag_view && (px != drag_x || py != drag_y)) {
         /* the map follows the pointer */
@@ -129,4 +128,23 @@ void camera_frame(uint32_t window, int percent, bool inside)
             scroll(window, mx, my);
     }
     cpu = saved;
+}
+
+/* How far the camera is beyond the whole map pixels the game scrolled, in
+ * map pixels (each below 1 in size); zoom.c shows the map that much
+ * further on */
+void camera_fraction(uint32_t window, double *fx, double *fy)
+{
+    double x = 0, y = 0;
+    if (window == key_view) {
+        x += rest_x;
+        y += rest_y;
+    }
+    if (window == drag_view) {
+        x += drag_rest_x;
+        y += drag_rest_y;
+    }
+    /* keys and a drag at once can add up past a whole pixel */
+    *fx = x > 0.999 ? 0.999 : x < -0.999 ? -0.999 : x;
+    *fy = y > 0.999 ? 0.999 : y < -0.999 ? -0.999 : y;
 }

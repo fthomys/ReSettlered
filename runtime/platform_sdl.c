@@ -24,6 +24,14 @@ static bool frame_new;
  * the display's refresh rate at the last present */
 static SDL_AtomicInt frames_taken, display_hz;
 static SDL_Condition *frame_taken;  /* signalled under frame_lock when one is */
+
+/* video_frame_shift: set by the guest for its next picture (next), handed
+ * over with it under frame_lock (frame), and the one of the picture in the
+ * texture (shown, main thread only) */
+typedef struct {
+    float x, y, w, h, dx, dy;
+} Shift;
+static Shift next_shift, frame_shift, shown_shift;
 static char pending_title[96];
 static bool title_new;
 static int pending_fullscreen = -1;
@@ -186,6 +194,25 @@ int platform_display_hz(void)
     return SDL_GetAtomicInt(&display_hz);
 }
 
+void platform_frame_shift(int x, int y, int w, int h, float dx, float dy)
+{
+    next_shift = (Shift){(float)x, (float)y, (float)w, (float)h, dx, dy};
+}
+
+bool platform_shown_shift(float *x, float *y, float *w, float *h, float *dx, float *dy)
+{
+    const Shift *s = &shown_shift;
+    if ((s->dx == 0 && s->dy == 0) || s->w <= 0 || s->h <= 0)
+        return false;
+    *x = s->x;
+    *y = s->y;
+    *w = s->w;
+    *h = s->h;
+    *dx = s->dx;
+    *dy = s->dy;
+    return true;
+}
+
 bool platform_wait_taken(int before, int ms)
 {
     if (!frame_lock)
@@ -214,6 +241,7 @@ void platform_submit_frame(const uint8_t *indexed, int w, int h, int pitch, cons
             d[x] = pal[s[x]];
     }
     frame_new = true;
+    frame_shift = next_shift;
     SDL_UnlockMutex(frame_lock);
 }
 
@@ -330,6 +358,7 @@ static void present(void)
         }
         SDL_UpdateTexture(texture, NULL, frame_pixels, frame_w * 4);
         frame_new = false;
+        shown_shift = frame_shift;
         SDL_AddAtomicInt(&frames_taken, 1);
         SDL_BroadcastCondition(frame_taken);
     }
@@ -344,6 +373,11 @@ static void present(void)
     SDL_RenderClear(renderer);
     if (texture)
         SDL_RenderTexture(renderer, texture, NULL, NULL);
+    /* the map part again, moved on by the fraction the game could not
+     * scroll; the logical presentation makes these the game's pixels */
+    float sx, sy, sw, sh, dx, dy;
+    if (texture && platform_shown_shift(&sx, &sy, &sw, &sh, &dx, &dy))
+        SDL_RenderTexture(renderer, texture, &(SDL_FRect){sx + dx, sy + dy, sw, sh}, &(SDL_FRect){sx, sy, sw, sh});
     stats_draw(renderer);
     SDL_RenderPresent(renderer);
 #endif
