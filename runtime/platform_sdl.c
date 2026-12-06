@@ -39,7 +39,8 @@ static uint8_t *next_mask;
 static size_t next_mask_size;
 static uint32_t *layer_pixels;
 static size_t layer_size;
-static bool layer_new, keep_shift;
+static bool layer_new;
+static SDL_AtomicInt scale_pct;     /* display pixels per game pixel, in percent */
 static SDL_Texture *layer_tex;
 static int layer_w, layer_h;
 static char pending_title[96];
@@ -224,9 +225,9 @@ void platform_frame_shift(int x, int y, int w, int h, float dx, float dy, const 
     next_shift = (Shift){(float)x, (float)y, (float)w, (float)h, dx, dy};
 }
 
-void platform_keep_shift(void)
+bool platform_shift_useful(void)
 {
-    keep_shift = true;
+    return SDL_GetAtomicInt(&scale_pct) >= 150;
 }
 
 static bool shift_on(const Shift *s)
@@ -237,10 +238,6 @@ static bool shift_on(const Shift *s)
 /* With each picture: the map layer from the converted pixels and the mask */
 static void make_layer(void)
 {
-    if (keep_shift) {
-        keep_shift = false;
-        return;
-    }
     frame_shift = next_shift;
     if (!shift_on(&frame_shift))
         return;
@@ -441,6 +438,9 @@ static void present(void)
         SDL_BroadcastCondition(frame_taken);
     }
     SDL_UnlockMutex(frame_lock);
+    int ow, oh;
+    if (tex_w > 0 && tex_h > 0 && SDL_GetCurrentRenderOutputSize(renderer, &ow, &oh))
+        SDL_SetAtomicInt(&scale_pct, (int)(100.f * SDL_min((float)ow / tex_w, (float)oh / tex_h)));
     int hz = refresh_hz();
     SDL_SetAtomicInt(&display_hz, hz);
     stats_present(host_time_us() - upload_start, shown_new, hz);

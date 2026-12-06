@@ -249,7 +249,11 @@ meanwhile. So the game draws in step with the display, at its refresh
 rate (measured: 238 to 239 frames on a 240 Hz monitor, one or two shown
 twice a second), instead of at 60 beside it. The setting `max_fps` (0,
 the default, follows the display; 60, 120, 144, 240) sets the interval;
-headless runs keep 60. The game's speed does not depend on it.
+headless runs keep 60. The game's speed does not depend on it. A frame
+that takes longer than 80% of the display's period moves the pace to every
+second (third, fourth) period, back only below 60% of the faster one: one
+period now and two the next juddered while dragging at 2560x1440 on 240
+Hz, a steady 120 does not.
 
 A patch can also say that a rectangle of the frame shows the map a
 fraction of a game pixel further on than the game drew it
@@ -264,8 +268,11 @@ on a mask, and the presenting side draws only the map's pixels shifted,
 from a second texture with the rest transparent, over the unshifted
 picture. The toolbar, the frame's corners, windows and the pointer differ
 from the map's picture and keep still. In a frame where the map was drawn
-anew but not yet copied to the screen (more than a quarter differs) the
-last shift and layer stay.
+anew but not yet copied to the screen (more than a quarter differs, every
+frame while scrolling) the screen is compared with the last frame's map
+and gets that frame's shift. All this only where a game pixel covers more
+than one and a half of the display's; at one to one the shift would not be
+seen and costs a few milliseconds a frame.
 
 Without `video_frame_end` marks for a quarter second, a switch back to
 bank 0 is taken as the end of a frame instead. That guess breaks for games that copy only changed rectangles: at

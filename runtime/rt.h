@@ -292,9 +292,9 @@ void platform_frame_shift(int x, int y, int w, int h, float dx, float dy, const 
  * it; ox, oy, kx, ky place the game's pixels on the output (the desktop's
  * logical presentation: 0, 0, 1, 1; hud.c on a phone) */
 void platform_draw_map_layer(float ox, float oy, float kx, float ky);
-/* video.c: the next picture still shows the map of the one before, so it
- * keeps that one's shift and map layer */
-void platform_keep_shift(void);
+/* video.c: whether shifting the map by fractions shows: a game pixel covers
+ * more than one and a half of the display's */
+bool platform_shift_useful(void);
 /* Waits up to ms for the picture after `before` (a platform_frames_taken
  * value) to be taken; true once it is */
 bool platform_wait_taken(int before, int ms);

@@ -98,45 +98,67 @@ void video_frame_shift(int x, int y, int w, int h, float dx, float dy, uint32_t 
     shift.pitch = pitch;
 }
 
-/* Hands the shift on with a mask of the rectangle: 1 where the screen
- * shows the map's own picture, 0 where something is drawn over it (the
- * frame's corners, the toolbar, windows, the pointer), which must stay
- * where it is. */
-static void hand_on_shift(const uint8_t *screen)
+/* 1 where the screen shows the map's picture, 0 where something is drawn
+ * over it; returns how many are 0 */
+static size_t compare(const uint8_t *screen, const uint8_t *map, int map_pitch, uint8_t *mask)
 {
-    static uint8_t *mask;
-    static size_t mask_size;
-    bool on = (shift.dx != 0 || shift.dy != 0) && shift.pixels && shift.w > 0 && shift.h > 0 &&
-              shift.x >= 0 && shift.y >= 0 && shift.x + shift.w <= (int)scr_w && shift.y + shift.h <= (int)scr_h;
-    if (!on) {
-        platform_frame_shift(0, 0, 0, 0, 0, 0, NULL);
-        return;
-    }
-    size_t n = (size_t)shift.w * shift.h;
-    if (mask_size < n) {
-        free(mask);
-        mask = malloc(n);
-        mask_size = mask ? n : 0;
-        if (!mask) {
-            platform_frame_shift(0, 0, 0, 0, 0, 0, NULL);
-            return;
-        }
-    }
     size_t over = 0;
     for (int j = 0; j < shift.h; j++) {
         const uint8_t *s = screen + (size_t)(shift.y + j) * scr_pitch + shift.x;
-        const uint8_t *m = MEM + shift.pixels + (size_t)j * shift.pitch;
+        const uint8_t *m = map + (size_t)j * map_pitch;
         uint8_t *d = mask + (size_t)j * shift.w;
         for (int i = 0; i < shift.w; i++)
             over += !(d[i] = s[i] == m[i]);
     }
-    /* The map was drawn anew but not yet copied to the screen: the screen
-     * still shows the last picture, and the last shift goes with it. */
-    if (over > n / 4) {
-        platform_keep_shift();
+    return over;
+}
+
+/* Hands the shift on with a mask of the rectangle, so what lies over the
+ * map (the frame's corners, the toolbar, windows, the pointer) stays where
+ * it is. Only where a game pixel covers more than one of the display's:
+ * at one to one the shift would not be seen and costs a few milliseconds
+ * a frame. The game may copy a freshly drawn map to the screen only in the
+ * next frame, while scrolling every frame: then the screen matches the
+ * last frame's map, and that frame's shift goes with it. */
+static void hand_on_shift(const uint8_t *screen)
+{
+    static uint8_t *mask, *last_map;
+    static size_t size;
+    static float last_dx, last_dy;
+    static int last_w, last_h;
+    static bool last_ok;
+    bool on = (shift.dx != 0 || shift.dy != 0) && shift.pixels && shift.w > 0 && shift.h > 0 &&
+              shift.x >= 0 && shift.y >= 0 && shift.x + shift.w <= (int)scr_w &&
+              shift.y + shift.h <= (int)scr_h && platform_shift_useful();
+    size_t n = on ? (size_t)shift.w * shift.h : 0;
+    if (on && size < n) {
+        free(mask);
+        free(last_map);
+        mask = malloc(n);
+        last_map = malloc(n);
+        size = mask && last_map ? n : 0;
+        last_ok = false;
+    }
+    if (!on || !size) {
+        platform_frame_shift(0, 0, 0, 0, 0, 0, NULL);
+        last_ok = false;
         return;
     }
-    platform_frame_shift(shift.x, shift.y, shift.w, shift.h, shift.dx, shift.dy, mask);
+    const uint8_t *map = MEM + shift.pixels;
+    if (compare(screen, map, shift.pitch, mask) <= n / 4)
+        platform_frame_shift(shift.x, shift.y, shift.w, shift.h, shift.dx, shift.dy, mask);
+    else if (last_ok && last_w == shift.w && last_h == shift.h &&
+             compare(screen, last_map, shift.w, mask) <= n / 4)
+        platform_frame_shift(shift.x, shift.y, shift.w, shift.h, last_dx, last_dy, mask);
+    else
+        platform_frame_shift(0, 0, 0, 0, 0, 0, NULL);
+    for (int j = 0; j < shift.h; j++)
+        memcpy(last_map + (size_t)j * shift.w, map + (size_t)j * shift.pitch, (size_t)shift.w);
+    last_dx = shift.dx;
+    last_dy = shift.dy;
+    last_w = shift.w;
+    last_h = shift.h;
+    last_ok = true;
 }
 
 static void submit_current(void)
@@ -148,13 +170,19 @@ static void submit_current(void)
 }
 
 static uint64_t frame_started;     /* when the wait after the last frame ended */
+static uint64_t frame_cost = 4000; /* running average of a frame's work and colours, us */
 
 /* The shortest time between two frames. The setting max_fps names a rate;
  * 0, the default, follows the display, and then the wait for the present
  * below sets the pace, so the interval is a little shorter than the
  * display's period and only keeps a display without vsync in bounds.
  * Headless runs and an unknown rate get 60. The game's speed does not
- * depend on it (docs/game-notes.md, "Game loop and speed"). */
+ * depend on it (docs/game-notes.md, "Game loop and speed").
+ *
+ * A frame that takes longer than the display's period would be shown for
+ * one period now and two the next, which judders worse than a steady lower
+ * rate: the interval then covers two (or three, four) periods, chosen from
+ * the frames' average cost with some room to spare. */
 static uint64_t frame_interval(void)
 {
     static uint64_t checked;
@@ -172,7 +200,18 @@ static uint64_t frame_interval(void)
         hz = 60;
     if (hz > 360)
         hz = 360;
-    return follow && !opt_headless ? 900000u / (unsigned)hz : 1000000u / (unsigned)hz;
+    uint64_t period = 1000000u / (unsigned)hz;
+    if (!follow || opt_headless)
+        return period;
+    /* slower as soon as a frame needs more than 80% of its time, faster
+     * only once it would need less than 60% at the faster pace, so the
+     * rate does not flip back and forth */
+    static uint64_t periods = 1;
+    while (periods < 4 && frame_cost * 5 > periods * period * 4)
+        periods++;
+    while (periods > 1 && frame_cost * 5 < (periods - 1) * period * 3)
+        periods--;
+    return periods * period - period / 10;
 }
 
 /* Presents the finished frame, then holds the game until the main thread
@@ -188,6 +227,8 @@ static void banked_frame_done(void)
     uint64_t converted = host_time_us();
     if (frame_started)
         stats_game_frame(now - frame_started, converted - now);
+    if (frame_started && converted - frame_started < 100000)
+        frame_cost = (frame_cost * 15 + (converted - frame_started)) / 16;
     last_present = now;
     uint64_t deadline = last_banked_frame + frame_interval();
     /* a hidden or minimized window may present nothing for a while */
