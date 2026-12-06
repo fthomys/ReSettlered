@@ -180,7 +180,8 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      Karten (Siedler DS maps, importing a `.swd`/`.wld` map into the
      copy's `WORLDS`, which the map chooser lists under "Eigene", checked
      and given a DOS name like the DS maps, `map_import` in `dsmaps.c`;
-     opening that folder), Einstellungen (fullscreen, scaling, music,
+     opening that folder), Einstellungen (fullscreen, scaling, music, the
+     frame rate overlay,
      language, Patches (the same list as the game's, sub-patches grey while
      their parent is off), the log: normal,
      detailed or everything, which the window hands to the game as

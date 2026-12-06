@@ -263,6 +263,13 @@ static int pc_scancode(SDL_Scancode s)
     }
 }
 
+/* the display's refresh rate, 0 when SDL does not know it */
+static int refresh_hz(void)
+{
+    const SDL_DisplayMode *m = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
+    return m ? (int)(m->refresh_rate + 0.5f) : 0;
+}
+
 static void present(void)
 {
     SDL_LockMutex(frame_lock);
@@ -277,6 +284,8 @@ static void present(void)
     if (pending_smooth >= 0 && texture)
         set_scale_mode();
     pending_smooth = -1;
+    bool shown_new = frame_new;
+    uint64_t upload_start = host_time_us();
     if (frame_new) {
         if (!texture || tex_w != frame_w || tex_h != frame_h) {
             if (texture)
@@ -296,6 +305,7 @@ static void present(void)
         frame_new = false;
     }
     SDL_UnlockMutex(frame_lock);
+    stats_present(host_time_us() - upload_start, shown_new, refresh_hz());
 #ifdef __ANDROID__
     hud_present(texture, tex_w, tex_h);
 #else
@@ -303,6 +313,7 @@ static void present(void)
     SDL_RenderClear(renderer);
     if (texture)
         SDL_RenderTexture(renderer, texture, NULL, NULL);
+    stats_draw(renderer);
     SDL_RenderPresent(renderer);
 #endif
 }

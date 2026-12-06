@@ -11,8 +11,8 @@
  * buttons are grey and do nothing. A value (such as the camera's speed)
  * is one indented button whose label shows it; choosing it steps on.
  *
- * Einstellungen holds what is no patch: fullscreen, scaling, music and the
- * Discord status. Every choice is stored in the runtime's settings.ini at
+ * Einstellungen holds what is no patch: fullscreen, scaling, music, the
+ * Discord status and the frame times (framestats.c). Every choice is stored in the runtime's settings.ini at
  * once and the page is built again so the labels follow. The texts come
  * from lang.h and are set each time a page is built, since the game's
  * language is only final once its command line has been read. */
@@ -81,7 +81,7 @@ static void apply_smooth(int on)
     platform_set_smooth(on);
 }
 
-enum { PREF_FULLSCREEN, PREF_SCALING, PREF_MUSIC, PREF_DISCORD, NPREFS };
+enum { PREF_FULLSCREEN, PREF_SCALING, PREF_MUSIC, PREF_DISCORD, PREF_FPS, NPREFS };
 
 static Pref prefs[NPREFS] = {
     [PREF_FULLSCREEN] = {L_FULLSCREEN, "fullscreen", 0, 2, {0, 1}, {L_OFF, L_ON}, apply_fullscreen},
@@ -90,13 +90,15 @@ static Pref prefs[NPREFS] = {
     [PREF_MUSIC] = {L_MUSIC, "music", 0, 4, {0, 1, 2, 3, 4},
                     {L_MUSIC_AUTO, L_MUSIC_FM, L_MUSIC_GM, L_OFF, L_MUSIC_DS}, NULL},
     [PREF_DISCORD] = {L_DISCORD, "discord", 1, 2, {1, 0}, {L_ON, L_OFF}, discord_apply},
+    /* framestats.c reads it once a second */
+    [PREF_FPS] = {L_SHOW_FPS, "show_fps", 0, 2, {0, 1}, {L_OFF, L_ON}, NULL},
 };
 
 /* A phone is always on the whole screen and has no Discord client */
 #ifdef __ANDROID__
-static const int shown_prefs[] = {PREF_SCALING, PREF_MUSIC};
+static const int shown_prefs[] = {PREF_SCALING, PREF_MUSIC, PREF_FPS};
 #else
-static const int shown_prefs[] = {PREF_FULLSCREEN, PREF_SCALING, PREF_MUSIC, PREF_DISCORD};
+static const int shown_prefs[] = {PREF_FULLSCREEN, PREF_SCALING, PREF_MUSIC, PREF_DISCORD, PREF_FPS};
 #endif
 #define NSHOWN_PREFS (int)(sizeof shown_prefs / sizeof shown_prefs[0])
 

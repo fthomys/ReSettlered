@@ -153,6 +153,7 @@ original file embedded, registered in `gen/drivers.c`. Helpers are in
 | `dos.c` | DOS `int 21h` and `int 2Fh`; DOS paths map case-insensitively into the game directory; `dos_mount` shows directories that come with ReSettlered II in its root (`maps/` as `RSMAPS`, the data folder's `dsmaps/` as `DSMAPS`); `dos_count` tells the patches how many files the game would list in one |
 | `dpmi.c` | DOS/4GW and DPMI `int 31h`: descriptors, DOS memory, extended memory, interrupt vectors, real-mode interrupt calls (0300h) |
 | `video.c` | VGA and VESA BIOS `int 10h`, banked window and linear framebuffer, palette ports, retrace |
+| `framestats.c` | Frame times: game frames (work, colour conversion) from `video.c`, presents (new or repeated, upload, gaps) from the presenting side; once a second a summary, drawn in the window with SDL's debug font when `show_fps` or `--fps` is on, and logged at debug level |
 | `input.c` | Keyboard controller and the mouse driver `int 33h`; which keys and buttons are held, for patches |
 | `irq.c` | Timer chip (PIT), interrupt controller (PIC), IRQ delivery |
 | `sound.c` | Miles AIL `int 66h` drivers: digital audio natively, music natively (General MIDI) or through a recompiled FM driver |

@@ -29,6 +29,7 @@ typedef enum {
     L_MUSIC_GM,
     L_MUSIC_DS,
     L_DISCORD,
+    L_SHOW_FPS,
     /* the patches (runtime/patchlist.h): the groups, then the patches and
      * their values; _TOUCH is the name on a phone */
     L_GROUP_COMFORT,

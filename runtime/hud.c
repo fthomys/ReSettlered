@@ -154,6 +154,7 @@ void hud_present(SDL_Texture *tex, int fw, int fh)
     }
     if (btn_shown)
         draw_buttons();
+    stats_draw(renderer);
     ui_end();
 }
 

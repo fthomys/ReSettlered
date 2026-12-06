@@ -171,6 +171,7 @@ build/resettlered -g /path/to/settlers2
 | `--fullscreen`, `--window` | start in borderless fullscreen or in a window; Alt+Enter switches and the choice is remembered |
 | `--music M` | `auto` (default), `fm`, `gm`, `ds` or `off`, see below; without it the choice under ReSettlered II, Settings counts |
 | `--soundfont FILE` | General MIDI SoundFont (.sf2) for the music |
+| `--fps` | show frame rates and times in the corner of the window (the same as "Show frame rate" under ReSettlered II, Settings); with `-v -v` the log gets the numbers once a second |
 | `--nosound` | no sound effects and no music |
 | `--wav FILE` | record sound effects to FILE and music to FILE.music.wav |
 | `-v` | more log output; repeat for more (`-v -v -v`) |
@@ -351,8 +352,16 @@ fingers").
 
 **Settings** holds what changes no game: fullscreen (same as Alt+Enter),
 scaling (sharp pixels or smooth), music (after a restart: automatic, FM,
-General MIDI, off) and the Discord status (on by default; see below). A
-phone shows only scaling and music.
+General MIDI, off), the Discord status (on by default; see below) and
+"Show frame rate". A phone shows only scaling, music and the frame rate.
+
+"Show frame rate" (`runtime/framestats.c`, or `--fps`) puts three lines in
+the top left corner, renewed once a second: how many frames the game
+makes and how long it works on one and on turning its palette picture into
+colours (the worst frame of the second in brackets); how often the screen
+is presented against the display's refresh rate, with a new picture or the
+old one again; and how long uploading the picture takes, with the longest
+gap between two presents. It is there to find where a frame's time goes.
 
 The texts are in one file
 per language, `patches/s2/lang_en.c` and `lang_de.c`; a text a language

@@ -244,6 +244,7 @@ static void usage(const char *prog)
             "  --res WxH   start in WxH, e.g. 1920x1080 (the resolution menu offers modern sizes too)\n"
             "  --scroll-speed P  right-drag map scrolling in percent (default 100 = original)\n"
             "  --fullscreen, --window  start that way (Alt+Enter switches and is remembered)\n"
+            "  --fps       show frame rates and times in the window (also a setting)\n"
             "  --nosound   start without sound and music\n"
             "  --wav FILE  record the game's digital audio to a WAV file\n"
             "  --soundfont F  SoundFont (.sf2) for the music\n"
@@ -312,6 +313,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--nosound")) opt_sound = false;
         else if (!strcmp(argv[i], "--fullscreen")) opt_fullscreen = 1;
         else if (!strcmp(argv[i], "--window")) opt_fullscreen = 0;
+        else if (!strcmp(argv[i], "--fps")) opt_fps = true;
         else if (!strcmp(argv[i], "--scroll-speed") && i + 1 < argc) {
             opt_scroll_speed = atoi(argv[++i]);
             if (opt_scroll_speed < 5 || opt_scroll_speed > 1000)

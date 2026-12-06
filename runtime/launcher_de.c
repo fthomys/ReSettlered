@@ -63,6 +63,7 @@ const char *const launcher_de[T_COUNT] = {
     [T_SET_MUSIC] = "Musik: %s",
     [T_SET_LANGUAGE] = "Sprache: Deutsch",
     [T_SET_PATCHES] = "Patches",
+    [T_SET_FPS] = "Bildrate anzeigen: %s",
     [T_SET_LOG] = "Log: %s",
     [T_ON] = "an",
     [T_OFF] = "aus",

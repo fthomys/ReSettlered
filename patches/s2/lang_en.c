@@ -18,6 +18,7 @@ const char *const lang_en[L_COUNT] = {
     [L_MUSIC_GM] = "General MIDI",
     [L_MUSIC_DS] = "Settlers DS",
     [L_DISCORD] = "Discord status",
+    [L_SHOW_FPS] = "Show frame rate",
     [L_GROUP_COMFORT] = "Comfort",
     [L_GROUP_GAME] = "Game (from the next game on)",
     [L_CHECKED] = "X",

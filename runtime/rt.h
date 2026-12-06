@@ -271,6 +271,15 @@ typedef struct {
 void platform_init(void);
 void platform_run(void);        /* main thread loop, returns on quit */
 void platform_submit_frame(const uint8_t *indexed, int w, int h, int pitch, const uint32_t *pal);
+
+/* framestats.c: frame times; video.c reports game frames, the presenting
+ * side its presents, and stats_draw puts the numbers in the window */
+extern bool opt_fps;
+void stats_game_frame(uint64_t work_us, uint64_t convert_us);
+void stats_present(uint64_t upload_us, bool new_frame, int refresh_hz);
+void stats_headless_tick(void);
+struct SDL_Renderer;
+void stats_draw(struct SDL_Renderer *r);
 void platform_set_title(const char *t);
 void platform_set_fullscreen(bool on);  /* any thread; remembered in settings.ini */
 void platform_set_smooth(bool on);      /* same, linear instead of pixel art scaling */

@@ -1225,7 +1225,7 @@ static void sub_back(void)
     if (L.phone)
         show_status(40, sub_end(), L.w - 80);
     else
-        show_status(130, SUB_Y + 7 * SUB_STEP + 4, UI_W - 260);
+        show_status(130, SDL_max(SUB_Y + 7 * SUB_STEP, sub_end()) + 4, UI_W - 260);
     back_button(PAGE_MAIN);
 }
 
@@ -1287,6 +1287,10 @@ static void page_settings(void)
         status[0] = 0;
         page = PAGE_PATCHES;
     }
+    int fps = settings_get("show_fps", 0);
+    snprintf(label, sizeof label, tr(T_SET_FPS), tr(fps ? T_ON : T_OFF));
+    if (sub_button(label))
+        settings_set("show_fps", !fps);
     static const Text logs[] = {T_LOG_NORMAL, T_LOG_DEBUG, T_LOG_TRACE};
     int log = settings_get(SET_LOG, 0);
     if (log < 0 || log > 2)

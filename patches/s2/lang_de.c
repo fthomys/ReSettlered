@@ -16,6 +16,7 @@ const char *const lang_de[L_COUNT] = {
     [L_MUSIC_AUTO] = "Automatisch",
     [L_MUSIC_DS] = "Siedler DS",
     [L_DISCORD] = "Discord-Status",
+    [L_SHOW_FPS] = "Bildrate anzeigen",
     [L_GROUP_COMFORT] = "Komfort",
     [L_GROUP_GAME] = "Spiel (ab dem nächsten Spiel)",
     [L_CAMERA_KEYS] = "Karte mit Tasten bewegen",

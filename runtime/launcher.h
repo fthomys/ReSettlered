@@ -79,6 +79,7 @@ typedef enum {
     T_SET_MUSIC,
     T_SET_LANGUAGE,
     T_SET_PATCHES,
+    T_SET_FPS,              /* %s: on or off */
     T_SET_LOG,
     T_ON,
     T_OFF,

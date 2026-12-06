@@ -87,10 +87,15 @@ static void submit_current(void)
 /* Presents the finished frame, then holds the game at 60 frames per
  * second; it renders as fast as the CPU allows otherwise. Interrupts keep
  * being serviced while waiting. */
+static uint64_t frame_started;     /* when the wait after the last frame ended */
+
 static void banked_frame_done(void)
 {
     uint64_t now = host_time_us();
     submit_current();
+    uint64_t converted = host_time_us();
+    if (frame_started)
+        stats_game_frame(now - frame_started, converted - now);
     last_present = now;
     uint64_t deadline = last_banked_frame + 16667;
     last_banked_frame = now > deadline ? now : deadline;
@@ -100,6 +105,9 @@ static void banked_frame_done(void)
         uint64_t left = deadline - now;
         host_sleep_us(left > 1000 ? 1000 : left);
     }
+    frame_started = host_time_us();
+    if (opt_headless)
+        stats_headless_tick();
 }
 
 static void bank_switch(uint32_t nb)
